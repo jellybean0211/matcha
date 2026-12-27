@@ -1,0 +1,61 @@
+:root {
+  color-scheme: dark;
+  --bg: #0b0d0c;
+  --panel: rgb(16 19 18 / 0.94);
+  --panel-2: #1a1f1d;
+  --panel-3: #252c29;
+  --line: #323a36;
+  --text: #f1efe6;
+  --text-2: #b9bdb3;
+  --text-3: #8b9189;
+  --matcha: #9ccb5f;
+  --matcha-strong: #b4e076;
+  --matcha-dim: #3a4e26;
+  --on-matcha: #10160a;
+  /* Errors and low patience only. */
+  --red: #f0604d;
+  --red-dim: #4d211c;
+  /* Branch health "problem" only. */
+  --amber: #e6b04a;
+  --font: ui-rounded, 'SF Pro Rounded', 'Avenir Next', 'Segoe UI', system-ui, sans-serif;
+  --font-num: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --fs-xs: 12px; --fs-s: 13px; --fs-m: 15px; --fs-l: 19px; --fs-xl: 28px; --fs-xxl: 44px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 40px;
+  --r-s: 6px; --r-m: 10px; --r-l: 16px;
+  --shadow: 0 12px 40px rgb(0 0 0 / 0.5);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --z-world: 0; --z-ui: 10; --z-shell: 30;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font: 500 var(--fs-m) / 1.4 var(--font); user-select: none; }
+[hidden] { display: none !important; }
+#game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.layer { position: fixed; inset: 0; pointer-events: none; z-index: var(--z-ui); }
+.shell-layer { z-index: var(--z-shell); }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: var(--fs-xxl); line-height: 1.05; font-weight: 800; letter-spacing: -0.02em; }
+h2 { font-size: var(--fs-xl); line-height: 1.15; font-weight: 750; letter-spacing: -0.01em; }
+h3 { font-size: var(--fs-l); line-height: 1.25; font-weight: 700; }
+.num { font-family: var(--font-num); font-variant-numeric: tabular-nums; }
+.muted { color: var(--text-2); }
+.panel { pointer-events: auto; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-l); box-shadow: var(--shadow); padding: var(--s4); }
+.btn { pointer-events: auto; font: 650 var(--fs-m) / 1.2 var(--font); color: var(--text); background: var(--panel-3); border: 1px solid var(--line); border-radius: var(--r-m); padding: 10px 16px; cursor: pointer; transition: background 120ms, transform 120ms var(--ease); }
+.btn:hover { background: #303935; }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: 2px solid var(--matcha-strong); outline-offset: 2px; }
+.btn-primary { background: var(--matcha); border-color: var(--matcha); color: var(--on-matcha); }
+.btn-primary:hover { background: var(--matcha-strong); }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--text-2); padding: 6px 10px; font-size: var(--fs-s); }
+.btn[disabled], .btn[aria-disabled='true'] { opacity: 0.45; cursor: not-allowed; }
+.kbd { font: 650 var(--fs-xs) / 1 var(--font-num); color: var(--text-2); background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 3px 5px; }
+.meter { position: relative; height: 14px; background: var(--panel-2); border-radius: 7px; overflow: hidden; }
+.meter > .band { position: absolute; inset-block: 0; background: var(--matcha-dim); border-inline: 2px solid var(--matcha); }
+.meter > .fill { position: absolute; inset-block: 3px; left: 0; background: var(--text); border-radius: 4px; }
+.meter.good > .fill { background: var(--matcha-strong); }
+.meter.bad > .fill { background: var(--red); }
+.overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(6 8 7 / 0.7); pointer-events: auto; z-index: var(--z-shell); }
+.pause-card { display: grid; gap: var(--s4); justify-items: start; max-width: 420px; padding: var(--s5); }
+.shell-mute { position: absolute; right: var(--s3); bottom: var(--s3); background: rgb(16 19 18 / 0.7); }
+.shell-notice { position: absolute; left: 50%; top: var(--s4); transform: translateX(-50%); display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); font-size: var(--fs-s); }
+.shell-banner { position: absolute; left: var(--s3); bottom: var(--s3); font-size: var(--fs-s); color: var(--text-2); background: var(--panel); padding: var(--s2) var(--s3); border-radius: var(--r-s); }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }

@@ -1,0 +1,32 @@
+.shift-ui { position: absolute; inset: 0; --card: rgb(13 16 15 / 0.95); }
+@keyframes throb { to { transform: scale(1.16); } }
+@keyframes float { from { transform: translate(-50%, 0) scale(0.8); } 15% { transform: translate(-50%, -14px); } 75% { opacity: 1; } to { transform: translate(-50%, -52px); opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } }
+
+.shift-ui {
+.icon { width: 1.75em; height: 1.75em; flex: none; display: block; }
+.bubbles { position: absolute; inset: 0; overflow: hidden; }
+.bubble { position: absolute; left: 0; top: 0; width: var(--size); height: var(--size); display: grid; place-items: center; padding: 0; background: var(--card); border: 0; border-radius: 50%; box-shadow: 0 4px 14px rgb(0 0 0 / 0.45); }
+.bubble::after { content: ''; position: absolute; left: calc(50% - 6px); bottom: -5px; width: 12px; height: 12px; background: #0d100f; transform: rotate(45deg); z-index: -1; }
+.bubble[data-spot='1']::after { left: 74%; bottom: 1px; }
+.bubble[data-spot='2']::after { left: 6%; bottom: 1px; }
+.bubble:not([data-spot='0'], [data-spot='1'], [data-spot='2'])::after { display: none; }
+.ring { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke: #39423d; stroke-width: 5; }
+.ring circle + circle { stroke: var(--matcha); }
+.is-low .ring circle + circle { stroke: var(--red); }
+.bubble-art .icon { font-size: calc(var(--size) * 0.32); }
+.bubble.is-low[data-kind='order'] .bubble-art { animation: throb 380ms ease-in-out infinite alternate; }
+.bubble.is-making { box-shadow: 0 0 0 3px var(--matcha), 0 4px 14px rgb(0 0 0 / 0.45); }
+.bubble.is-ready { background: #34491f; }
+.bubble[data-kind='talk'], .bubble[data-kind='hand'] { background: var(--text); color: #14110f; }
+.bubble[data-kind='talk']::after, .bubble[data-kind='hand']::after { background: var(--text); }
+.bubble[data-kind='talk'] .bubble-art { animation: throb 380ms ease-in-out infinite alternate; }
+.float { position: absolute; padding: 4px 12px; border-radius: var(--r-m); font-size: var(--fs-l); font-weight: 800; white-space: nowrap; background: var(--card); animation: float 1300ms var(--ease) both; }
+.float.is-good { background: var(--matcha-strong); color: var(--on-matcha); }
+.float.is-bad { background: var(--red); color: #1c0805; }
+.toasts { position: absolute; left: 12px; bottom: 12px; display: grid; gap: 6px; justify-items: start; max-width: 340px; }
+.toast { padding: 7px 12px; font-size: var(--fs-s); font-weight: 600; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); animation: rise 140ms var(--ease); }
+.toast.is-good { color: var(--matcha-strong); }
+.toast.is-bad { color: #ff9b8c; }
+}

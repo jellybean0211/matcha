@@ -1,0 +1,136 @@
+/** Every action the boss can take. Work already under way in the cafe keeps this morning's setup. */
+import type { ActionResult, BusinessAction, BusinessState, Emit, GameState, Policies } from '../../contract';
+import { COURSES, RECIPES, SUPPLIERS, UPGRADES } from '../../data';
+import { arrivalWeek, canBuyCourse, canBuyRecipe, canBuyUpgrade, fail, findBranch, formatMoney, hasSystem, matchaStockId, OK, policiesFor, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
+import { spendCapital } from './books';
+import { resolveInbox } from './decisions';
+import { buyBranch, fireManager, hireManager, sellBranch } from './empire';
+import { repairEquipment, serviceEquipment } from './equipment';
+import { repayLoan, takeLoan } from './finance';
+import { moveItem, placeItem, sellItem, setAvatar, setFloor, setWall } from './room';
+import { refreshHealth } from './health';
+import { applyPay, fire, hire } from './labor';
+import { replyReview } from './reviews';
+import { gradeSwapCost, placeOrder, signContract, swapGrade } from './supply';
+
+type OfficeAction = Exclude<BusinessAction, { type: 'office/startShift' }>;
+
+const HIRING_FIELDS: readonly (keyof Policies)[] = ['pay', 'training', 'roster'];
+function setPolicy(b: BusinessState, district: number | null, patch: Partial<Policies> | null): ActionResult {
+  const target = district === null ? null : b.districts[district - 1];
+  if (target === undefined || (patch === null && district === null)) return fail('There is no such district.');
+  if (district !== null && !hasSystem(b, 'policies')) return fail('District rules need 2 branches.');
+  for (const key of Object.keys(patch ?? {}) as (keyof Policies)[]) {
+    if (HIRING_FIELDS.includes(key) && !hasSystem(b, 'hiring')) return fail('You can change this from week 3.');
+    if (key === 'supplier' && !hasSystem(b, 'suppliers')) return fail('You can choose suppliers from week 5.');
+    if (!HIRING_FIELDS.includes(key) && key !== 'supplier' && key !== 'matchaGrade' && !hasSystem(b, 'policies')) return fail('Company policies need 2 branches.');
+  }
+  const before = b.districts.map((d) => policiesFor(b, d.id));
+  const oldCompany = b.policies, oldOverride = target?.policyOverride ?? null;
+  if (target) target.policyOverride = patch === null ? null : { ...target.policyOverride, ...patch };
+  else b.policies = { ...b.policies, ...patch };
+
+  // Without a swap, a new matcha grade would empty the menu for two weeks.
+  const swaps = b.branches.filter((x) => {
+    const grade = matchaStockId(policiesFor(b, x.district));
+    return grade !== matchaStockId(before[x.district - 1]) && stockOnHand(x, grade, b.week) < weeklyUse(b, x, grade);
+  });
+  const cost = swaps.reduce((s, x) => s + gradeSwapCost(b, x, matchaStockId(policiesFor(b, x.district))), 0);
+  if (cost > 0 && cost > b.cash) {
+    b.policies = oldCompany;
+    if (target) target.policyOverride = oldOverride;
+    return fail(`Swapping the tins costs ${formatMoney(Math.ceil(cost))}.`);
+  }
+  for (const x of swaps) swapGrade(b, x, matchaStockId(policiesFor(b, x.district)));
+  applyPay(b, before);
+  return OK;
+}
+function orderStock(b: BusinessState, a: Extract<OfficeAction, { type: 'office/orderStock' }>, emit: Emit): ActionResult {
+  const branch = findBranch(b, a.branchId);
+  if (!branch) return fail('You do not own this branch.');
+  if (!Number.isInteger(a.qty) || a.qty <= 0) return fail('Order at least one serving.');
+  if (a.supplier !== b.policies.supplier && !hasSystem(b, 'suppliers')) return fail(`Only ${SUPPLIERS[b.policies.supplier].name} delivers here until week 5.`);
+  const cost = a.qty * unitPrice(b, branch, a.item, a.supplier, a.emergency);
+  if (b.cash < cost) return fail('Not enough cash.');
+  placeOrder(b, branch, a.item, a.qty, a.supplier, a.emergency, emit);
+  emit({ type: 'purchase', what: 'stock', id: `${branch.id}:${a.item}:${arrivalWeek(b.week, a.item, a.emergency)}`, cost });
+  return OK;
+}
+
+export function act(state: GameState, action: OfficeAction, emit: Emit): ActionResult {
+  const b = state.business;
+  if (action.type === 'office/closeReport') {
+    if (state.phase !== 'report') return fail('There is no report open.');
+    state.phase = 'office';
+    return OK;
+  }
+  if (action.type === 'office/continueAfterEnding') {
+    if (state.phase !== 'ending') return fail('The ending is not showing.');
+    b.endingSeen = true;
+    state.phase = 'office';
+    return OK;
+  }
+  if (state.phase !== 'office' && state.phase !== 'shift' && state.phase !== 'report') return fail('You cannot do that now.');
+  const result = apply(state, action, emit);
+  if (result.ok) refreshHealth(b);
+  return result;
+}
+function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/closeReport' | 'office/continueAfterEnding' }>, emit: Emit): ActionResult {
+  const b = state.business;
+  const branch = 'branchId' in action ? findBranch(b, action.branchId) : undefined;
+  if ('branchId' in action && !branch) return fail('You do not own this branch.');
+  switch (action.type) {
+    case 'office/placeItem': return placeItem(b, action, emit);
+    case 'office/moveItem': return moveItem(b, action);
+    case 'office/sellItem': return sellItem(b, action.itemId);
+    case 'office/setFloor': return setFloor(b, action.floor, emit);
+    case 'office/setWall': return setWall(b, action.wall, emit);
+    case 'office/setAvatar': return setAvatar(b, action.look);
+    case 'office/chooseBranch':
+      if (branch!.status === 'closed') return fail('This branch is closed this week.');
+      b.homeBranchId = action.branchId;
+      return OK;
+    case 'office/buyUpgrade': {
+      const allowed = canBuyUpgrade(b, action.upgrade);
+      if (!allowed.ok) return allowed;
+      spendCapital(b, UPGRADES[action.upgrade].cost);
+      b.upgrades.push(action.upgrade);
+      emit({ type: 'purchase', what: 'upgrade', id: action.upgrade, cost: UPGRADES[action.upgrade].cost });
+      return OK;
+    }
+    case 'office/buyRecipe': {
+      const allowed = canBuyRecipe(b, action.drink);
+      if (!allowed.ok) return allowed;
+      spendCapital(b, RECIPES[action.drink].unlockCost);
+      b.recipes.push(action.drink);
+      emit({ type: 'purchase', what: 'recipe', id: action.drink, cost: RECIPES[action.drink].unlockCost });
+      return OK;
+    }
+    case 'office/buyCourse': {
+      const allowed = canBuyCourse(b);
+      if (!allowed.ok) return allowed;
+      const { cost } = COURSES[b.courses];
+      spendCapital(b, cost);
+      b.courses++;
+      emit({ type: 'purchase', what: 'course', id: `course-${b.courses}`, cost });
+      return OK;
+    }
+    case 'office/buyBranch': return buyBranch(state, action.district, action.site, emit);
+    case 'office/sellBranch':
+      if (state.shift?.setup.branchId === action.branchId) return fail('It is open right now. Sell it after closing.');
+      return sellBranch(b, action.branchId, emit);
+    case 'office/takeLoan': return takeLoan(b, action.amount);
+    case 'office/repayLoan': return repayLoan(b);
+    case 'office/hire': return hire(b, action.applicantId, action.branchId, action.role, emit);
+    case 'office/fire': return fire(b, action.branchId, action.staffId);
+    case 'office/setPolicy': return setPolicy(b, action.district, action.patch);
+    case 'office/hireManager': return hireManager(b, action.district, emit);
+    case 'office/fireManager': return fireManager(b, action.district);
+    case 'office/orderStock': return orderStock(b, action, emit);
+    case 'office/signContract': return signContract(b, action.supplier, action.item, action.bulk);
+    case 'office/serviceEquipment': return serviceEquipment(b, branch!, action.kind, emit);
+    case 'office/repairEquipment': return repairEquipment(b, branch!, action.kind, emit);
+    case 'office/replyReview': return replyReview(b, action.reviewId, action.reply, emit);
+    case 'office/resolveInbox': return resolveInbox(b, action.itemId, action.choiceId, emit);
+  }
+}

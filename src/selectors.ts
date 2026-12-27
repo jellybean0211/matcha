@@ -1,0 +1,161 @@
+/** Derived rules shared by both sims and all UI. Pure reads. Use these instead of repeating a rule. */
+import type {
+  ActionResult, Branch, BusinessState, DrinkId, PnL, Policies, Season, ShiftResult, StaffRole, StockId, SupplierId, SystemId, UpgradeId,
+} from './contract';
+import {
+  BARISTA, CONTRACT_PRICE, COURSES, DRINK_IDS, DRINK_STOCK, EMERGENCY_PRICE, EMPIRE, METERS, MONEY, ORDERS_PER_CUSTOMER, PAY, RECIPES, ROLES, SEASONS, SEASON_ORDER,
+  SHIFT, STOCK, STOCK_COVER, STOCK_IDS, SUPPLIERS, UPGRADES, UPGRADE_EFFECTS, WAREHOUSE, WEEKS_PER_SEASON, WEEKS_PER_YEAR,
+} from './data';
+
+export const clamp = (v: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, v));
+export const fail = (reason: string): ActionResult => ({ ok: false, reason });
+export const OK: ActionResult = { ok: true };
+
+export function calendar(week: number): { year: number; weekOfYear: number; season: Season; weekOfSeason: number } {
+  const zero = week - 1;
+  const weekOfYear = (zero % WEEKS_PER_YEAR) + 1;
+  return {
+    year: Math.floor(zero / WEEKS_PER_YEAR) + 1, weekOfYear,
+    season: SEASON_ORDER[Math.floor((weekOfYear - 1) / WEEKS_PER_SEASON)], weekOfSeason: ((weekOfYear - 1) % WEEKS_PER_SEASON) + 1,
+  };
+}
+export const seasonOf = (week: number): Season => calendar(week).season;
+
+export const branchCost = (district: number): number => Math.round(EMPIRE.firstCost * EMPIRE.costGrowth ** (district - 1));
+export const districtMultiplier = (district: number): number => 1 + EMPIRE.multiplierStep * (district - 1);
+export const branchId = (district: number, site: number): string => `b-${district}-${site}`;
+export const findBranch = (b: BusinessState, id: string): Branch | undefined => b.branches.find((x) => x.id === id);
+export const homeBranch = (b: BusinessState): Branch => findBranch(b, b.homeBranchId) ?? b.branches[0];
+export const newestBranch = (b: BusinessState): Branch => b.branches.reduce((a, x) => (x.serial > a.serial ? x : a));
+export const branchesIn = (b: BusinessState, district: number): Branch[] => b.branches.filter((x) => x.district === district);
+export const hasSystem = (b: BusinessState, system: SystemId): boolean => b.systems.includes(system);
+
+export function policiesFor(b: BusinessState, district: number): Policies {
+  return { ...b.policies, ...(b.districts[district - 1]?.policyOverride ?? {}) };
+}
+export function rampFactor(branch: Branch, week: number): number {
+  return EMPIRE.ramp[Math.min(EMPIRE.ramp.length - 1, Math.max(0, week - branch.openedWeek))];
+}
+
+/** A closed branch cannot be worked unless every branch is closed; then the week passes with no customers. */
+export function canStartShift(b: BusinessState): ActionResult {
+  const closed = (x: Branch) => x.status === 'closed';
+  return closed(homeBranch(b)) && !b.branches.every(closed) ? fail('This branch is closed this week. Work at another one.') : OK;
+}
+export function canBuySite(b: BusinessState, district: number, site: number): ActionResult {
+  const d = b.districts[district - 1];
+  if (!d || site < 0 || site >= EMPIRE.sitesPerDistrict) return fail('There is no such site.');
+  if (findBranch(b, branchId(district, site))) return fail('You already own this site.');
+  if (b.branches.length === 1 && b.profitableWeeks < MONEY.profitableWeeksForSecondBranch) {
+    return fail(`Landlords want ${MONEY.profitableWeeksForSecondBranch} profitable weeks first.`);
+  }
+  if (d.status === 'locked') return fail(`Fill district ${district - 1} first.`);
+  if (d.status === 'pending') return fail('Pass the grand opening here first.');
+  if (d.status === 'available' && b.districts.some((x) => x.status === 'pending')) return fail('One grand opening at a time.');
+  if (b.cash < branchCost(district)) return fail('Not enough cash.');
+  return OK;
+}
+export function canBuyUpgrade(b: BusinessState, id: UpgradeId): ActionResult {
+  if (b.upgrades.includes(id)) return fail('You already own this.');
+  return b.cash < UPGRADES[id].cost ? fail('Not enough cash.') : OK;
+}
+export const baristaSkill = (b: BusinessState): number => BARISTA.baseSkill + BARISTA.perCourse * b.courses;
+export function canBuyCourse(b: BusinessState): ActionResult {
+  const next = COURSES[b.courses];
+  if (!next) return fail('There is nothing left to learn.');
+  return b.cash < next.cost ? fail('Not enough cash.') : OK;
+}
+export function canBuyRecipe(b: BusinessState, id: DrinkId): ActionResult {
+  const r = RECIPES[id];
+  if (b.recipes.includes(id)) return fail('You already know this.');
+  if (b.week < r.unlockWeek) return fail(`Free in week ${r.unlockWeek}.`);
+  return b.cash < r.unlockCost ? fail('Not enough cash.') : OK;
+}
+
+export const matchaStockId = (p: Policies): 'matcha-daily' | 'matcha-premium' => (p.matchaGrade === 'premium' ? 'matcha-premium' : 'matcha-daily');
+export function drinkStockIds(drink: DrinkId, p: Policies): StockId[] {
+  return DRINK_STOCK[drink].map((id) => (id === 'matcha' ? matchaStockId(p) : id));
+}
+/** Servings usable in the given week. */
+export function stockOnHand(branch: Branch, item: StockId, week: number): number {
+  return branch.stock[item].reduce((sum, lot) => sum + (lot.expiresWeek === null || lot.expiresWeek > week ? lot.qty : 0), 0);
+}
+/** Unlocked drinks split by whether at least one on-screen portion of every ingredient is there. */
+export function menuFor(b: BusinessState, branch: Branch): { menu: DrinkId[]; soldOut: DrinkId[] } {
+  const p = policiesFor(b, branch.district);
+  const has = (d: DrinkId) => drinkStockIds(d, p).every((id) => stockOnHand(branch, id, b.week) >= ORDERS_PER_CUSTOMER);
+  const owned = DRINK_IDS.filter((d) => b.recipes.includes(d));
+  return { menu: owned.filter(has), soldOut: owned.filter((d) => !has(d)) };
+}
+/** Relative order chance per drink before stock limits. */
+export function orderWeight(drink: DrinkId, season: Season): number {
+  const s = SEASONS[season];
+  const base = drink === 'matcha-latte' ? 1.4 : drink === 'usucha' ? 0.8 : 1;
+  return base * (RECIPES[drink].iced ? s.icedWeight : s.hotWeight) * (drink === 'hojicha-latte' ? s.hojichaWeight : 1);
+}
+export function demandFromRating(rating: number): number {
+  return 1 + ((rating - MONEY.startRating) / 0.1) * MONEY.demandPerTenthStar;
+}
+/** Expected servings of one item per week at base demand, for reorder suggestions. */
+export function weeklyUse(b: BusinessState, branch: Branch, item: StockId, week = b.week): number {
+  const p = policiesFor(b, branch.district);
+  const season = seasonOf(week);
+  const total = b.recipes.reduce((s, d) => s + orderWeight(d, season), 0);
+  const share = b.recipes.filter((d) => drinkStockIds(d, p).includes(item)).reduce((s, d) => s + orderWeight(d, season), 0) / (total || 1);
+  const orders = SHIFT.baseCustomers * ORDERS_PER_CUSTOMER * SEASONS[season].demand * demandFromRating(branch.rating) * rampFactor(branch, week);
+  return Math.ceil(orders * share);
+}
+export const onOrder = (b: BusinessState, id: string, item: StockId): number =>
+  b.orders.filter((o) => o.branchId === id && o.item === item).reduce((s, o) => s + o.qty, 0);
+/** Servings to order now to reach the stock-level policy. Perishables cover one week only. */
+export function suggestedOrder(b: BusinessState, branch: Branch, item: StockId): number {
+  const { leadWeeks, shelfWeeks } = STOCK[item];
+  const use = weeklyUse(b, branch, item);
+  if (use === 0) return 0;
+  const cover = shelfWeeks === 1 ? 1.15 : leadWeeks + 1 + STOCK_COVER[policiesFor(b, branch.district).stockLevel];
+  const need = use * cover - stockOnHand(branch, item, b.week) - onOrder(b, branch.id, item);
+  return Math.max(0, Math.ceil(need / 50) * 50);
+}
+const spotPrice = (b: BusinessState, item: StockId, supplier: SupplierId): number =>
+  STOCK[item].cost * b.market[item] * SUPPLIERS[supplier].price * (item === 'strawberry' ? SEASONS[seasonOf(b.week)].strawberryCost : 1);
+/** Price per serving right now, contract and warehouse included. */
+export function unitPrice(b: BusinessState, branch: Branch, item: StockId, supplier: SupplierId, emergency = false): number {
+  const contract = b.contracts.find((c) => c.item === item && c.supplier === supplier && c.endWeek >= b.week);
+  const discount = b.warehouse ? 1 - WAREHOUSE.ingredientDiscount : 1;
+  return (contract?.unitPrice ?? spotPrice(b, item, supplier)) * districtMultiplier(branch.district) * discount * (emergency ? EMERGENCY_PRICE : 1);
+}
+export const arrivalWeek = (week: number, item: StockId, emergency: boolean): number => week + (emergency ? 0 : STOCK[item].leadWeeks);
+
+export const marketWage = (district: number): number => MONEY.wagePerPerson * districtMultiplier(district);
+export const wageFor = (district: number, p: Policies): number => Math.round(marketWage(district) * PAY[p.pay].factor);
+export const missingRoles = (branch: Branch): StaffRole[] => ROLES.filter((r) => !branch.staff.some((s) => s.role === r && !s.absent));
+export const averageSkill = (branch: Branch): number => (branch.staff.length ? branch.staff.reduce((s, x) => s + x.skill, 0) / branch.staff.length : 0);
+/**
+ * What a shift counts for in the house standard and at a grand opening: the average drink quality. Serving under half the guests
+ * lowers it, or one perfect drink a week would train the whole company. Guests lost to empty shelves do not count. null = nobody to serve.
+ */
+export function shiftStandard({ averageQuality, drinks, experiences }: Pick<ShiftResult, 'averageQuality' | 'drinks' | 'experiences'>): number | null {
+  const guests = experiences.filter((e) => e.quality !== null || !e.causes.includes('out-of-stock')).length;
+  if (!drinks.length && !guests) return null;
+  return averageQuality * Math.min(1, drinks.length / Math.max(1, guests * EMPIRE.fullShiftServed));
+}
+/** Per serving in the first district. A small premium buys the fixed price. */
+export function contractPrice(b: BusinessState, supplier: SupplierId, item: StockId, bulk: boolean): number {
+  const price = spotPrice(b, item, supplier) * CONTRACT_PRICE.premium * (bulk ? CONTRACT_PRICE.bulk : 1);
+  return Math.round(price * 1000) / 1000;
+}
+export const branchQuality = (houseStandard: number, skill: number): number => EMPIRE.houseWeight * houseStandard + EMPIRE.skillWeight * skill;
+
+export function meterBand(kind: 'sift' | 'water' | 'whisk' | 'pour', upgrades: readonly UpgradeId[]): { low: number; high: number } {
+  const m = METERS[kind];
+  const wide = kind === 'sift' && upgrades.includes('sieve') ? UPGRADE_EFFECTS.sieveBand
+    : (kind === 'water' || kind === 'pour') && upgrades.includes('gooseneck') ? UPGRADE_EFFECTS.gooseneckBand : 1;
+  return { low: m.center - m.half * wide, high: Math.min(1, m.center + m.half * wide) };
+}
+
+export const emptyPnL = (): PnL => ({ sales: 0, tips: 0, refunds: 0, ingredients: 0, waste: 0, wages: 0, training: 0, rent: 0, overheads: 0, equipment: 0, managers: 0, events: 0, interest: 0, tax: 0 });
+export const pnlTotal = (p: PnL): number => Object.values(p).reduce((s, v) => s + v, 0);
+export const zeroStock = (): Record<StockId, number> => Object.fromEntries(STOCK_IDS.map((id) => [id, 0])) as Record<StockId, number>;
+const [WHOLE, CENTS] = [0, 2].map((digits) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }));
+export const formatMoney = (v: number, cents = false): string => `${v < 0 ? '−' : ''}$${(cents ? CENTS : WHOLE).format(Math.abs(v))}`;
+export const nextMilestone = (branches: number): number | null => EMPIRE.milestones.find((m) => m > branches) ?? null;
