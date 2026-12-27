@@ -21,7 +21,7 @@ test('4. an upgrade is bought, changes play and survives a reload', async ({ pag
   await open(page);
   expect((await state(page)).phase).toBe('office');
   const cash = (await state(page)).business.cash;
-  await page.getByTestId('tab-shop').click();
+  await page.getByTestId('tab-equipment').click();
   await page.getByTestId('buy-upgrade-sieve').click();
   expect((await state(page)).business.cash).toBe(cash - 1500);
   await open(page);
@@ -81,6 +81,7 @@ test('6. a bought branch reports its P&L at the current house standard', async (
   expect(row.drinkQuality).toBeCloseTo(0.6 * report.houseStandard + 0.4 * row.staffSkill, 1);
   expect(row.profit).toBeCloseTo(Object.values(row.pnl).reduce((a, b) => a + b, 0), 0);
   await expect(page.getByTestId('report')).toBeVisible();
+  await page.getByTestId('report-details').click();
   await expect(page.getByTestId('report-branch-b-1-1')).toBeVisible();
 });
 
@@ -177,7 +178,7 @@ test('11. a late matcha shipment costs an emergency order, or takes matcha off t
       b.recipes.push('hojicha-latte');
       b.policies.autoOrder = false;
       home.stock['matcha-daily'] = [{ ...home.stock['matcha-daily'][0], qty: 0 }];
-      home.stock.milk = [{ ...home.stock.milk[0], expiresWeek: 20 }];
+      home.stock.milk = [{ ...home.stock.milk[0], qty: 5000, expiresWeek: 20 }];
       b.orders = [{ id: 'o-test', branchId: home.id, item: 'matcha-daily', qty: 3000, unitCost: 0.7, supplier: 'dockside', placedWeek: 4, arrivesWeek: 6, emergency: false, late: false, qualityDelta: 0 }]`,
     { lateChance: 1 });
     await completeShift(page, 0.8);
@@ -185,7 +186,7 @@ test('11. a late matcha shipment costs an emergency order, or takes matcha off t
     const { business } = await state(page);
     expect(business.week).toBe(6);
     expect(business.orders.find((o) => o.id === 'o-test')).toMatchObject({ late: true, arrivesWeek: 7 });
-    await page.getByTestId('tab-shop').click();
+    await page.getByTestId('tab-supply').click();
   };
   await late(20000);
   await expect(page.getByTestId('menu-usucha')).toHaveAttribute('data-available', 'true');
@@ -219,16 +220,14 @@ test('13. reporting a review as fake removes a fake one and backfires on a real 
 
 test('16. the inbox never shows more than 3 decisions with 100 branches', async ({ page }) => {
   await prepare(page, "s = g.fixture('empire-100')", { eventChance: 1 });
-  await page.getByTestId('tab-inbox').click();
   let seen = 0;
   for (let week = 0; week < 8; week++) {
     const { inbox } = (await state(page)).business;
     seen = Math.max(seen, inbox.length);
     expect(inbox.length).toBeLessThanOrEqual(3);
-    await expect(page.getByTestId('inbox-item')).toHaveCount(inbox.length);
+    await expect(page.getByTestId('inbox-item')).toHaveCount(Math.min(1, inbox.length));
     await completeShift(page, 0.85);
     await page.getByTestId('close-report').click();
-    await page.getByTestId('tab-inbox').click();
   }
   expect(seen, 'a big company has something to decide').toBeGreaterThan(0);
 });
@@ -246,7 +245,7 @@ test('a week on the floor pays into the books', async ({ page }) => {
 });
 
 test('19. furniture is bought, placed and saved, and a layout that blocks a seat is refused', async ({ page }) => {
-  await page.getByTestId('tab-decorate').click();
+  await page.getByTestId('tab-equipment').click();
   expect((await state(page)).view.camera).toBe('counter');
   const before = (await state(page)).business;
   await page.getByTestId('furniture-table-two').click();
@@ -302,6 +301,7 @@ test('21. one good drink does not pass a grand opening', async ({ page }) => {
 test('22. the office quotes the price a contract fixes and the guests lost to a rival and lost trust', async ({ page }) => {
   await prepare(page, "g.edit.atWeek(s, 30); s.business.cash = 20000; if (!s.business.recipes.includes('strawberry-matcha')) s.business.recipes.push('strawberry-matcha')");
   await page.getByTestId('tab-supply').click();
+  await page.getByTestId('show-contracts').click();
   const row = page.locator('tr', { hasText: 'Strawberr' }).filter({ hasText: 'Fix price' });
   const quoted = Number((await row.locator('td.num').innerText()).replace('$', ''));
   await row.getByRole('button', { name: 'Fix price' }).click();
@@ -309,7 +309,17 @@ test('22. the office quotes the price a contract fixes and the guests lost to a 
 
   const guests = async (rival: boolean) => {
     await prepare(page, `g.edit.atWeek(s, 10); s.business.branches[0].rating = 4.5; s.business.trust = ${rival ? 0.2 : 0.8}; s.business.branches[0].rivalNearby = ${rival}`);
-    return Number((await page.getByText(/Expect about \d+ guests/).innerText()).match(/about (\d+)/)![1]);
+    return Number(await page.getByTestId('expected-guests').getAttribute('data-value'));
   };
   expect(await guests(true)).toBeLessThan(await guests(false));
+});
+
+test('a free answer is always possible, even with no money', async ({ page }) => {
+  await prepare(page, `
+    g.edit.atWeek(s, 6);
+    s.business.cash = -500;
+    s.business.inbox = [{ id: 'i-test', kind: 'street-festival', title: 'Festival', body: 'Permits.', stake: 400, branchId: null, staffId: null, district: 1, choices: [{ id: 'join', label: 'Buy', detail: '', cost: 220 }, { id: 'skip', label: 'Skip it', detail: '', cost: 0 }], defaultChoiceId: 'skip' }]`);
+  expect((await dispatch(page, { type: 'office/resolveInbox', itemId: 'i-test', choiceId: 'join' })).ok).toBe(false);
+  await page.getByRole('button', { name: 'Skip it' }).click();
+  expect((await state(page)).business.inbox).toHaveLength(0);
 });

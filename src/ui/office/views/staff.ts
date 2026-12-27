@@ -1,9 +1,10 @@
 import type { StaffRole } from '../../../contract';
-import { BARISTA, COURSES, MONEY, QUIT_MORALE, ROLES, ROLE_NAMES, ROSTER } from '../../../data';
+import { BARISTA, COURSES, QUIT_MORALE, ROLES, ROLE_NAMES, ROSTER } from '../../../data';
 import { averageSkill, baristaSkill, canBuyCourse, hasSystem, policiesFor } from '../../../selectors';
+import { courseArt, effectChip, glyph } from '../art';
 import { h, type Html } from '../html';
 import { count, money, percent, shownBranch } from '../model';
-import { bar, branchPicker, button, face, section } from '../parts';
+import { about, bar, branchPicker, face, type Mood, priceButton, section, tile } from '../parts';
 import type { ViewContext } from '../uiState';
 import { policyFields, STAFF_FIELDS } from './policyControls';
 
@@ -12,15 +13,17 @@ export function staffView({ state, ui }: ViewContext): Html {
   const wages = branch.staff.reduce((s, x) => s + x.wage, 0) * ROSTER[policiesFor(b, branch.district).roster].wageFactor;
   const person = (role: StaffRole) => {
     const s = branch.staff.find((x) => x.role === role);
-    if (!s) return h`<div class="o-person vacant"><span class="o-face"></span><div class="o-who"><strong>${ROLE_NAMES[role]}</strong><p>Empty. A new person starts next week.</p></div></div>`;
-    const notes = [s.absent ? 'Off sick this week' : '', s.settledWeek > b.week ? `Settling in, ${count(s.settledWeek - b.week, 'week')} left` : '', s.morale < QUIT_MORALE ? 'May quit' : ''].filter(Boolean);
-    return h`<div class="o-person" data-key="${s.id}">${face(s.look)}<div class="o-who"><strong>${s.name}</strong><p>${ROLE_NAMES[role]}, <span class="num">${money(s.wage)}</span>/wk</p>${notes.length ? h`<p class="${s.morale < QUIT_MORALE || s.absent ? 'o-warn' : 'muted'}">${notes.join('. ')}</p>` : ''}</div>
-      <div class="o-bars">${bar(s.skill, 'Skill', 0.4)}${bar(s.speed, 'Speed', 0.4)}${bar(s.morale, 'Morale', QUIT_MORALE)}</div></div>`;
+    if (!s) return h`<div class="o-mate vacant" ${about(ROLE_NAMES[role], 'Empty. A new person starts next week')}><span class="o-face">${glyph('guest')}</span><strong>${ROLE_NAMES[role]}</strong></div>`;
+    const quits = s.morale < QUIT_MORALE, mood: Mood = s.absent || quits ? 'sad' : s.morale < 0.55 ? 'worried' : 'happy';
+    const note = s.absent ? 'Off sick' : quits ? 'May quit' : s.settledWeek > b.week ? 'New' : '';
+    return h`<div class="o-mate ${s.absent ? 'absent' : ''}" data-key="${s.id}" ${about(s.name, `${ROLE_NAMES[role]}, ${money(s.wage)} a week${s.settledWeek > b.week ? `. Settling in, ${count(s.settledWeek - b.week, 'week')} left` : ''}`)}>
+      ${face(s.look, mood)}${note ? h`<span class="o-note-tag ${note === 'New' ? '' : 'warn'}">${note}</span>` : ''}<strong>${s.name}</strong><small>${ROLE_NAMES[role]}</small>
+      <div class="o-bars">${bar(s.skill, 'Skill', 0.4, 'skill')}${bar(s.speed, 'Speed', 0.4, 'speed')}${bar(s.morale, 'Morale', QUIT_MORALE, quits ? 'frown' : 'smile')}</div></div>`;
   };
   return h`
-    ${section('Head barista', h`<div class="o-person">${face(b.avatar)}<div class="o-who"><strong>Makes the drinks and trains every branch</strong><p>Better skill means better drinks, ratings and demand everywhere.</p></div><div class="o-bars">${bar(baristaSkill(b) / (BARISTA.baseSkill + BARISTA.perCourse * COURSES.length), 'Skill', 0.5)}</div></div>
-      <div class="o-cards">${COURSES.map((c, i) => h`<div class="o-card o-buy ${i < b.courses ? 'owned' : ''}"><div><h4>${c.name}</h4><p>${c.detail}</p></div>${i < b.courses ? h`<span class="o-owned">Done</span>` : c === next ? h`<div class="end">${button(money(c.cost), { type: 'office/buyCourse' }, { small: true, kind: 'primary', id: 'buy-course', disabled: !canBuyCourse(b).ok })}<small>${c.cost > b.cash ? `${money(c.cost - b.cash)} more needed` : ''}</small></div>` : h`<span class="muted num">${money(c.cost)}</span>`}</div>`)}</div>`, `${b.courses} of ${COURSES.length} courses`)}
-    ${hasSystem(b, 'hiring') ? section(b.branches.length > 1 ? 'Staff budget for every branch' : 'Staff budget', policyFields(b, null, STAFF_FIELDS)) : ''}
-    ${section(h`Team at ${branchPicker(b, branch.id, 'Branch', 'staff-branch')}`, h`<div class="o-stack">${ROLES.map(person)}</div>`, h`<span class="num">${money(wages)}</span>/wk, average skill <span class="num">${percent(averageSkill(branch))}</span>`)}
-    <p class="muted">Empty roles are filled for you. Each new person costs about ${money(MONEY.wagePerPerson / 4)} to bring in.</p>`;
+    ${section('Head barista', h`<div class="o-master" ${about('Your head barista', 'Makes the drinks and trains every branch. More skill means better drinks everywhere')}>${face(b.avatar)}<div class="o-bars">${bar(baristaSkill(b) / (BARISTA.baseSkill + BARISTA.perCourse * COURSES.length), 'Skill', 0.5, 'skill')}</div></div>
+      <div class="o-tiles">${COURSES.map((c, i) => tile({ id: `course-${i}`, name: c.name, detail: c.detail, art: courseArt(i), chips: i < b.courses ? '' : effectChip('cup', `+${Math.round(BARISTA.perCourse * 100)}`, 'good'), state: i < b.courses ? 'owned' : c === next ? undefined : 'later',
+        end: i < b.courses ? '' : c === next ? priceButton(c.cost, b.cash, { type: 'office/buyCourse' }, { kind: 'primary', id: 'buy-course', disabled: !canBuyCourse(b).ok }) : h`<span class="muted num">${money(c.cost)}</span>` }))}</div>`)}
+    ${section(h`Team at ${branchPicker(b, branch.id, 'Branch', 'staff-branch')}`, h`<div class="o-tiles">${ROLES.map(person)}</div>`, h`<span class="num" data-tip="Wages per week. Average skill ${percent(averageSkill(branch))}">${money(wages)}/wk</span>`)}
+    ${hasSystem(b, 'hiring') ? section(b.branches.length > 1 ? 'Every branch' : 'Budget', policyFields(b, STAFF_FIELDS)) : ''}`;
 }

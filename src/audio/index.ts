@@ -34,6 +34,9 @@ function soundFor(event: GameEvent, whiskSide: () => number): [SoundId, number?]
     case 'purchase': return event.what === 'branch' ? null : ['coins', 0.2];
     case 'branchOpened': return ['brick'];
     case 'grandOpening': return [event.passed ? 'win' : 'lose'];
+    case 'tipJar': return ['win'];
+    case 'guestRated': return event.stars >= 4 ? ['pop'] : null;
+    case 'branchTill': return ['coins', 0.1];
     case 'milestone': case 'districtUnlocked': return ['win'];
     case 'systemUnlocked': return ['ready'];
     case 'staffHired': return ['fine'];

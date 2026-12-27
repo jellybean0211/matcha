@@ -31,6 +31,7 @@ function play(style: Style, seed: number): Run {
         const paid = item.choices.find((c) => c.cost > 0 && c.cost < spare() && c.cost < item.stake);
         act({ type: 'office/resolveInbox', itemId: item.id, choiceId: (paid ?? item.choices.find((c) => c.id === item.defaultChoiceId)!).id });
       }
+      if (b.branches.length === 1 && b.week <= 2) while (b.layout.items.filter((i) => i.kind === 'table-two').length < 5 && spare() > 700 && [6, 7, 8, 9, 5].some((row) => [0, 2, 4, 6, 8, 10].some((col) => act({ type: 'office/placeItem', kind: 'table-two', col, row, rot: 0 })))) ;
       while (canBuyCourse(b).ok && COURSES[b.courses].cost < spare() && b.branches.length > b.courses * 3) act({ type: 'office/buyCourse' });
       if (b.branches.length >= 3) for (const d of DRINK_IDS) if (canBuyRecipe(b, d).ok && RECIPES[d].unlockCost < spare()) act({ type: 'office/buyRecipe', drink: d });
       if (b.branches.length >= 12) for (const u of UPGRADE_IDS) if (UPGRADES[u].cost < spare()) act({ type: 'office/buyUpgrade', upgrade: u });
@@ -46,9 +47,11 @@ function play(style: Style, seed: number): Run {
     for (const n of [2, 10, 50, 100]) if (at[n] === null && b.branches.length >= n) at[n] = b.week;
     if (b.branches.length >= EMPIRE.goal) break;
     const shift = shiftSim.create(businessSim.prepareShift(state, () => {}));
+    businessSim.openTill(b, shift.setup.branchId, () => {});
     for (let guard = 0; shift.status !== 'done'; guard++) {
       if (guard > 600 / TICK) throw new Error(`The barista is stuck in week ${b.week}, seed ${seed}`);
       shiftSim.tick(shift, TICK, () => {});
+      businessSim.runTill(b, shift, () => {});
     }
     state.phase = 'shift';
     businessSim.finishShift(state, shift.result!, () => {});

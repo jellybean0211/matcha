@@ -1,12 +1,17 @@
-import type { BranchReport, GameState, WeeklyReport } from '../../../contract';
-import { DISTRICTS, EMPIRE, SEASONS, WEATHER } from '../../../data';
+import type { BranchReport, GameState, SystemId, WeeklyReport } from '../../../contract';
+import { DISTRICTS, EMPIRE, SYSTEM_UNLOCKS } from '../../../data';
+import { glyph, optionArt, supplierArt } from '../art';
 import { pnlTable } from '../charts';
 import { h, type Html } from '../html';
 import { byDistrict, count, money, percent, signed } from '../model';
-import { button, empty } from '../parts';
+import { button, drinkArt, empty, fact, talk } from '../parts';
 import type { ViewContext } from '../uiState';
-import { LINE_NAMES } from '../words';
+import { stepCard } from './runCard';
+import { LINE_GLYPHS, LINE_NAMES } from '../words';
 
+const NEWS: Partial<Record<SystemId, { name: string; art: Html }>> = {
+  'review-replies': { name: 'Iced matcha, and answers to reviews', art: drinkArt('iced-matcha-latte') }, hiring: { name: 'Pay, roster and training', art: optionArt('roster', 'full') }, suppliers: { name: 'Pick your supplier', art: supplierArt('green-hollow') },
+};
 const districtOf = (row: BranchReport) => Number(row.branchId.split('-')[1]);
 export function reportView({ state, ui }: ViewContext): Html {
   const b = state.business, r = b.reports.at(-1);
@@ -15,19 +20,26 @@ export function reportView({ state, ui }: ViewContext): Html {
   const single = r.branches.length <= 1;
   const row = r.branches.find((x) => x.branchId === ui.reportBranch) ?? null;
   const pnl = row ? row.pnl : r.company, previous = row ? before?.branches.find((x) => x.branchId === row.branchId)?.pnl ?? null : before?.company ?? null;
-  const main = r.changes[0], sold = r.soldBranch, rating = r.ratingAfter - r.ratingBefore;
+  const sold = r.soldBranch, rating = r.ratingAfter - r.ratingBefore;
   const opening = r.grandOpening && DISTRICTS[Number(r.shift.branchId.split('-')[1]) - 1].name;
-  return h`<div class="o-report panel" data-testid="report">
-    <header class="o-report-head"><div><p class="muted">Week ${r.week}, ${SEASONS[r.season].name.toLowerCase()}, ${WEATHER[r.weather].name.toLowerCase()}</p>
-      <h2>${r.profit >= 0 ? h`You made <span class="num">${money(r.profit)}</span>` : h`You lost <span class="num o-bad">${money(-r.profit)}</span>`}</h2>
-      ${main ? h`<p>${before ? 'Biggest change' : 'Biggest factor'}: ${main.text} <span class="num">${signed(main.amount)}</span></p>` : ''}</div>
-      <dl class="o-facts-row"><div><dt>Cash</dt><dd class="num ${r.cashAfter < 0 ? 'o-bad' : ''}">${money(r.cashAfter)}</dd><small class="num">was ${money(r.cashBefore)}</small></div>
-        <div><dt>Rating</dt><dd class="num">${r.ratingAfter.toFixed(2)}</dd><small class="num ${rating < -0.005 ? 'o-warn' : ''}">${Math.abs(rating) < 0.005 ? 'no change' : `${rating > 0 ? '+' : '−'}${Math.abs(rating).toFixed(2)}`}</small></div>
-        <div><dt>House standard</dt><dd class="num">${percent(r.houseStandard)}</dd><small>last 3 weeks</small></div></dl></header>
-    <div class="o-report-body"><div class="o-report-left">
+  const t = r.shift.totals, lost = t.walkedOut + t.turnedAway, cups = r.branches.reduce((n, x) => n + x.orders, 0);
+  const best = r.changes.filter((c) => c.amount > 0).sort((x, y) => y.amount - x.amount)[0], worst = r.changes.filter((c) => c.amount < 0).sort((x, y) => x.amount - y.amount)[0];
+  const said = r.profit < 0 ? 'We spent more than we earned. Fewer costs or more guests, boss.' : lost > 1 ? `${lost} guests left without a drink. Faster tools would help.` : t.served && r.shift.averageQuality < 0.65 ? 'My drinks were a bit off. A course would help.' : !before ? (r.profit > 0 ? 'A good first week, boss!' : 'We are still finding our feet.') : r.profit > before.profit ? 'Better than last week!' : 'A quiet one. Still in profit.';
+  const card = (tone: string, c: (typeof r.changes)[number]) => h`<div class="o-why ${tone}">${glyph(LINE_GLYPHS[c.line])}<b class="num">${signed(c.amount)}</b><small>${c.text}</small></div>`;
+  const news = SYSTEM_UNLOCKS.filter((u) => u.week === b.week && NEWS[u.system]), details = !!ui.open.report;
+  return h`<div class="o-report panel ${details ? 'wide' : ''}" data-testid="report">
+    <header class="o-report-hero"><small>Week ${r.week}</small><strong class="num ${r.profit < 0 ? 'o-bad' : ''}" data-testid="report-profit">${signed(r.profit)}</strong>
+      ${talk({ look: b.avatar, name: 'Head barista', mood: r.profit < 0 ? 'sad' : lost > 1 ? 'worried' : 'happy', line: said })}
+      <div class="o-factbar">${fact('star', 'Rating', h`${r.ratingAfter.toFixed(1)} <small>${rating > 0.005 ? '▲' : rating < -0.005 ? '▼' : ''}</small>`, rating > 0.005 ? 'good' : rating < -0.005 ? 'bad' : '')}${fact('cup', 'Cups sold', Math.round(cups).toLocaleString('en-US'))}${lost ? fact('frown', 'Guests who left without a drink', String(lost), 'bad') : ''}${fact('coin', 'Cash now, after next week\'s stock was paid for', money(b.cash), b.cash < 0 ? 'bad' : '')}</div></header>
+    <div class="o-report-main">
       ${opening ? h`<div class="o-banner ${r.grandOpening === 'failed' ? 'bad' : ''}"><strong>${r.grandOpening === 'passed' ? `${opening} is open` : `${opening} did not open yet`}</strong><p>${r.grandOpening === 'passed' ? 'The other nine sites are for sale.' : `${r.shift.averageQuality >= EMPIRE.grandOpeningQuality ? 'The drinks were good enough, but fewer than half your guests were served.' : `You averaged ${percent(r.shift.averageQuality)}. It takes ${percent(EMPIRE.grandOpeningQuality)}.`} Your barista tries again next week.`}</p></div>` : ''}
       ${sold ? h`<div class="o-banner bad"><strong>The bank sold ${nameOf(sold)}</strong><p>Two weeks closed below zero. You got half its cost back.</p></div>` : ''}
       ${b.cash < 0 && !sold ? h`<div class="o-banner bad"><strong>Cash is below zero</strong><p>If the next week also closes below zero, ${b.branches.length > 1 ? 'your newest branch is sold' : 'the business closes'}.</p></div>` : ''}
+      ${best || worst ? h`<div class="o-whys">${best ? card('good', best) : ''}${worst ? card('bad', worst) : ''}</div>` : ''}
+      ${news.map((u) => h`<div class="o-news" data-testid="report-new"><span class="o-art">${NEWS[u.system]!.art}</span><span><i>New</i><b>${NEWS[u.system]!.name}</b></span></div>`)}
+      ${stepCard(b)}
+    </div>
+    ${details ? h`<div class="o-report-body"><div class="o-report-left">
       <h3>On the floor</h3>${shift(r)}
       ${r.notes.length ? h`<h3>What happened</h3><ul class="o-notes">${r.notes.slice(0, 6).map((n) => h`<li>${n}</li>`)}</ul>` : ''}
       ${r.changes.length > 1 ? h`<h3>Why profit moved</h3><ul class="o-notes">${r.changes.slice(0, 5).map((c) => h`<li><span>${c.text} <em class="muted">${LINE_NAMES[c.line]}</em></span><b class="num">${signed(c.amount)}</b></li>`)}</ul>` : ''}
@@ -38,14 +50,14 @@ export function reportView({ state, ui }: ViewContext): Html {
       ${pnlTable(pnl, previous)}
       ${row && !single ? h`<p class="muted">Tax and loan interest are counted for the whole company.</p>` : ''}
       ${r.branches.length ? h`<h3>${single ? 'Branch' : 'Branches'}</h3>${branches(r, ui.open, row?.branchId ?? null)}` : ''}
-    </div></div>${close(state)}</div>`;
+    </div></div>` : ''}${close(state, details)}</div>`;
 
   function nameOf(id: string): string {
     const [, d, s] = id.split('-').map(Number);
     return r?.branches.find((x) => x.branchId === id)?.name ?? `${DISTRICTS[d - 1]?.name ?? 'a branch'} ${s + 1}`;
   }
 }
-const close = ({ auto }: Readonly<GameState>) => h`<footer>${button(auto.held ? 'Held open' : `Keep open (${Math.max(1, Math.ceil(auto.left))} s)`, { type: 'shell/setAuto', held: !auto.held }, { kind: 'ghost', id: 'hold-report' })}${button('Next week', { type: 'office/closeReport' }, { kind: 'primary', id: 'close-report' })}</footer>`;
+const close = ({ auto }: Readonly<GameState>, details = false) => h`<footer>${button(details ? 'Hide details' : 'Details', { type: 'ui/reportDetails' }, { kind: 'ghost', id: 'report-details' })}${button(auto.held ? 'Held open' : `Keep open (${Math.max(1, Math.ceil(auto.left))} s)`, { type: 'shell/setAuto', held: !auto.held }, { kind: 'ghost', id: 'hold-report' })}${button('Next week', { type: 'office/closeReport' }, { kind: 'primary', id: 'close-report' })}</footer>`;
 function shift(r: WeeklyReport): Html {
   const t = r.shift.totals, lost = t.walkedOut + t.turnedAway;
   const facts: [string, string, boolean][] = [['Served', String(t.served), false], ['Lost', String(lost), lost > 0], ['Sent back', String(t.sentBack), t.sentBack > 0], ['Drink quality', t.served ? percent(r.shift.averageQuality) : '–', t.served > 0 && r.shift.averageQuality < 0.7], ['Patience left', t.served ? percent(r.shift.averagePatience) : '–', t.served > 0 && r.shift.averagePatience < 0.35]];

@@ -1,6 +1,7 @@
 /** Every action the boss can take. Work already under way in the cafe keeps this morning's setup. */
 import type { ActionResult, BusinessAction, BusinessState, Emit, GameState, Policies } from '../../contract';
 import { COURSES, RECIPES, SUPPLIERS, UPGRADES } from '../../data';
+import { DECOR } from '../../floor';
 import { arrivalWeek, canBuyCourse, canBuyRecipe, canBuyUpgrade, fail, findBranch, formatMoney, hasSystem, matchaStockId, OK, policiesFor, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
 import { spendCapital } from './books';
 import { resolveInbox } from './decisions';
@@ -11,7 +12,7 @@ import { moveItem, placeItem, sellItem, setAvatar, setFloor, setWall } from './r
 import { refreshHealth } from './health';
 import { applyPay, fire, hire } from './labor';
 import { replyReview } from './reviews';
-import { gradeSwapCost, placeOrder, signContract, swapGrade } from './supply';
+import { gradeSwapCost, placeOrder, signContract, starterPack, swapGrade } from './supply';
 
 type OfficeAction = Exclude<BusinessAction, { type: 'office/startShift' }>;
 
@@ -23,7 +24,7 @@ function setPolicy(b: BusinessState, district: number | null, patch: Partial<Pol
   for (const key of Object.keys(patch ?? {}) as (keyof Policies)[]) {
     if (HIRING_FIELDS.includes(key) && !hasSystem(b, 'hiring')) return fail('You can change this from week 3.');
     if (key === 'supplier' && !hasSystem(b, 'suppliers')) return fail('You can choose suppliers from week 5.');
-    if (!HIRING_FIELDS.includes(key) && key !== 'supplier' && key !== 'matchaGrade' && !hasSystem(b, 'policies')) return fail('Company policies need 2 branches.');
+    if (key === 'reviewReply' && !hasSystem(b, 'review-replies')) return fail('You can change this from week 2.');
   }
   const before = b.districts.map((d) => policiesFor(b, d.id));
   const oldCompany = b.policies, oldOverride = target?.policyOverride ?? null;
@@ -98,11 +99,17 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
       emit({ type: 'purchase', what: 'upgrade', id: action.upgrade, cost: UPGRADES[action.upgrade].cost });
       return OK;
     }
+    case 'office/sellUpgrade':
+      if (!b.upgrades.includes(action.upgrade)) return fail('You do not own this.');
+      b.upgrades = b.upgrades.filter((u) => u !== action.upgrade);
+      spendCapital(b, -UPGRADES[action.upgrade].cost * DECOR.resale);
+      return OK;
     case 'office/buyRecipe': {
       const allowed = canBuyRecipe(b, action.drink);
       if (!allowed.ok) return allowed;
       spendCapital(b, RECIPES[action.drink].unlockCost);
       b.recipes.push(action.drink);
+      starterPack(b, action.drink);
       emit({ type: 'purchase', what: 'recipe', id: action.drink, cost: RECIPES[action.drink].unlockCost });
       return OK;
     }

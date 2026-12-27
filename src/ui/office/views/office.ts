@@ -1,38 +1,41 @@
-import type { BusinessState } from '../../../contract';
-import { EMPIRE, SEASONS, WEATHER } from '../../../data';
-import { calendar, hasSystem } from '../../../selectors';
+import type { WeatherKind } from '../../../contract';
+import { EMPIRE, QUIT_MORALE, SEASONS, WEATHER } from '../../../data';
+import { calendar } from '../../../selectors';
+import { glyph, type GlyphId } from '../art';
 import { h, type Html, on, type Part } from '../html';
 import { money, percent } from '../model';
 import { wordmark } from '../parts';
+import { nextStep } from '../steps';
 import type { Tab, ViewContext } from '../uiState';
 import { booksView } from './books';
 import { cityView } from './city';
+import { equipmentView } from './equipment';
 import { decorateView } from './decorate';
-import { inboxView } from './inbox';
-import { policiesView } from './policies';
 import { reviewsView } from './reviews';
-import { shopView } from './shop';
 import { staffView } from './staff';
+import { inDanger } from './runCard';
 import { supplyView } from './supply';
 
-const VIEWS: Record<Tab, (view: ViewContext) => Html> = { inbox: inboxView, staff: staffView, supply: supplyView, reviews: reviewsView, books: booksView, shop: shopView, decorate: decorateView, city: cityView, policies: policiesView };
-const NAMES: [Tab, string][] = [['inbox', 'Desk'], ['staff', 'Staff'], ['supply', 'Supply'], ['reviews', 'Reviews'], ['shop', 'Shop'], ['decorate', 'Decorate'], ['books', 'Books'], ['policies', 'Policies'], ['city', 'City']];
-export const visibleTabs = (b: BusinessState): Tab[] =>
-  NAMES.map(([id]) => id).filter((id) => (id === 'policies' ? hasSystem(b, 'policies') : true));
+const VIEWS: Record<Tab, (view: ViewContext) => Html> = { supply: supplyView, staff: staffView, equipment: equipmentView, decorate: decorateView, reviews: reviewsView, books: booksView, city: cityView };
+const OPERATIONS: [Tab, string, GlyphId][] = [['supply', 'Supply', 'truck'], ['staff', 'Staff', 'guest'], ['equipment', 'Equipment', 'chair'], ['decorate', 'Decoration', 'brush']];
+const REST: [Tab, string, GlyphId][] = [['reviews', 'Reviews', 'star'], ['books', 'Books', 'chart'], ['city', 'Map', 'house']];
+
+const SKY: Record<WeatherKind, GlyphId> = { clear: 'sun', cloudy: 'cloud', rain: 'rain', heatwave: 'heat', snow: 'snow' };
 
 export function officeView(view: ViewContext): Html {
-  const { state, ui } = view, b = state.business, { season, weekOfSeason, year } = calendar(b.week), tabs = visibleTabs(b);
-  const badges: Partial<Record<Tab, number>> = { inbox: b.inbox.length };
-  const stat = (name: string, value: Part, extra: Part = '') => h`<div><dt>${name}</dt><dd>${value}</dd>${extra}</div>`;
+  const { state, ui } = view, b = state.business, { season, weekOfSeason, year } = calendar(b.week);
+  const step = nextStep(b), leaving = b.branches.some((x) => x.staff.some((p) => p.morale < QUIT_MORALE));
+  const tab = ([id, name, icon]: [Tab, string, GlyphId]) =>
+    h`<button type="button" data-testid="tab-${id}" ${ui.tab === id && !ui.closed ? h`aria-current="page"` : ''} ${on({ type: 'ui/tab', tab: id })}>${glyph(icon)}<span>${name}</span>${ui.fresh.includes(id) ? h`<i class="new">New</i>` : step?.tab === id && !step.wait && step.cost <= b.cash ? h`<i class="dot"></i>` : id === 'staff' && leaving ? h`<i class="warn">!</i>` : ''}</button>`;
+  const stat = (icon: GlyphId, name: string, value: Part) => h`<div data-tip="${name}">${glyph(icon)}<dt>${name}</dt><dd>${value}</dd></div>`;
   return h`<div class="o-office" data-testid="office-ui">
     <header class="o-top panel">${wordmark('KURO', 'o-logo', '#9ccb5f')}<dl>
-      ${stat('Week', h`<span class="num">${b.week}</span>`, h`<small>${SEASONS[season].name} ${weekOfSeason} of 13${year > 1 ? `, year ${year}` : ''}</small>`)}
-      ${stat('Weather', WEATHER[b.weather].name, h`<small title="Forecasts can be wrong">Next week: ${WEATHER[b.forecast].name.toLowerCase()}</small>`)}
-      ${stat('Cash', h`<span class="num ${b.cash < 0 ? 'o-bad' : ''}" data-testid="cash">${money(b.cash)}</span>`)}
-      ${stat('Rating', h`<span class="num">${b.rating.toFixed(1)}★</span>`)}
-      ${stat('House standard', h`<span class="num">${percent(b.houseStandard)}</span>`)}
-      ${stat('Cafes', h`<span class="num">${b.branches.length}</span> of ${EMPIRE.goal}`)}</dl></header>
-     <div class="o-side"><nav class="o-tabs panel" aria-label="Office">${NAMES.filter(([id]) => tabs.includes(id)).map(([id, name]) =>
-      h`<button type="button" data-testid="tab-${id}" ${ui.tab === id && !ui.closed ? h`aria-current="page"` : ''} ${on({ type: 'ui/tab', tab: id })}>${name}${badges[id] ? h`<i class="num">${badges[id]}</i>` : ''}</button>`)}</nav>
+      ${stat('calendar', `${SEASONS[season].name}, week ${weekOfSeason} of 13${year > 1 ? `, year ${year}` : ''}`, h`<small>Week</small> <span class="num">${b.week}</span>`)}
+      ${stat(SKY[b.weather], `${WEATHER[b.weather].name}. Next week: ${WEATHER[b.forecast].name.toLowerCase()}`, WEATHER[b.weather].name)}
+      ${stat('coin', 'Cash', h`<span class="num ${inDanger(state) ? 'o-bad' : ''}" data-testid="cash">${money(b.cash)}</span>`)}
+      ${stat('star', 'Rating. More stars bring more guests', h`<span class="num">${b.rating.toFixed(1)}</span>`)}
+      ${stat('cup', 'Drink quality in every cafe. Courses raise it', h`<span class="num">${percent(b.houseStandard)}</span>`)}
+      ${stat('house', 'Cafes', h`<span class="num">${b.branches.length}</span><small> / ${EMPIRE.goal}</small>`)}</dl></header>
+     <div class="o-side"><nav class="o-tabs panel" aria-label="Office"><div role="group" aria-label="Operations">${OPERATIONS.map(tab)}</div><div>${REST.map(tab)}</div></nav>
       ${ui.closed ? '' : h`<div class="o-panel panel ${ui.tab}"><button type="button" class="o-close" data-testid="close-panel" aria-label="Close" ${on({ type: 'ui/close' })}>×</button><div class="o-body" data-key="${ui.tab}">${VIEWS[ui.tab](view)}</div></div>`}</div></div>`;
 }

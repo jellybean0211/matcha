@@ -1,6 +1,6 @@
 /** The tool in the player's hand while decorating: a new piece, or one that already stands in the room. */
 import type { BusinessState, CafeLayout, DecorGhost, FurnitureKind, GridCell, PickId, PlacedItem, ScreenPoint } from '../../contract';
-import { DECOR, FURNITURE, GRID, itemCells, layoutProblem, sameCell } from '../../floor';
+import { FURNITURE, GRID, itemCells, layoutProblem, sameCell } from '../../floor';
 
 export type Rot = PlacedItem['rot'];
 export interface Tool {
@@ -13,7 +13,6 @@ export interface Tool {
   grabbed: { x: number; y: number } | null;
 }
 export const nextRot = (rot: Rot): Rot => ((rot + 1) % 4) as Rot;
-export const resaleOf = (kind: FurnitureKind): number => FURNITURE[kind].cost * DECOR.resale;
 export const itemOf = (b: BusinessState, id: string | null): PlacedItem | undefined => b.layout.items.find((i) => i.id === id);
 export const itemAt = (b: BusinessState, cell: GridCell): PlacedItem | undefined => b.layout.items.find((i) => itemCells(i).some((c) => sameCell(c, cell)));
 export const pickUp = (item: PlacedItem, grabbed: Tool['grabbed']): Tool => ({ kind: item.kind, rot: item.rot, itemId: item.id, cell: null, grabbed });

@@ -4,8 +4,9 @@ import type {
 } from './contract';
 import {
   BARISTA, CONTRACT_PRICE, COURSES, DRINK_IDS, DRINK_STOCK, EMERGENCY_PRICE, EMPIRE, METERS, MONEY, ORDERS_PER_CUSTOMER, PAY, RECIPES, ROLES, SEASONS, SEASON_ORDER,
-  SHIFT, STOCK, STOCK_COVER, STOCK_IDS, SUPPLIERS, UPGRADES, UPGRADE_EFFECTS, WAREHOUSE, WEEKS_PER_SEASON, WEEKS_PER_YEAR,
+  ROOM, SHIFT, STOCK, STOCK_COVER, STOCK_IDS, SUPPLIERS, UPGRADES, UPGRADE_EFFECTS, WAREHOUSE, WEEKS_PER_SEASON, WEEKS_PER_YEAR,
 } from './data';
+import { ambienceOf, DECOR, seatsOf } from './floor';
 
 export const clamp = (v: number, lo = 0, hi = 1): number => Math.min(hi, Math.max(lo, v));
 export const fail = (reason: string): ActionResult => ({ ok: false, reason });
@@ -97,12 +98,18 @@ export function demandFromRating(rating: number): number {
   return 1 + ((rating - MONEY.startRating) / 0.1) * MONEY.demandPerTenthStar;
 }
 /** Expected servings of one item per week at base demand, for reorder suggestions. */
+/** A bigger, nicer room draws more people. Only the cafe on screen has your furniture. */
+export function roomFactor(b: BusinessState, branch: Branch): number {
+  if (branch.id !== b.homeBranchId) return 1;
+  const seats = Math.min(ROOM.most, Math.max(ROOM.least, (seatsOf(b.layout).length - ROOM.seats) * ROOM.perSeat));
+  return 1 + seats + (ROOM.ambience * ambienceOf(b.layout)) / DECOR.maxAmbience;
+}
 export function weeklyUse(b: BusinessState, branch: Branch, item: StockId, week = b.week): number {
   const p = policiesFor(b, branch.district);
   const season = seasonOf(week);
   const total = b.recipes.reduce((s, d) => s + orderWeight(d, season), 0);
   const share = b.recipes.filter((d) => drinkStockIds(d, p).includes(item)).reduce((s, d) => s + orderWeight(d, season), 0) / (total || 1);
-  const orders = SHIFT.baseCustomers * ORDERS_PER_CUSTOMER * SEASONS[season].demand * demandFromRating(branch.rating) * rampFactor(branch, week);
+  const orders = SHIFT.baseCustomers * ORDERS_PER_CUSTOMER * SEASONS[season].demand * demandFromRating(branch.rating) * rampFactor(branch, week) * roomFactor(b, branch);
   return Math.ceil(orders * share);
 }
 export const onOrder = (b: BusinessState, id: string, item: StockId): number =>

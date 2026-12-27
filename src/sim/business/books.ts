@@ -3,7 +3,7 @@ import type { BusinessState, PnL, PnLLine } from '../../contract';
 import { emptyPnL } from '../../selectors';
 
 export interface BookEntry { branchId: string | null; line: PnLLine; amount: number }
-export interface DemandFactors { rating: number; season: number; weather: number; ramp: number; events: number; rival: number; menu: number; stock: number; staff: number }
+export interface DemandFactors { rating: number; season: number; weather: number; ramp: number; events: number; rival: number; room: number; menu: number; stock: number; staff: number }
 export interface Books {
   cashAtStart: number;
   /** Branches, upgrades, recipes and furniture, minus money from sales of branches and furniture. */

@@ -1,9 +1,10 @@
 import type { StockId } from '../../../contract';
-import { CONTRACT_WEEKS, STOCK, STOCK_IDS, SUPPLIERS, SUPPLIER_IDS } from '../../../data';
-import { contractPrice, hasSystem, homeBranch, policiesFor, stockOnHand, weeklyUse } from '../../../selectors';
+import { DRINK_IDS, ORDERS_PER_CUSTOMER, RECIPES, STOCK, STOCK_IDS, SUPPLIERS, SUPPLIER_IDS } from '../../../data';
+import { canBuyRecipe, contractPrice, districtMultiplier, drinkStockIds, hasSystem, homeBranch, menuFor, policiesFor, stockOnHand, weeklyUse } from '../../../selectors';
+import { effectChip, stockArt, supplierArt } from '../art';
 import { h, type Html } from '../html';
 import { type Cover, contractFor, coverOf, gradeSwapCost, money, percent, policyAction, shownBranch } from '../model';
-import { branchPicker, button, section, supplierMark } from '../parts';
+import { branchPicker, button, drinkArt, priceButton, section, tile } from '../parts';
 import type { ViewContext } from '../uiState';
 import { policyFields, STOCK_FIELD } from './policyControls';
 
@@ -12,39 +13,64 @@ export function supplyView(view: ViewContext): Html {
   const { state, ui } = view, b = state.business, branch = shownBranch(b, ui);
   const items = STOCK_IDS.filter((id) => weeklyUse(b, branch, id) > 0 || stockOnHand(branch, id, b.week) > 0 || b.orders.some((o) => o.branchId === branch.id && o.item === id));
   return h`
+    ${menuSection(view)}
     ${gradeSection(view)}
-    ${hasSystem(b, 'suppliers') ? section('Supplier', h`<div class="o-cards three">${SUPPLIER_IDS.map((id) => {
-      const s = SUPPLIERS[id], active = b.policies.supplier === id, diff = Math.round((s.price - 1) * 100);
-      return h`<div class="o-card ${active ? 'active' : ''}">${supplierMark(id)}<h4>${s.name}</h4><p>${s.blurb}</p><dl><dt>Price</dt><dd class="num">${diff ? `${diff > 0 ? '+' : '−'}${Math.abs(diff)}%` : 'Base'}</dd><dt>On time</dt><dd class="num">${percent(s.reliability)}</dd><dt>Quality</dt><dd class="num">${s.quality ? `${s.quality > 0 ? '+' : '−'}${Math.abs(s.quality * 100)} pts` : 'Base'}</dd></dl>
-      ${active ? h`<span class="o-owned">Your supplier</span>` : button('Switch', policyAction(b, null, { supplier: id }), { small: true, id: `supplier-${id}` })}</div>`;
+    ${section(h`Stock at ${branchPicker(b, branch.id, 'Branch', 'supply-branch')}`, h`<div class="o-tiles four">${items.map((item) => {
+      const cover = coverOf(b, branch, item), incoming = b.orders.filter((o) => o.branchId === branch.id && o.item === item), late = incoming.some((o) => o.late);
+      const coming = incoming.map((o) => `${qtyText(o.qty)} ${o.late ? 'late, ' : ''}in week ${o.arrivesWeek}`).join('; ');
+      return tile({ id: `stock-${item}`, name: STOCK[item].name.replace(/^Matcha, (.*) grade$/, 'Matcha $1').replace('Cups and packaging', 'Cups'), art: stockArt(item), state: cover.shortNow ? 'out' : undefined,
+        detail: `${qtyText(cover.onHand)} in stock. ${coming ? `On the way: ${coming}` : 'Nothing on the way'}`,
+        chips: incoming.length ? effectChip('truck', late ? 'Late' : `wk ${incoming[0].arrivesWeek}`, late ? 'bad' : 'plain') : '', end: coverText(cover, b.week, STOCK[item].shelfWeeks === 1) });
+    })}</div>`)}
+    ${hasSystem(b, 'suppliers') ? section('Supplier', h`<div class="o-tiles">${SUPPLIER_IDS.map((id) => {
+      const s = SUPPLIERS[id], active = b.policies.supplier === id, price = Math.round((s.price - 1) * 100), leaf = Math.round(s.quality * 100);
+      const signedText = (v: number, unit = '') => (v ? `${v > 0 ? '+' : '−'}${Math.abs(v)}${unit}` : '±0');
+      return tile({ id: `supplier-${id}`, name: s.name, art: supplierArt(id), state: active ? 'active' : undefined, detail: `${s.blurb} Price ${signedText(price, '%')}, on time ${percent(s.reliability)}, quality ${signedText(leaf)}`,
+        chips: h`${effectChip('coin', signedText(price, '%'), price < 0 ? 'good' : price > 0 ? 'bad' : 'plain')}${effectChip('truck', percent(s.reliability), s.reliability < 0.9 ? 'bad' : 'plain')}${effectChip('leaf', signedText(leaf), leaf > 0 ? 'good' : leaf < 0 ? 'bad' : 'plain')}`,
+        end: active ? h`<span class="o-owned">Yours</span>` : button('Switch', policyAction({ supplier: id }), { small: true, id: `supplier-${id}` }) });
     })}</div>`) : ''}
     ${hasSystem(b, 'contracts') ? contracts(view, items) : ''}
-    ${section('Stock budget', policyFields(b, null, [STOCK_FIELD]))}
-    ${section(h`Stock at ${branchPicker(b, branch.id, 'Branch', 'supply-branch')}`, h`<table class="o-table"><thead><tr><th scope="col">Item</th><th scope="col">Lasts</th><th scope="col" class="end">On the way</th></tr></thead><tbody>${items.map((item) => {
-      const cover = coverOf(b, branch, item), incoming = b.orders.filter((o) => o.branchId === branch.id && o.item === item);
-      return h`<tr data-key="${item}"><th scope="row">${STOCK[item].name}<small>${qtyText(cover.onHand)} in stock</small></th><td>${coverText(cover, b.week, STOCK[item].shelfWeeks === 1)}</td>
-        <td class="end">${incoming.length ? incoming.map((o) => h`<span class="num">${qtyText(o.qty)}</span><small class="${o.late ? 'o-warn' : ''}">${o.late ? 'late, ' : ''}week ${o.arrivesWeek}</small>`) : h`<span class="muted">–</span>`}</td></tr>`;
-    })}</tbody></table>`, 'Your team orders this')}
-    ${b.warehouse ? h`<p class="o-note">The central warehouse takes 10% off ingredients and shares stock between branches.</p>` : ''}`;
+    ${section('Stock budget', policyFields(b, [STOCK_FIELD]))}
+    ${b.warehouse ? h`<p class="o-note">Warehouse: −10% on ingredients, stock is shared.</p>` : ''}`;
 }
+function menuSection({ state }: ViewContext): Html {
+  const b = state.business, home = homeBranch(b), { menu } = menuFor(b, home), policies = policiesFor(b, home.district);
+  return section('Menu', h`<div class="o-tiles">${DRINK_IDS.map((id) => {
+    const r = RECIPES[id], owned = b.recipes.includes(id), available = menu.includes(id), check = canBuyRecipe(b, id), price = money(r.price * districtMultiplier(home.district));
+    const missing = drinkStockIds(id, policies).filter((s) => stockOnHand(home, s, b.week) < ORDERS_PER_CUSTOMER), names = missing.map((s) => STOCK[s].name.toLowerCase()).join(', ');
+    const out = owned && !available;
+    return tile({
+      id, name: r.name, art: drinkArt(id), state: out ? 'out' : owned ? 'owned' : undefined,
+      detail: `Sells for ${price}${out ? `. Sold out: ${names}` : !owned && names ? `. Your team orders ${names}` : ''}${!owned && !check.ok && r.unlockCost <= b.cash ? `. ${check.reason}` : ''}`,
+      chips: out ? h`<span class="o-chip bad">${missing.map((s) => stockArt(s))}<b>Sold out</b></span>` : effectChip('coin', price),
+      end: owned ? h`<i data-testid="menu-${id}" data-available="${available ? 'true' : 'false'}"></i>` : priceButton(r.unlockCost, b.cash, { type: 'office/buyRecipe', drink: id }, { id: `buy-recipe-${id}`, disabled: !check.ok }),
+    });
+  })}</div>`);
+}
+/** Four blocks: a week of stock each. */
 function coverText(c: Cover, week: number, perishable: boolean): Html {
-  if (!c.use) return h`<span class="muted">Not used</span>`;
-  if (c.shortNow) return h`<span class="o-bad">Short this week</span>`;
-  if (c.runsOut === null) return h`<span>12+ weeks</span>`;
-  const left = c.runsOut - week;
-  return h`<span class="${left <= 1 && !perishable ? 'o-warn' : ''}">${left === 1 ? 'This week' : `${left} weeks`}</span>`;
+  const left = c.shortNow ? 0 : c.runsOut === null ? 12 : c.runsOut - week;
+  const text = !c.use ? 'Not used' : c.shortNow ? 'Short this week' : c.runsOut === null ? 'Lasts 12 weeks or more' : left === 1 ? 'Lasts this week' : `Lasts ${left} weeks`;
+  const tone = c.shortNow ? 'bad' : left <= 1 && !perishable && c.use ? 'warn' : '';
+  return h`<span class="o-cover ${tone}" role="img" aria-label="${text}" data-tip="${text}">${[0, 1, 2, 3].map((i) => h`<i class="${c.use && i < left ? 'on' : ''}"></i>`)}</span>`;
 }
 function gradeSection({ state }: ViewContext): Html {
-  const b = state.business, now = b.policies.matchaGrade, other = now === 'daily' ? 'premium' : 'daily', cost = gradeSwapCost(b, null, other);
-  return section('Matcha grade', h`<div class="o-callout"><div><strong>You serve ${now} grade</strong><p>${other === 'premium' ? `Premium costs $0.50 more per order and lifts drink quality by 5 points. ${cost ? 'The supplier swaps the tins you have for the difference.' : ''}` : 'Daily grade saves $0.50 per order and costs 5 points of quality. Swapped tins are not refunded.'}</p></div>
-    ${button(h`Switch to ${other}${cost ? h` <span class="num">${money(cost)}</span>` : ''}`, policyAction(b, null, { matchaGrade: other }), { small: true, id: `grade-${other}`, disabled: cost > b.cash })}</div>`);
+  const b = state.business, now = b.policies.matchaGrade;
+  return section('Matcha', h`<div class="o-tiles two">${(['daily', 'premium'] as const).map((grade) => {
+    const cost = grade === now ? 0 : gradeSwapCost(b, grade), premium = grade === 'premium';
+    return tile({ id: `grade-${grade}`, name: premium ? 'Premium' : 'Daily', art: stockArt(premium ? 'matcha-premium' : 'matcha-daily'), state: grade === now ? 'active' : undefined,
+      detail: premium ? 'Costs $0.50 more per order and lifts drink quality by 5 points. The supplier swaps the tins you have for the difference' : 'Saves $0.50 per order and costs 5 points of quality. Swapped tins are not refunded',
+      chips: h`${effectChip('coin', premium ? '$1.20' : '$0.70', premium ? 'bad' : 'good')}${premium ? effectChip('star', '+5', 'good') : ''}`,
+      end: grade === now ? h`<span class="o-owned">Yours</span>` : button(h`Switch${cost ? h` <span class="num">${money(cost)}</span>` : ''}`, policyAction({ matchaGrade: grade }), { small: true, id: `grade-${grade}`, disabled: cost > b.cash }) });
+  })}</div>`);
 }
-function contracts({ state }: ViewContext, items: StockId[]): Html {
+function contracts({ state, ui }: ViewContext, items: StockId[]): Html {
   const b = state.business, bulk = hasSystem(b, 'bulk-contracts'), active = b.contracts.filter((c) => c.endWeek >= b.week), home = homeBranch(b);
   const open = items.filter((id) => !contractFor(b, id));
-  return section('Contracts', h`<table class="o-table"><tbody>
-    ${active.map((c) => h`<tr><th scope="row">${STOCK[c.item].name}<small>${SUPPLIERS[c.supplier].name}${c.bulk ? ', bulk' : ''}</small></th><td class="num">${money(c.unitPrice, true)}</td><td class="end" colspan="2">Fixed until week ${c.endWeek}</td></tr>`)}
-    ${open.map((item) => { const s = policiesFor(b, home.district).supplier, market = Math.round((b.market[item] - 1) * 100); return h`<tr><th scope="row">${STOCK[item].name}<small>${SUPPLIERS[s].name}</small></th><td class="num">${money(contractPrice(b, s, item, false), true)}</td><td class="${market > 5 ? 'o-warn' : 'muted'}">${market ? `${Math.abs(market)}% ${market > 0 ? 'above' : 'below'} usual` : 'Usual price'}</td>
+  const shown = !!ui.open.contracts;
+  return section('Fixed prices', !shown && !active.length ? '' : h`<table class="o-table"><tbody>
+    ${active.map((c) => h`<tr><th scope="row" class="o-with-art"><span class="o-art">${stockArt(c.item)}</span><span>${STOCK[c.item].name}<small>${SUPPLIERS[c.supplier].name}${c.bulk ? ', bulk' : ''}</small></span></th><td class="num">${money(c.unitPrice, true)}</td><td class="end" colspan="2">${effectChip('lock', `wk ${c.endWeek}`, 'good')}</td></tr>`)}
+    ${(shown ? open : []).map((item) => { const s = policiesFor(b, home.district).supplier, market = Math.round((b.market[item] - 1) * 100); return h`<tr><th scope="row" class="o-with-art"><span class="o-art">${stockArt(item)}</span><span>${STOCK[item].name}</span></th><td class="num">${money(contractPrice(b, s, item, false), true)}</td><td>${market ? h`<span data-tip="Market price against the usual one">${effectChip('chart', `${market > 0 ? '+' : '−'}${Math.abs(market)}%`, market > 5 ? 'bad' : market < 0 ? 'good' : 'plain')}</span>` : ''}</td>
       <td class="end">${button('Fix price', { type: 'office/signContract', supplier: s, item, bulk: false }, { small: true })}${bulk ? button('Bulk', { type: 'office/signContract', supplier: s, item, bulk: true }, { small: true }) : ''}</td></tr>`; })}
-    </tbody></table>`, `A small premium holds the price for ${CONTRACT_WEEKS} weeks`);
+    </tbody></table>`, button(shown ? 'Hide' : 'Show', { type: 'ui/toggle', key: 'contracts', open: !shown }, { small: true, kind: 'ghost', id: 'show-contracts' }));
 }

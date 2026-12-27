@@ -121,7 +121,7 @@ export function resolveInbox(b: BusinessState, itemId: string, choiceId: string,
   const item = b.inbox.find((i) => i.id === itemId);
   const choice = item?.choices.find((c) => c.id === choiceId);
   if (!item || !choice) return fail('This decision is gone.');
-  if (choice.cost > b.cash && WEEKLY_COST[item.kind] !== choiceId) return fail('Not enough cash.');
+  if (choice.cost > Math.max(0, b.cash) && WEEKLY_COST[item.kind] !== choiceId) return fail('Not enough cash.');
   const done = applyDecision(b, item, choiceId, emit);
   if (done.ok) b.inbox = b.inbox.filter((i) => i.id !== itemId);
   return done;

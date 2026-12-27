@@ -1,6 +1,6 @@
 import type { Branch, BusinessState } from '../../contract';
 import { RECIPES, SEASONS, SHIFT, WEATHER } from '../../data';
-import { calendar, clamp, demandFromRating, orderWeight, rampFactor } from '../../selectors';
+import { calendar, clamp, demandFromRating, orderWeight, rampFactor, roomFactor } from '../../selectors';
 import type { DemandFactors } from './books';
 import { TUNING } from './tuning';
 
@@ -25,6 +25,7 @@ export function demandFactors(b: BusinessState, branch: Branch): DemandFactors {
     rating: Math.max(0.3, demandFromRating(branch.rating)) * (1 + (b.trust - TUNING.trustNormal) * TUNING.trustDemand),
     season: calendarDemand(b.week), weather: WEATHER[b.weather].demand, ramp: rampFactor(branch, b.week),
     events: clamp(eventDemand(b, branch), 0.5, 1.6), rival: branch.rivalNearby ? TUNING.rivalDemand : 1,
+    room: roomFactor(b, branch),
     menu: Math.max(1, averageTicket(b) / TUNING.baseTicket) ** -TUNING.ticketElasticity, stock: 1, staff: 1,
   };
 }

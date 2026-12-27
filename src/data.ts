@@ -21,6 +21,9 @@ export const SHIFT = {
   patienceLowAt: 0.3,
 } as const;
 export const ORDERS_PER_CUSTOMER = 100;
+/** Extra guests in the cafe on screen: per seat above or below `seats`, and for full ambience. */
+export const ROOM = { seats: 6, perSeat: 0.05, most: 0.4, least: -0.3, ambience: 0.3 } as const;
+export const TIP_JAR = { first: 10, step: 1, most: 16, cash: 80, profitShare: 0.02 } as const;
 
 export const QUALITY = { sendBackBelow: 0.4, teaMasterSendBackBelow: 0.7, premiumBonus: 0.05, tipRate: 0.2 } as const;
 
@@ -155,7 +158,7 @@ export const COURSES: { name: string; detail: string; cost: number }[] = [
 export const BARISTA = { baseSkill: 0.35, perCourse: 0.09 } as const;
 
 export const EMPIRE = {
-  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 4000, costGrowth: 1.4, multiplierStep: 0.5,
+  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 4000, costGrowth: 1.55, multiplierStep: 0.5,
   ramp: [0.8, 0.9, 1], grandOpeningQuality: 0.7, houseWeight: 0.6, skillWeight: 0.4, standardShifts: 3,
   /** Serving a smaller share of the guests than this lowers what a shift counts for. */
   fullShiftServed: 0.5,

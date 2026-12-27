@@ -47,7 +47,7 @@ export function createBusinessState(seed: number): BusinessState {
   const b: BusinessState = {
     rng: seed | 0, nextId: 1, week: 1, cash: MONEY.startCash, loan: null, negativeWeeks: 0, profitableWeeks: 0,
     branches: [], homeBranchId: branchId(1, 0), districts: createDistricts(), houseStandard: 0.7, qualityHistory: [],
-    policies: { ...DEFAULT_POLICIES }, systems: ['core'], recipes: ['usucha', 'matcha-latte'], courses: 0, upgrades: [], layout: defaultLayout(), avatar: defaultAvatar(), contracts: [], orders: [],
+    policies: { ...DEFAULT_POLICIES }, systems: ['core'], recipes: ['usucha', 'matcha-latte'], courses: 0, upgrades: [], layout: defaultLayout(), avatar: defaultAvatar(), contracts: [], orders: [], till: null, jar: { have: 0, filled: 0 },
     warehouse: false, market: Object.fromEntries(Object.keys(zeroStock()).map((id) => [id, 1])) as Record<StockId, number>,
     reviews: [], rating: MONEY.startRating, trust: 0.8, weather: 'clear', forecast: 'cloudy', events: [], inbox: [], applicants: [],
     regulars: [], repeatSituations: {}, rival: null, milestones: [1], endingSeen: false, reports: [], history: [], overrides: {},

@@ -1,7 +1,7 @@
 /** The boss's screens: title, spending panels beside the live cafe, weekly report, ending and game over. */
-import type { Action, GameEvent, GameState, GridCell, PickId, UiContext, UiModule } from '../../contract';
+import type { Action, GameEvent, GameState, GridCell, PickId, SystemId, UiContext, UiModule } from '../../contract';
 import { AUTO, DISTRICTS } from '../../data';
-import { FURNITURE, sameCell } from '../../floor';
+import { FURNITURE, sameCell, seatsOf } from '../../floor';
 import { branchCost, branchId, findBranch } from '../../selectors';
 import { cellUnder, freeSpot, itemAt, itemOf, nextRot, pickUp, previewOf, sameGhost, targetOf, turnInPlace } from './decor';
 import { h, type Html, patch } from './html';
@@ -9,16 +9,18 @@ import { bestSite, money } from './model';
 import './office.css';
 import { createToasts, toastFor } from './toasts';
 import { type Command, createUiState, type Tab, type UiState } from './uiState';
-import { officeView, visibleTabs } from './views/office';
+import { officeView } from './views/office';
+import { requestCard } from './views/requests';
 import { runCard } from './views/runCard';
 import { reportView } from './views/report';
 import { endingView, gameOverView, titleView } from './views/screens';
 
+const NEWS_TABS: Partial<Record<SystemId, Tab>> = { 'review-replies': 'reviews', hiring: 'staff', suppliers: 'supply', contracts: 'supply' };
 /** Every accepted action saves the game, so long lists are spread over frames. */
 const ACTIONS_PER_FRAME = 5;
 const DRAG_PIXELS = 6, CARD_SECONDS = 0.2;
 /** Events of the busy cafe floor. They change nothing on these screens. */
-const BOSS_EVENTS = /^(purchase|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action)/;
+const BOSS_EVENTS = /^(purchase|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action|bills|tip|guestRated|drinkServed)/;
 export function createOfficeUi(): UiModule {
   const root = document.createElement('div');
   root.className = 'o-root';
@@ -38,6 +40,7 @@ export function createOfficeUi(): UiModule {
   const send = (action: Action) => { dirty = true; return ctx.dispatch(action); };
   function openTab(tab: Tab, branch?: string): void {
     ui.tab = tab;
+    ui.fresh = ui.fresh.filter((t) => t !== tab);
     ui.closed = false;
     ui.tool = null;
     ui.refusal = null;
@@ -63,7 +66,8 @@ export function createOfficeUi(): UiModule {
       case 'ui/buyCount': ui.buyCount = command.count; return;
       case 'ui/confirm': ui.confirm = command.key; return;
       case 'ui/toggle': ui.open[command.key] = command.open; return;
-      case 'ui/scope': ui.scope = command.district; return;
+      case 'ui/reportDetails': ui.open.report = !ui.open.report; if (ui.open.report) send({ type: 'shell/setAuto', held: true }); return;
+      case 'ui/trend': ui.trend = command.trend; return;
       case 'ui/reportBranch': ui.reportBranch = command.branchId; return;
       case 'ui/loan': ui.loan = command.amount; return;
       case 'ui/batch': queue.push(...command.actions); ui.buyCount = 1; return drain();
@@ -116,7 +120,38 @@ export function createOfficeUi(): UiModule {
   });
   root.addEventListener('pointerleave', () => showTip(null));
 
-  const decorating = () => state?.phase === 'office' && !ui.closed && ui.tab === 'decorate' && ui.decorate === 'room';
+  /** Something earned travels from the guest to the place that counts it. */
+  function fly(kind: string, text: string, from: PickId, to: string): void {
+    const start = ctx.project(from), box = root.querySelector(to)?.getBoundingClientRect();
+    if (state.phase !== 'shift' || !start?.visible || !box || onMap()) return;
+    const node = Object.assign(document.createElement('span'), { className: `o-fly ${kind}`, textContent: text });
+    node.setAttribute('aria-hidden', 'true');
+    root.append(node);
+    const x = box.left + 24, y = box.top + box.height / 2;
+    node.animate([{ transform: `translate(${start.x}px, ${start.y - 60}px) scale(.6)`, opacity: 0 }, { transform: `translate(${start.x}px, ${start.y - 90}px) scale(1.25)`, opacity: 1, offset: 0.25 }, { transform: `translate(${start.x}px, ${start.y - 90}px) scale(1.1)`, opacity: 1, offset: 0.45 }, { transform: `translate(${x}px, ${y}px) scale(.6)`, opacity: 0.6 }], { duration: 1100, easing: 'ease-in-out' }).finished.finally(() => node.remove());
+  }
+  /** Takings of the other cafes drop in under the cash. */
+  function bonus(text: string): void {
+    const box = root.querySelector('[data-testid="cash"]')?.getBoundingClientRect();
+    if (!box) return;
+    const node = Object.assign(document.createElement('span'), { className: 'o-fly o-bonus num', textContent: text });
+    root.append(node);
+    node.animate([{ transform: `translate(${box.left - 20}px, ${box.bottom + 46}px)`, opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${box.left - 20}px, ${box.bottom + 2}px)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.finally(() => node.remove());
+  }
+  /** Cash counts up or down to its new value. */
+  let cashShown: number | null = null;
+  function countCash(dt: number): void {
+    const node = root.querySelector<HTMLElement>('[data-testid="cash"]'), target = state.business.cash;
+    if (!node) { cashShown = null; return; }
+    const gap = cashShown === null ? 0 : target - cashShown;
+    cashShown = Math.abs(gap) < 3 ? target : cashShown! + gap * Math.min(1, dt * 7);
+    const text = money(cashShown);
+    if (node.textContent !== text) node.textContent = text;
+    node.classList.toggle('up', gap > 3);
+    node.classList.toggle('down', gap < -3);
+  }
+
+  const decorating = () => state?.phase === 'office' && !ui.closed && (ui.tab === 'equipment' || (ui.tab === 'decorate' && ui.decorate === 'room'));
   function turn(): void {
     const { tool } = ui;
     if (!tool) return;
@@ -148,7 +183,7 @@ export function createOfficeUi(): UiModule {
   }
   function use(id: PickId | null): void {
     const b = state.business, cell = cellOf(id), { tool } = ui;
-    const touched = id?.startsWith('furniture:') ? itemOf(b, id.slice('furniture:'.length)) : !tool && id?.startsWith('cell:') && cell ? itemAt(b, cell) : undefined;
+    const touched = id?.startsWith('furniture:') ? itemOf(b, id.slice('furniture:'.length)) : !tool && id?.startsWith('cell:') && cell ? itemAt(b, cell) : !tool && id?.startsWith('table:') ? itemOf(b, seatsOf(b.layout)[Number(id.slice(6))]?.itemId) : undefined;
     dirty = true;
     ui.refusal = null;
     if (!tool) { if (touched) ui.tool = pickUp(touched, pointer); return; }
@@ -187,7 +222,7 @@ export function createOfficeUi(): UiModule {
     const point = ctx.project(hovered!), b = state.business, owned = findBranch(b, branchId(site.district, site.site));
     showTip(point?.visible ? `${DISTRICTS[site.district - 1].name} ${site.site + 1}: ${owned ? owned.healthReason : b.districts[site.district - 1].status === 'locked' ? 'locked' : money(branchCost(site.district))}` : null, point?.x, point?.y);
   }
-  /** The map shows while the City panel is open, the cafe otherwise. */
+  /** The map shows while the Map panel is open, the cafe otherwise. */
   const onMap = () => (state?.phase === 'office' || state?.phase === 'shift') && !ui.closed && ui.tab === 'city';
   function syncWorld(): void {
     if (state.phase !== 'office' && state.phase !== 'shift') return;
@@ -212,7 +247,6 @@ export function createOfficeUi(): UiModule {
   }
   function draw(): void {
     dirty = false;
-    if ((state.phase === 'office' || state.phase === 'shift') && !visibleTabs(state.business).includes(ui.tab)) ui.tab = 'inbox';
     syncWorld();
     const next = view();
     root.classList.toggle('empty', !next);
@@ -240,10 +274,11 @@ export function createOfficeUi(): UiModule {
       if (decorating() && ui.tool && !next.auto.held && next.auto.left < AUTO.officeSeconds / 2) send({ type: 'shell/setAuto', held: false });
       if ((cardIn -= dt) <= 0) {
         cardIn = CARD_SECONDS;
-        patch(card, next.phase === 'office' || next.phase === 'shift' ? runCard(next) : h``);
+        patch(card, next.phase === 'office' || next.phase === 'shift' ? h`<div class="o-corner">${next.phase === 'office' ? requestCard(next.business) : ''}${runCard(next)}</div>` : h``);
         if (next.phase === 'report') dirty = true;
       }
       if (dirty) draw();
+      countCash(dt);
       if (decorating()) decorTip();
       if (hovered && onMap()) siteTip();
       toasts.update(dt);
@@ -259,14 +294,15 @@ export function createOfficeUi(): UiModule {
         hovered = null;
         toasts.clear();
       } else if (event.type === 'phaseChanged') {
-        const { unlocked, tab, branchId, site, open } = ui;
-        // The desk folds away when the doors open, so the cafe is in full view. Any other panel is in use and stays.
-        const closed = event.to === 'shift' ? ui.closed || tab === 'inbox' : event.to === 'office' ? next.business.inbox.length === 0 && ui.closed : ui.closed;
-        ui = { ...createUiState(), tab: event.to === 'office' && next.business.inbox.length ? 'inbox' : tab, closed, branchId, site, open };
-        // Unlocks arrive with the weekly report and are explained in the inbox after it.
-        if (event.to !== 'shift') ui.unlocked = unlocked;
+        root.querySelectorAll('.o-fly').forEach((n) => n.remove());
+        const { tab, closed, branchId, site, open, trend, decorate, fresh } = ui;
+        ui = { ...createUiState(), tab, closed, branchId, site, open, trend, decorate, fresh };
         toasts.clear();
-      } else if (event.type === 'systemUnlocked') ui.unlocked.push(event.system);
+      }
+      if (event.type === 'systemUnlocked' && NEWS_TABS[event.system] && !ui.fresh.includes(NEWS_TABS[event.system]!)) ui.fresh.push(NEWS_TABS[event.system]!);
+      if (event.type === 'drinkServed') fly('o-coin', '$', `customer:${event.customerId}`, '[data-testid="cash"]');
+      if (event.type === 'guestRated') fly('o-star', '★'.repeat(event.stars), `customer:${event.customerId}`, '[data-testid="tip-jar"]');
+      if (event.type === 'branchTill') bonus(`+${money(event.amount)} ${findBranch(next.business, event.branchId)?.name ?? ''}`);
       if (next.phase === 'title' || (event.type === 'actionRejected' && event.action.startsWith('shift/'))) return;
       const toast = toastFor(event, next);
       if (toast) toasts.show(toast);

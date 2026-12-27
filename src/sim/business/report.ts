@@ -5,7 +5,7 @@ import { calendar, clamp, seasonOf } from '../../selectors';
 import type { DemandFactors } from './books';
 import type { BranchWeek } from './week';
 
-const NORMAL: DemandFactors = { rating: 1, season: 1, weather: 1, ramp: 1, events: 1, rival: 1, menu: 1, stock: 1, staff: 1 };
+const NORMAL: DemandFactors = { rating: 1, season: 1, weather: 1, ramp: 1, events: 1, rival: 1, room: 1, menu: 1, stock: 1, staff: 1 };
 /** The demand factor that moved most, in the direction sales moved. */
 function salesReason(b: BusinessState, row: BranchReport, now: DemandFactors | undefined, before: DemandFactors | undefined, up: boolean, ordersBefore?: number): string {
   if (!now) return row.orders ? 'Sales changed.' : 'It was closed.';
@@ -22,6 +22,7 @@ function salesReason(b: BusinessState, row: BranchReport, now: DemandFactors | u
     case 'ramp': return 'A new branch is finding its customers.';
     case 'events': return event ? `${event.replace(/[.!]$/, '')}.` : up ? 'Local events helped.' : 'The boost from last week ended.';
     case 'rival': return up ? 'The rival lost interest.' : 'The rival next door took customers.';
+    case 'room': return up ? 'A nicer room brought people in.' : 'Fewer seats, fewer guests.';
     case 'menu': return up ? 'The menu suits more people.' : 'A dearer menu brings fewer people, who spend more.';
     case 'stock': return up ? 'Everything was in stock again.' : 'Drinks were sold out.';
     case 'staff': return up ? 'The team was complete.' : row.handMade ? 'People gave up waiting.' : 'There were not enough hands.';
@@ -30,7 +31,7 @@ function salesReason(b: BusinessState, row: BranchReport, now: DemandFactors | u
 function lineReason(line: PnLLine, up: boolean, sales: string): string {
   switch (line) {
     case 'sales': return sales;
-    case 'tips': return up ? 'Better drinks and shorter waits earned more tips.' : 'Tips were lower.';
+    case 'tips': return up ? 'Guests tipped more.' : 'Tips were lower.';
     case 'refunds': return up ? 'Fewer refunds.' : 'More refunds and free drinks.';
     case 'ingredients': return up ? 'Less spent on ingredients.' : 'Ingredients cost more.';
     case 'waste': return up ? 'Less stock was thrown away.' : 'Expired or spoiled stock was thrown away.';

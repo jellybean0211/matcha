@@ -1,7 +1,7 @@
-import type { Action, FurnitureKind, GameState, SystemId } from '../../contract';
+import type { Action, FurnitureKind, GameState } from '../../contract';
 import type { Tool } from './decor';
 
-export type Tab = 'inbox' | 'staff' | 'supply' | 'reviews' | 'books' | 'shop' | 'decorate' | 'city' | 'policies';
+export type Tab = 'supply' | 'staff' | 'equipment' | 'decorate' | 'reviews' | 'books' | 'city';
 export interface Site { district: number; site: number }
 export type UiCommand =
   | { type: 'ui/tab'; tab: Tab; branchId?: string }
@@ -12,7 +12,8 @@ export type UiCommand =
   /** First click arms a costly action, the second one runs it. */
   | { type: 'ui/confirm'; key: string }
   | { type: 'ui/toggle'; key: string; open: boolean }
-  | { type: 'ui/scope'; district: number | null }
+  | { type: 'ui/reportDetails' }
+  | { type: 'ui/trend'; trend: 'profit' | 'cash' }
   /** null = the whole company. */
   | { type: 'ui/reportBranch'; branchId: string | null }
   | { type: 'ui/loan'; amount: number }
@@ -35,17 +36,18 @@ export interface UiState {
   buyCount: number;
   confirm: string | null;
   open: Record<string, boolean>;
-  scope: number | null;
+  trend: 'profit' | 'cash';
   reportBranch: string | null;
   loan: number;
-  unlocked: SystemId[];
+  /** Tabs with something new that nobody has opened yet. */
+  fresh: Tab[];
   decorate: 'room' | 'you';
   tool: Tool | null;
   /** Why the last click was refused. Cleared when the piece moves. */
   refusal: string | null;
 }
 export const createUiState = (): UiState => ({
-  tab: 'inbox', closed: false, branchId: null, site: null, buyCount: 1, confirm: null, open: {}, scope: null,
-  reportBranch: null, loan: 5000, unlocked: [], decorate: 'room', tool: null, refusal: null,
+  tab: 'supply', closed: true, branchId: null, site: null, buyCount: 1, confirm: null, open: {}, trend: 'profit',
+  reportBranch: null, loan: 5000, fresh: [], decorate: 'room', tool: null, refusal: null,
 });
 export interface ViewContext { state: Readonly<GameState>; ui: UiState }

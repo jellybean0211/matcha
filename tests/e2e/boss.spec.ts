@@ -59,7 +59,8 @@ test('money can be spent while the cafe is open, and it survives leaving', async
   await open(page);
   const after = await state(page);
   expect(after.phase, 'the week starts again').toBe('office');
-  expect(after.business).toMatchObject({ courses: 1, cash, week: 1 });
+  expect(after.business).toMatchObject({ courses: 1, week: 1 });
+  expect(after.business.cash, 'the takings of the unfinished week go back').toBeCloseTo(cash - s.business.till!.paid, 2);
 });
 
 test('courses make better drinks', async ({ page }) => {
@@ -90,7 +91,7 @@ test('the barista settles an argument and covers an empty role alone', async ({ 
 });
 
 test('the team fills vacancies, repairs machines and orders stock', async ({ page }) => {
-  await prepare(page, "g.edit.atWeek(s, 6); const x = s.business.branches[0]; x.staff = x.staff.slice(1); for (const e of x.equipment) e.condition = 0.3; s.business.cash = 20000");
+  await prepare(page, "g.edit.atWeek(s, 6); const x = s.business.branches[0]; x.staff = x.staff.slice(1); for (const e of x.equipment) e.condition = 0.3; x.stock['matcha-daily'][0].qty = 1200; s.business.cash = 20000");
   await completeShift(page, 0.8);
   await completeShift(page, 0.8).catch(() => {});
   await page.getByTestId('close-report').click();
@@ -103,7 +104,7 @@ test('the team fills vacancies, repairs machines and orders stock', async ({ pag
 test('nothing on screen asks for hands-on work', async ({ page }) => {
   await prepare(page, "s = g.fixture('district-full'); s.business.inbox = []");
   await openShift(page);
-  for (const tab of ['inbox', 'staff', 'supply', 'reviews', 'shop', 'decorate', 'books', 'policies', 'city']) {
+  for (const tab of ['supply', 'staff', 'equipment', 'decorate', 'reviews', 'books', 'city']) {
     await page.getByTestId(`tab-${tab}`).click();
     for (const id of ['chore', 'dialogue', 'hold-button', 'restock', 'order-all', 'reply-apologise', 'reply-report']) await expect(page.getByTestId(id)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^(hire (?!a manager)|order|service|repair|reply|work here)\b/i })).toHaveCount(0);

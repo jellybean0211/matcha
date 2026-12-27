@@ -14,6 +14,7 @@ import { closeStaffWeek, type Quit, refreshApplicants, runAutoHire } from './lab
 import { branchNote, explainBranch, explainCompany, writeNotes } from './report';
 import { branchReviews, criticReview, guestReviews, refreshRating, settleReplies, trimReviews } from './reviews';
 import { driftMarket, receiveOrders, runAutoOrders, shareStock } from './supply';
+import { closeTill } from './till';
 import { TUNING } from './tuning';
 import { turnWeather } from './weather';
 import { type BranchWeek, closedWeek, handMadeWeek, staffRunWeek } from './week';
@@ -35,6 +36,7 @@ function rateBranch(b: BusinessState, w: BranchWeek, posted: { stars: number }[]
 
 export function finishShift(state: GameState, result: ShiftResult, emit: Emit): void {
   const b = state.business;
+  closeTill(b);
   const ledger = books(b);
   const week = b.week;
   const home = findBranch(b, result.branchId) ?? b.branches[0];

@@ -1,7 +1,7 @@
-import type { ActionResult, Branch, BusinessState, Emit, StockId, StockLot, SupplierId } from '../../contract';
+import type { ActionResult, Branch, BusinessState, DrinkId, Emit, StockId, StockLot, SupplierId } from '../../contract';
 import { CONTRACT_WEEKS, STOCK, STOCK_IDS, SUPPLIERS } from '../../data';
 import {
-  arrivalWeek, clamp, contractPrice, districtMultiplier, fail, findBranch, hasSystem, matchaStockId, OK, policiesFor, stockOnHand, suggestedOrder, unitPrice, weeklyUse,
+  arrivalWeek, clamp, contractPrice, districtMultiplier, drinkStockIds, fail, findBranch, hasSystem, matchaStockId, OK, policiesFor, stockOnHand, suggestedOrder, unitPrice, weeklyUse,
 } from '../../selectors';
 import { writeOff } from './books';
 import { roll, spread } from './dice';
@@ -26,6 +26,15 @@ export function openingStock(b: BusinessState, branch: Branch): void {
       qty: Math.ceil((use * weeks) / 50) * 50, unitCost: STOCK[item].cost * districtMultiplier(branch.district), qualityDelta: 0,
       supplier: supplierFor(b, branch, item), arrivedWeek: b.week, expiresWeek: shelfWeeks === null ? null : b.week + shelfWeeks,
     });
+  }
+}
+/** A new drink comes with enough of its own ingredients to start this week. */
+export function starterPack(b: BusinessState, drink: DrinkId): void {
+  for (const branch of b.branches) {
+    for (const item of drinkStockIds(drink, policiesFor(b, branch.district))) {
+      const qty = Math.ceil((weeklyUse(b, branch, item) - stockOnHand(branch, item, b.week)) / 50) * 50, { shelfWeeks } = STOCK[item];
+      if (qty > 0) branch.stock[item].push({ qty, unitCost: STOCK[item].cost * districtMultiplier(branch.district), qualityDelta: 0, supplier: supplierFor(b, branch, item), arrivedWeek: b.week, expiresWeek: shelfWeeks === null ? null : b.week + shelfWeeks });
+    }
   }
 }
 function shelve(b: BusinessState, branch: Branch, item: StockId, lot: Omit<StockLot, 'arrivedWeek' | 'expiresWeek'>, emit: Emit): void {

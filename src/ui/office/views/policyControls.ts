@@ -1,7 +1,8 @@
 import type { BusinessState, Policies } from '../../../contract';
-import { MONEY, PAY, ROSTER, SUPPLIERS, SUPPLIER_IDS } from '../../../data';
+import { MONEY, PAY, ROSTER } from '../../../data';
+import { optionArt } from '../art';
 import { h, type Html } from '../html';
-import { gradeSwapCost, money, policyAction, scopedPolicies } from '../model';
+import { money, policyAction } from '../model';
 import { segmented } from '../parts';
 import { REPLIES } from '../words';
 
@@ -24,20 +25,11 @@ export const STOCK_FIELD = field('stockLevel', 'Stock level', [
     { value: 'low', label: 'Low', effect: 'Half a week spare. Little waste, but a late truck hurts.' },
     { value: 'normal', label: 'Normal', effect: 'One week spare.' },
     { value: 'deep', label: 'Deep', effect: 'Two weeks spare. Survives late trucks, ties up cash.' }]);
-export const SUPPLY_FIELDS = [
-  STOCK_FIELD,
-  field('supplier', 'Supplier', SUPPLIER_IDS.map((id) => ({ value: id, label: SUPPLIERS[id].name, effect: SUPPLIERS[id].blurb }))),
-  field('matchaGrade', 'Matcha', [
-    { value: 'daily', label: 'Daily grade', effect: '$0.70 per order.' },
-    { value: 'premium', label: 'Premium grade', effect: '$1.20 per order. Drinks score 5 points higher. Switching swaps the tins you have, and you pay the difference.' }]),
-];
 export const CARE_FIELDS = [
   field('reviewReply', 'Bad reviews', (['ignore', 'apologise', 'refund'] as const).map((id) => ({ value: id, label: REPLIES[id].name, effect: `${REPLIES[id].effect}.` }))),
 ];
-export function policyFields(b: BusinessState, scope: number | null, fields: Field<Key>[]): Html {
-  const now = scopedPolicies(b, scope);
-  const overrides = scope === null ? null : b.districts[scope - 1].policyOverride;
-  return h`<div class="o-fields">${fields.map((f) => h`<div class="o-field"><span>${f.name}${overrides && f.key in overrides ? h` <em>own rule</em>` : ''}</span>
-    ${segmented(f.name, f.options.map((o) => ({ label: o.label, detail: o.effect, active: now[f.key] === o.value, disabled: f.key === 'matchaGrade' && now[f.key] !== o.value && gradeSwapCost(b, scope, o.value as Policies['matchaGrade']) > b.cash, id: `policy-${f.key}-${String(o.value)}`, command: policyAction(b, scope, { [f.key]: o.value }) })))}
-    <p>${f.options.find((o) => o.value === now[f.key])?.effect}</p></div>`)}</div>`;
+export function policyFields(b: BusinessState, fields: Field<Key>[]): Html {
+  const now = b.policies;
+  return h`<div class="o-fields">${fields.map((f) => h`<div class="o-field"><span>${f.name}</span>
+    ${segmented(f.name, f.options.map((o) => ({ label: o.label, detail: o.effect, art: optionArt(f.key, String(o.value)), active: now[f.key] === o.value, id: `policy-${f.key}-${String(o.value)}`, command: policyAction({ [f.key]: o.value }) })))}</div>`)}</div>`;
 }

@@ -77,15 +77,12 @@ export function byDistrict<T>(rows: T[], districtOf: (row: T) => number, bad: (r
 }
 export const loanPayment = (amount: number): number => (amount * (1 + (MONEY.loanRate * MONEY.loanWeeks) / 52)) / MONEY.loanWeeks;
 export const nextBranchCost = (b: BusinessState): number => branchCost(bestSite(b).district);
-export const scopedPolicies = (b: BusinessState, scope: number | null): Policies => (scope === null ? b.policies : policiesFor(b, scope));
-/** Sends the whole override, so it does not matter whether the sim merges or replaces. */
-export const policyAction = (b: BusinessState, scope: number | null, patch: Partial<Policies>): Action =>
-  ({ type: 'office/setPolicy', district: scope, patch: scope === null ? patch : { ...b.districts[scope - 1].policyOverride, ...patch } });
+export const policyAction = (patch: Partial<Policies>): Action => ({ type: 'office/setPolicy', district: null, patch });
 /** The sim swaps tins and open orders on a change of grade and charges only an upgrade. */
-export function gradeSwapCost(b: BusinessState, scope: number | null, to: Policies['matchaGrade']): number {
+export function gradeSwapCost(b: BusinessState, to: Policies['matchaGrade']): number {
   const target = to === 'premium' ? 'matcha-premium' : 'matcha-daily', from = to === 'premium' ? 'matcha-daily' : 'matcha-premium';
   const step = Math.max(0, STOCK[target].cost - STOCK[from].cost);
-  return b.branches.filter((x) => (scope === null || x.district === scope) && policiesFor(b, x.district).matchaGrade !== to).reduce((sum, x) => {
+  return b.branches.filter((x) => policiesFor(b, x.district).matchaGrade !== to).reduce((sum, x) => {
     const qty = x.stock[from].reduce((s, l) => s + l.qty, 0) + b.orders.filter((o) => o.branchId === x.id && o.item === from).reduce((s, o) => s + o.qty, 0);
     return sum + qty * step * districtMultiplier(x.district);
   }, 0);

@@ -15,28 +15,36 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 |---|---|
 | `office-ui` | Root of phases `office` and `shift` |
 | `run-card`, `run-status`, `clock`, `till` | Corner card: countdown before the doors open, then the live numbers |
+| `next-step`, `step-buy`, `step-wait` | The one thing to save for. `data-step` names it, `step-buy` buys it in one click, `step-wait` shows the condition that is still open in `data-have` |
+| `tip-jar` | Stars from guests in `data-have`. A full jar pays out |
+| `expected-guests` | Guests to expect this week, in `data-value` |
 | `hold-week`, `hold-report` | Stop or release the countdown |
 | `speed-1`, `speed-2`, `speed-4`, `speed-8`, `pause` | Pace |
 | `cash`, `close-panel` | Header cash, folds the panel away |
-| `buy-course`, `desk-course` | The next barista course, on Staff and on the Desk |
+| `buy-course` | The next barista course, on Staff |
 | `new-game`, `continue` | Title. `continue` only with a save. `new-game` is also on the game over screen |
 | `start-shift` | Opens now instead of waiting. Visible in phase `office`, on every tab |
-| `tab-inbox`, `tab-staff`, `tab-supply`, `tab-reviews`, `tab-books`, `tab-shop`, `tab-city` | Tabs |
-| `tab-decorate`, `tab-policies` | Tabs. Decorate switches to the room view |
-| `decorate-room`, `decorate-you` | Parts of the Decorate tab |
-| `furniture-<kind>`, `floor-<id>`, `wall-<id>` | Decorate catalogue. A piece is bought and placed in the first free spot, a finish is bought at once |
+| `tab-supply`, `tab-staff`, `tab-equipment`, `tab-decorate`, `tab-reviews`, `tab-books`, `tab-city` | Tabs. `tab-city` is the Map. Equipment and Decoration show the room |
+| `decorate-room`, `decorate-you` | Parts of the Decoration tab |
+| `furniture-<kind>`, `floor-<id>`, `wall-<id>` | Buys. A piece goes in the first free spot. Tables are on Equipment, the rest on Decoration |
+| `sell-<kind>`, `sell-upgrade-<upgradeId>` | Sells for half. The first click shows the loss, the second sells |
 | `decorate-status`, `decorate-reason`, `seats`, `ambience` | Totals, and why the piece in hand does not fit |
 | `decorate-turn`, `decorate-sell`, `decorate-cancel` | Actions for the piece in hand |
 | `avatar-<part>-<name>` | Parts: `hair`, `hat`, `hairColor`, `hatColor`, `top`, `bottom`, `apron` |
-| `take-loan`, `repay-loan` | Books |
-| `inbox-item` | One per decision |
+| `take-loan`, `repay-loan`, `go-loan` | Loan on Books, and the way there from the timer when cash is below zero |
+| `books-profit`, `books-cash`, `books-part-<id>`, `books-loss`, `books-trend-<profit\|cash>`, `books-details`, `books-all`, `books-branch-<branchId>` | Books. A part carries its cost in `data-value` |
+| `inbox-item` | The first open request, above the timer. `data-kind` is its event kind |
 | `inbox-choice-<choiceId>` | Inside an `inbox-item` |
-| `buy-upgrade-<upgradeId>`, `buy-recipe-<drinkId>` | Shop tab, one click buys |
-| `menu-<drinkId>` | Shop tab, one per owned drink, with `data-available="true"` or `"false"` from `menuFor` |
-| `site-<district>-<site>` | City tab. One button per site of the 10 × 10 grid. All are in the DOM and can be scrolled to |
-| `buy-site` | City tab, buys the selected site. `disabled` plus the reason in `site-reason` when `canBuySite` fails |
-| `policy-pay-below`, `policy-pay-market`, `policy-pay-above` | Staff tab, company-wide pay. Usable from week 3 with one branch |
+| `buy-upgrade-<upgradeId>`, `buy-recipe-<drinkId>` | Equipment and Supply, one click buys |
+| `tile-<id>` | Picture tile: upgrades, drinks, courses, suppliers, matcha grades and stock. Its `aria-label` holds the full description |
+| `speaker`, `says` | Face and speech bubble inside an `inbox-item` or a `review-<reviewId>` |
+| `menu-<drinkId>` | Supply tab, one per owned drink, with `data-available="true"` or `"false"` from `menuFor` |
+| `site-<district>-<site>` | Map tab. One button per site of the 10 × 10 grid. Only districts that are open or for sale have buttons |
+| `buy-site` | Map tab, buys the selected site. `disabled` plus the reason in `site-reason` when `canBuySite` fails |
+| `show-contracts` | Supply tab, unfolds the prices you can fix |
+| `policy-pay-below`, `policy-pay-market`, `policy-pay-above` | Staff tab, company-wide pay, from week 3 |
 | `review-<reviewId>` | Reviews tab |
-| `report`, `report-branch-<branchId>`, `close-report` | Weekly report |
+| `report`, `report-profit`, `report-new`, `close-report` | Weekly report: the result, and what is new next week |
+| `report-details`, `report-branch-<branchId>` | Opens the full table, which holds one row per branch |
 | `ending`, `continue-after-ending` | Ending overlay |
 | `gameover` | Game over screen |

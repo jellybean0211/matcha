@@ -341,6 +341,10 @@ export interface BusinessState {
   /** The player's own figure. */
   avatar: MinifigLook;
   contracts: SupplyContract[];
+  /** Open week only: what was already paid into or out of `cash` before the week closes. */
+  till: { paid: number; sales: number; rated: number[]; visits: number } | null;
+  /** Stars from guests. A full jar pays out. */
+  jar: { have: number; filled: number };
   orders: PurchaseOrder[];
   /** Turns true on its own at 10 branches. */
   warehouse: boolean;
@@ -576,6 +580,7 @@ export type BusinessAction =
   | { type: 'office/startShift' }
   | { type: 'office/chooseBranch'; branchId: string }
   | { type: 'office/buyUpgrade'; upgrade: UpgradeId }
+  | { type: 'office/sellUpgrade'; upgrade: UpgradeId }
   | { type: 'office/buyRecipe'; drink: DrinkId }
   /** The next course in COURSES. */
   | { type: 'office/buyCourse' }
@@ -648,6 +653,10 @@ export type GameEvent =
   | { type: 'shiftDone' }
   // business sim
   | { type: 'purchase'; what: 'upgrade' | 'course' | 'furniture' | 'surface' | 'recipe' | 'branch' | 'stock' | 'service' | 'manager'; id: string; cost: number }
+  | { type: 'billsPaid'; amount: number }
+  | { type: 'guestRated'; customerId: number; stars: number }
+  | { type: 'branchTill'; branchId: string; amount: number }
+  | { type: 'tipJar'; cash: number }
   | { type: 'branchOpened'; branchId: string; count: number }
   | { type: 'branchSold'; branchId: string; forced: boolean; refund: number }
   | { type: 'grandOpening'; district: number; passed: boolean; quality: number }
@@ -689,6 +698,11 @@ export interface BusinessSim {
   act(state: GameState, action: Exclude<BusinessAction, { type: 'office/startShift' }>, emit: Emit): ActionResult;
   /** Applies unanswered inbox defaults, then describes the shift. main then creates the shift and sets phase 'shift'. */
   prepareShift(state: GameState, emit: Emit): ShiftSetup;
+  /** Pays the week's bills when the doors open. */
+  openTill(b: BusinessState, homeId: string, emit: Emit): void;
+  /** Runs after every shift tick: takings, stars and the other branches. */
+  runTill(b: BusinessState, shift: ShiftState, emit: Emit): void;
+  closeTill(b: BusinessState): void;
   /**
    * Closes the week: house standard, all branches, supply, labor, reviews, cash, loan, forced sale, events and next inbox.
    * Pushes a WeeklyReport, advances `week`, sets phase to 'report' or 'gameover'.

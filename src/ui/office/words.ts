@@ -1,5 +1,6 @@
 /** Plain names and advice for ids. */
-import type { PnLLine, ReviewCause, ReviewReply, Season, SystemId } from '../../contract';
+import type { EventKind, PnLLine, ReviewCause, ReviewReply } from '../../contract';
+import type { GlyphId } from './art';
 
 export const CAUSES: Record<ReviewCause, { name: string; fix: string }> = {
   'wrong-vessel': { name: 'Wrong vessel', fix: 'Pay for a barista course.' },
@@ -19,11 +20,11 @@ export const CAUSES: Record<ReviewCause, { name: string; fix: string }> = {
   friendly: { name: 'Friendly service', fix: '' }, fast: { name: 'Fast service', fix: '' },
   'long-wait': { name: 'Long wait', fix: 'Pay for a full roster or a second tray.' },
   'walked-out': { name: 'Gave up waiting', fix: 'Pay for a full roster or a second tray.' },
-  'queue-full': { name: 'Queue was full', fix: 'Buy more seats on the Decorate tab.' },
+  'queue-full': { name: 'Queue was full', fix: 'Buy more seats on the Equipment tab.' },
   'rude-reply': { name: 'Rude reply', fix: 'Better trained baristas stay calm.' },
   'out-of-stock': { name: 'Out of stock', fix: 'Choose a deeper stock level or a more reliable supplier.' },
   'dirty-table': { name: 'Dirty table', fix: 'Pay for a full roster.' },
-  'no-seat': { name: 'No free seat', fix: 'Buy more seats on the Decorate tab.' },
+  'no-seat': { name: 'No free seat', fix: 'Buy more seats on the Equipment tab.' },
   'wrong-order': { name: 'Wrong order', fix: 'Pay for a barista course.' },
   'allergy-scare': { name: 'Allergy scare', fix: 'Better trained baristas check first.' },
   'queue-jumping': { name: 'Queue jumping', fix: 'Better trained baristas deal with it.' },
@@ -45,28 +46,31 @@ export const REPLIES: Record<ReviewReply, { name: string; effect: string }> = {
   ignore: { name: 'Ignore', effect: 'Free. Repeated silence lowers trust' },
 };
 export const PNL_LINES: [PnLLine, string][] = [
-  ['sales', 'Sales'], ['tips', 'Tips'], ['refunds', 'Refunds'], ['ingredients', 'Ingredients and packaging'], ['waste', 'Waste'], ['wages', 'Wages'],
-  ['training', 'Training'], ['rent', 'Rent'], ['overheads', 'Power, water, fees, insurance'], ['equipment', 'Equipment'], ['managers', 'District managers'],
+  ['sales', 'Sales'], ['tips', 'Tips'], ['refunds', 'Refunds'], ['ingredients', 'Ingredients'], ['waste', 'Waste'], ['wages', 'Wages'],
+  ['training', 'Training'], ['rent', 'Rent'], ['overheads', 'Bills'], ['equipment', 'Equipment'], ['managers', 'District managers'],
   ['events', 'Events'], ['interest', 'Loan interest'], ['tax', 'Tax'],
 ];
-export const LINE_NAMES = Object.fromEntries(PNL_LINES) as Record<PnLLine, string>;
-export const SYSTEM_NOTES: Partial<Record<SystemId, string>> = {
-  'difficult-customers': 'About one customer in six now wants an argument. Your team deals with them. Skill helps.',
-  'review-replies': 'Choose on the Reviews tab what your team spends on bad reviews.',
-  hiring: 'Set pay, rosters and training on the Staff tab. Vacancies fill themselves.',
-  suppliers: 'Three suppliers trade price against reliability and quality.',
-  contracts: 'Fix a price for 13 weeks on the Supply tab.',
-  equipment: 'Machines now wear out. Your team books services and repairs, and you pay.',
-  policies: 'Set a budget for the whole company, or for one district.',
-  'district-managers': 'A manager handles minor problems in one district.',
-  inspections: 'Inspectors check cleanliness, fridges and expired stock. A fail closes a branch for a week.',
-  warehouse: 'Ingredients cost 10% less, and branches share stock.',
-  'bulk-contracts': 'Contracts can now cover the whole company.',
-  rival: 'Beanline opens near weak branches, cuts prices and poaches staff.',
+export const LINE_GLYPHS: Record<PnLLine, GlyphId> = {
+  sales: 'cup', tips: 'coin', refunds: 'talk', ingredients: 'leaf', waste: 'bin', wages: 'guest', training: 'skill', rent: 'house', overheads: 'bolt', equipment: 'wrench', managers: 'star', events: 'calendar', interest: 'clock', tax: 'desk',
 };
-export const SEASON_NOTES: Record<Season, string> = {
-  spring: 'Strawberries are cheap and new-harvest matcha tastes better.',
-  summer: 'Iced orders triple and heatwaves strain fridges.',
-  autumn: 'Hojicha orders double and students return.',
-  winter: 'Hot drinks dominate, strawberries cost double and snow delays trucks.',
+export const LINE_NAMES = Object.fromEntries(PNL_LINES) as Record<PnLLine, string>;
+export interface Line { who: string; mood: 'happy' | 'worried' | 'sad' | 'angry'; say: (x: { amount: string; item: string }) => string }
+/** What the person in front of you says. `who` is used when it is nobody on the team. */
+export const LINES: Partial<Record<EventKind, Line>> = {
+  'raise-request': { who: 'Your team', mood: 'worried', say: (x) => `Do you have a minute? Rent went up. Could I get ${x.amount} more a week?` },
+  poaching: { who: 'Your team', mood: 'worried', say: (x) => `Beanline offered me ${x.amount} more a week. And a scooter.` },
+  'staff-conflict': { who: 'Your team', mood: 'angry', say: () => 'Somebody ate my yoghurt. We are not speaking.' },
+  'star-employee': { who: 'Your team', mood: 'happy', say: () => 'The regulars ask for me by name. I am ready for more!' },
+  'no-show': { who: 'Your team', mood: 'sad', say: () => 'I cannot come in. I have a thing.' },
+  'bad-batch': { who: 'Your team', mood: 'worried', say: () => 'This tin smells of cardboard. Keep it for 30% off?' },
+  'fridge-failure': { who: 'Your team', mood: 'sad', say: () => 'The fridge died. The milk is chunky.' },
+  'equipment-failure': { who: 'Your team', mood: 'worried', say: () => 'It went bang. Then it smelled.' },
+  'late-shipment': { who: 'Driver', mood: 'worried', say: (x) => `Your ${x.item}? I am just around the corner!` },
+  'street-festival': { who: 'Festival crew', mood: 'happy', say: () => 'Festival week! Want a stall?' },
+  'office-opening': { who: 'New neighbour', mood: 'happy', say: () => '300 of us just moved in. Where is good?' },
+  'viral-review': { who: 'Guest', mood: 'worried', say: () => 'That review of you is everywhere!' },
+  'food-critic': { who: '"Mr. Smith"', mood: 'angry', say: () => 'A table for one. What water do you use?' },
+  'rival-opens': { who: 'Regular', mood: 'worried', say: () => 'Beanline opened next door. The drinks were free.' },
+  'rival-price-cut': { who: 'Bean costume', mood: 'happy', say: () => 'HALF OFF at Beanline! HALF OFF!' },
+  'review-dispute': { who: 'Guest', mood: 'angry', say: (x) => `My trousers! ${x.amount} and we forget it.` },
 };
