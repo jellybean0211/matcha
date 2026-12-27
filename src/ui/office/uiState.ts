@@ -1,5 +1,6 @@
 import type { Action, FurnitureKind, GameState } from '../../contract';
 import type { Tool } from './decor';
+import type { Html } from './html';
 
 export type Tab = 'supply' | 'staff' | 'equipment' | 'decorate' | 'reviews' | 'books' | 'city';
 export interface Site { district: number; site: number }
@@ -26,6 +27,7 @@ export type UiCommand =
   | { type: 'ui/putDown' };
 export type Command = Action | UiCommand;
 
+export interface Bought { id: string; name: string; art: Html }
 export interface UiState {
   tab: Tab;
   /** The panel is folded away, so the whole cafe shows. */
@@ -43,11 +45,16 @@ export interface UiState {
   fresh: Tab[];
   decorate: 'room' | 'you';
   tool: Tool | null;
+  /** A new cafe shows itself on the map for a moment. */
+  trip: number;
+  /** Bought since the doors last opened, and what is at work this week. */
+  bought: Bought[];
+  working: Bought[];
   /** Why the last click was refused. Cleared when the piece moves. */
   refusal: string | null;
 }
 export const createUiState = (): UiState => ({
   tab: 'supply', closed: true, branchId: null, site: null, buyCount: 1, confirm: null, open: {}, trend: 'profit',
-  reportBranch: null, loan: 5000, fresh: [], decorate: 'room', tool: null, refusal: null,
+  reportBranch: null, loan: 5000, fresh: [], decorate: 'room', tool: null, refusal: null, trip: 0, bought: [], working: [],
 });
 export interface ViewContext { state: Readonly<GameState>; ui: UiState }

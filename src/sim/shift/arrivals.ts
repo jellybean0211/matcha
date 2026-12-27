@@ -12,7 +12,7 @@ function arrivalTimes(count: number, rand: () => number): number[] {
   const span = SHIFT.seconds * TUNING.lastArrivalAt;
   return Array.from({ length: count }, (_, i) => {
     const u = count === 1 ? 0 : (i + (i ? (rand() - 0.5) * 0.6 : 0)) / count;
-    return 1 + Math.max(0, u - 0.045 * Math.sin(u * Math.PI * 4)) * span;
+    return 0.2 + Math.max(0, u - 0.045 * Math.sin(u * Math.PI * 4)) * span;
   }).sort((a, b) => a - b);
 }
 function situationFor(setup: ShiftSetup, type: CustomerType, index: number, used: Set<SituationId>, rand: () => number): SituationId | null {

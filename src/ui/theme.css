@@ -55,7 +55,8 @@ h3 { font-size: var(--fs-l); line-height: 1.25; font-weight: 700; }
 .meter.bad > .fill { background: var(--red); }
 .overlay { position: fixed; inset: 0; display: grid; place-items: center; background: rgb(6 8 7 / 0.7); pointer-events: auto; z-index: var(--z-shell); }
 .pause-card { display: grid; gap: var(--s4); justify-items: start; max-width: 420px; padding: var(--s5); }
-.shell-mute { position: absolute; right: var(--s3); bottom: var(--s3); background: rgb(16 19 18 / 0.7); }
+.shell-mute { position: absolute; right: var(--s3); bottom: var(--s3); padding: 7px 9px; background: rgb(16 19 18 / 0.85); }
+.shell-mute svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linejoin: round; stroke-linecap: round; }
 .shell-notice { position: absolute; left: 50%; top: var(--s4); transform: translateX(-50%); display: flex; align-items: center; gap: var(--s3); padding: var(--s2) var(--s3); font-size: var(--fs-s); }
 .shell-banner { position: absolute; left: var(--s3); bottom: var(--s3); font-size: var(--fs-s); color: var(--text-2); background: var(--panel); padding: var(--s2) var(--s3); border-radius: var(--r-s); }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; transition-duration: 1ms !important; } }

@@ -42,6 +42,7 @@ office ◄─closeReport─ phase report ◄─ business.finishShift ◄──�
 - A forced sale returns half of `branch.cost`. A late order slips one week, once.
 - A reported review resolves at once. Fake: `removed`. Real: stays, and rating and trust fall now.
 - A review with a negative cause has at most 3 stars.
+- `till.ts`: each sale first pays a share of the week's costs (`due`), the rest goes to cash at once. The close still counts the week in full, so `closeTill` takes the early money back first.
 - Policy fields work before the `policies` system: `pay`, `training`, `roster` once `hiring` is unlocked, `supplier` once `suppliers` is, `matchaGrade` always. `policies` adds the rest and district overrides.
 - `autoOrder`, `autoHire` and `autoService` are always on in play. No screen turns them off; tests do.
 

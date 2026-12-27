@@ -155,10 +155,13 @@ export const COURSES: { name: string; detail: string; cost: number }[] = [
   { name: 'A season in Uji', detail: 'Drinks most cafes cannot match', cost: 15_000 },
   { name: 'Master certificate', detail: 'As good as it gets', cost: 30_000 },
 ];
-export const BARISTA = { baseSkill: 0.35, perCourse: 0.09 } as const;
+/** `lift`: the measured gain in drink quality per course. The house standard shows it at once and the next shifts confirm it. */
+export const BARISTA = { baseSkill: 0.35, perCourse: 0.09, lift: 0.045 } as const;
+/** One paid visit a week gets a struggling cafe back on its feet. */
+export const HELP = { cost: 500, skill: 0.05, morale: 0.2, stars: 0.2 } as const;
 
 export const EMPIRE = {
-  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 4000, costGrowth: 1.55, multiplierStep: 0.5,
+  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 4000, costGrowth: 1.6, multiplierStep: 0.5,
   ramp: [0.8, 0.9, 1], grandOpeningQuality: 0.7, houseWeight: 0.6, skillWeight: 0.4, standardShifts: 3,
   /** Serving a smaller share of the guests than this lowers what a shift counts for. */
   fullShiftServed: 0.5,

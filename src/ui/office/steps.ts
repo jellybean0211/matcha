@@ -1,15 +1,15 @@
 /** The one thing worth saving for next. Shown with its price, so there is always something to fill. */
-import type { Action, BusinessState } from '../../contract';
+import type { Action, BusinessState, FloorId, WallId } from '../../contract';
 import { COURSES, DISTRICTS, DRINK_IDS, EMPIRE, MONEY, RECIPES, UPGRADES, UPGRADE_IDS } from '../../data';
-import { FURNITURE, seatsOf } from '../../floor';
+import { ambienceOf, DECOR, FLOORS, FURNITURE, FURNITURE_KINDS, seatsOf, WALLS } from '../../floor';
 import { branchCost, branchesIn, canBuySite } from '../../selectors';
-import { courseArt, districtArt, furnitureArt, upgradeArt } from './art';
+import { courseArt, districtArt, furnitureArt, surfaceArt, upgradeArt } from './art';
 import type { Html } from './html';
 import { bestSite } from './model';
 import { drinkArt } from './parts';
 import type { Tab, UiCommand } from './uiState';
 
-export interface Step { id: string; name: string; why: string; art: Html; cost: number; command: Action | UiCommand; tab: Tab; wait?: { have: number; need: number; why: string } }
+export interface Step { id: string; name: string; why: string; art: Html; cost: number; command: Action | UiCommand; tab: Tab; wait?: { have: number; need: number; why: string; label: string } }
 
 function course(b: BusinessState): Step | null {
   const c = COURSES[b.courses];
@@ -30,12 +30,25 @@ function cafe(b: BusinessState): Step | null {
   const n = b.branches.length, site = bestSite(b), cost = branchCost(site.district), check = canBuySite(b, site.district, site.site);
   if (n >= EMPIRE.goal) return null;
   const proof = n === 1 && b.profitableWeeks < MONEY.profitableWeeksForSecondBranch;
-  if (!proof && !check.ok && b.cash >= cost) return null;
+  const opening = !check.ok && b.cash >= cost && b.districts.some((d) => d.status === 'pending');
+  if (!proof && !opening && !check.ok && b.cash >= cost) return null;
   return {
     id: `cafe-${n + 1}`, name: `Cafe ${n + 1}`, why: `${DISTRICTS[site.district - 1].name} ${site.site + 1}`, art: districtArt(site.district, 3, Math.min(3, branchesIn(b, site.district).length)), cost, tab: 'city',
-    command: { type: 'office/buyBranch', ...site }, wait: proof ? { have: b.profitableWeeks, need: MONEY.profitableWeeksForSecondBranch, why: 'The landlord wants two weeks with a profit' } : undefined,
+    command: { type: 'office/buyBranch', ...site }, wait: opening ? { have: 0, need: 1, why: 'The other sites open after a good grand opening', label: 'Grand opening first' } : proof ? { have: b.profitableWeeks, need: MONEY.profitableWeeksForSecondBranch, why: 'The landlord wants two weeks with a profit', label: `${MONEY.profitableWeeksForSecondBranch} weeks with a profit` } : undefined,
   };
 }
+/** Costs at most this share of the big step, so it never sets the plan back by much. */
+const TREAT_SHARE = 0.45;
+export function smallStep(b: BusinessState, step: Step): Step | null {
+  const limit = Math.min(b.cash - (step.wait ? step.cost : 0), step.cost * TREAT_SHARE), has = (k: string) => b.layout.items.some((i) => i.kind === k);
+  const pieces = FURNITURE_KINDS.filter((k) => !FURNITURE[k].seats.length && !has(k)).map((kind): Step => ({ id: `piece-${kind}`, name: FURNITURE[kind].name, why: 'A nicer room', art: furnitureArt(kind), cost: FURNITURE[kind].cost, command: { type: 'ui/buyPiece', kind }, tab: 'decorate' }));
+  const floors = (Object.keys(FLOORS) as FloorId[]).filter((id) => FLOORS[id].ambience > FLOORS[b.layout.floor].ambience).map((id): Step => ({ id, name: FLOORS[id].name, why: 'New floor', art: surfaceArt(id), cost: FLOORS[id].cost, command: { type: 'office/setFloor', floor: id }, tab: 'decorate' }));
+  const walls = (Object.keys(WALLS) as WallId[]).filter((id) => WALLS[id].ambience > WALLS[b.layout.wall].ambience).map((id): Step => ({ id, name: WALLS[id].name, why: 'New walls', art: surfaceArt(id), cost: WALLS[id].cost, command: { type: 'office/setWall', wall: id }, tab: 'decorate' }));
+  if (ambienceOf(b.layout) >= DECOR.maxAmbience) return null;
+  return [...pieces, ...floors, ...walls].filter((s) => s.cost <= limit).sort((x, y) => y.cost - x.cost)[0] ?? null;
+}
+/** Every extra cafe can have a bad week, so the card only lights up with something left in the till. */
+export const reserve = (b: BusinessState): number => (b.branches.length > 1 ? 300 * b.branches.length : 0);
 export function nextStep(b: BusinessState): Step | null {
   const n = b.branches.length;
   if (n === 1) {

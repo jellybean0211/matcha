@@ -59,13 +59,13 @@ const WALL: Record<WallId, (b: BrickBatch, w: number) => void> = {
   },
   'moss-wall'(b, w) {
     b.block(0, 0, -0.2, w, FLOOR_H, 0.24, { color: 0x1e3018, finish: 'matte' });
-    const rand = makeRandom(8), n = Math.round(w * 26), greens = [0x3f7a2e, 0x579a3c, 0x2f6428, 0x78b04a, 0x8fbf5c];
+    const rand = makeRandom(8), n = Math.round(w * 40), greens = [0x3f7a2e, 0x579a3c, 0x2f6428, 0x78b04a, 0x8fbf5c];
     for (let i = 0; i < n; i++) {
       const x = (rand() - 0.5) * (w - 0.8), y = 0.2 + rand() * (FLOOR_H - 0.7);
-      b.leaf(x, y, 0.05, 0.8 + rand() * 0.7, { color: greens[Math.floor((Math.sin(x * 0.7) + Math.cos(y * 0.9 + x * 0.3) + 2) * 0.9 + rand() * 1.3) % 5], rot: [-0.5 - rand() * 0.7, (rand() - 0.5) * 2.4, rand() * 6.3] });
+      b.leaf(x, y, 0, 0.45 + rand() * 0.35, { color: greens[Math.floor((Math.sin(x * 0.7) + Math.cos(y * 0.9 + x * 0.3) + 2) * 0.9 + rand() * 1.3) % 5], rot: [-0.5 - rand() * 0.7, (rand() - 0.5) * 2.4, rand() * 6.3] });
     }
-    for (let i = 0; i < w; i++) b.sphere((rand() - 0.5) * (w - 2), 0.8 + rand() * (FLOOR_H - 2), 0.05, 0.45 + (i % 3) * 0.12, { color: greens[i % 5], faceted: true, finish: 'matte' });
-    for (let i = 0; i < w * 0.7; i++) b.sphere((rand() - 0.5) * (w - 1), 1 + rand() * (FLOOR_H - 2), 0.5, 0.13, { color: i % 2 ? PALETTE.white : 0xf0b8cc });
+    for (let i = 0; i < w; i++) b.sphere((rand() - 0.5) * (w - 2), 0.8 + rand() * (FLOOR_H - 2), -0.12, 0.3 + (i % 3) * 0.08, { color: greens[i % 5], faceted: true, finish: 'matte' });
+    for (let i = 0; i < w * 0.7; i++) b.sphere((rand() - 0.5) * (w - 1), 1 + rand() * (FLOOR_H - 2), 0.2, 0.1, { color: i % 2 ? PALETTE.white : 0xf0b8cc });
   },
 };
 const buildWalls = (id: WallId) => (b: BrickBatch) => {

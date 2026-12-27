@@ -1,7 +1,7 @@
 import type { StockId } from '../../../contract';
 import { DRINK_IDS, ORDERS_PER_CUSTOMER, RECIPES, STOCK, STOCK_IDS, SUPPLIERS, SUPPLIER_IDS } from '../../../data';
 import { canBuyRecipe, contractPrice, districtMultiplier, drinkStockIds, hasSystem, homeBranch, menuFor, policiesFor, stockOnHand, weeklyUse } from '../../../selectors';
-import { effectChip, stockArt, supplierArt } from '../art';
+import { effectChip, glyph, stockArt, supplierArt } from '../art';
 import { h, type Html } from '../html';
 import { type Cover, contractFor, coverOf, gradeSwapCost, money, percent, policyAction, shownBranch } from '../model';
 import { branchPicker, button, drinkArt, priceButton, section, tile } from '../parts';
@@ -43,7 +43,7 @@ function menuSection({ state }: ViewContext): Html {
       id, name: r.name, art: drinkArt(id), state: out ? 'out' : owned ? 'owned' : undefined,
       detail: `Sells for ${price}${out ? `. Sold out: ${names}` : !owned && names ? `. Your team orders ${names}` : ''}${!owned && !check.ok && r.unlockCost <= b.cash ? `. ${check.reason}` : ''}`,
       chips: out ? h`<span class="o-chip bad">${missing.map((s) => stockArt(s))}<b>Sold out</b></span>` : effectChip('coin', price),
-      end: owned ? h`<i data-testid="menu-${id}" data-available="${available ? 'true' : 'false'}"></i>` : priceButton(r.unlockCost, b.cash, { type: 'office/buyRecipe', drink: id }, { id: `buy-recipe-${id}`, disabled: !check.ok }),
+      end: r.unlockWeek > b.week ? h`<span class="o-soon" data-tip="Joins the menu by itself, for free">${glyph('clock')}Week ${r.unlockWeek}</span>` : owned ? h`<i data-testid="menu-${id}" data-available="${available ? 'true' : 'false'}"></i>` : priceButton(r.unlockCost, b.cash, { type: 'office/buyRecipe', drink: id }, { id: `buy-recipe-${id}`, disabled: !check.ok }),
     });
   })}</div>`);
 }

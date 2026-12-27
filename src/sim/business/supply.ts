@@ -28,11 +28,11 @@ export function openingStock(b: BusinessState, branch: Branch): void {
     });
   }
 }
-/** A new drink comes with enough of its own ingredients to start this week. */
+/** The price of a new drink includes the shelves it needs, so no surprise delivery is charged at the next opening. */
 export function starterPack(b: BusinessState, drink: DrinkId): void {
   for (const branch of b.branches) {
     for (const item of drinkStockIds(drink, policiesFor(b, branch.district))) {
-      const qty = Math.ceil((weeklyUse(b, branch, item) - stockOnHand(branch, item, b.week)) / 50) * 50, { shelfWeeks } = STOCK[item];
+      const qty = suggestedOrder(b, branch, item), { shelfWeeks } = STOCK[item];
       if (qty > 0) branch.stock[item].push({ qty, unitCost: STOCK[item].cost * districtMultiplier(branch.district), qualityDelta: 0, supplier: supplierFor(b, branch, item), arrivedWeek: b.week, expiresWeek: shelfWeeks === null ? null : b.week + shelfWeeks });
     }
   }

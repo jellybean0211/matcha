@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { CameraAnchor, GameState, WorldContext, WorldModule } from '../../contract';
 import { DISTRICTS, EMPIRE } from '../../data';
+import { clamp } from '../../selectors';
 import { fitSites, Flyover, mapFrames } from './camera';
 import { buildDistricts } from './districts';
 import { buildGround, buildWater } from './ground';
@@ -13,7 +14,8 @@ import { MapSky } from './sky';
 import { Sparks } from './sparks';
 import { Traffic } from './traffic';
 
-const PAINT_SECONDS = 1.4;
+const PAINT_SECONDS = 1.4, FLIGHT_SECONDS = 1.1;
+const CLOSE = new THREE.Vector3(6, 34, 40);
 const FIREWORK = [0x9be05a, 0xffd23c, 0xf3f1ea, 0xff7aa0, 0x7fd8ff];
 
 export function createMap(ctx: WorldContext): WorldModule {
@@ -27,6 +29,8 @@ export function createMap(ctx: WorldContext): WorldModule {
   group.add(sky.group, city.group, water, sites.group, milestones.group, traffic.group, sparks.points);
 
   const map: CameraAnchor = { position: new THREE.Vector3(0, 100, 80), target: new THREE.Vector3(), fov: 24, tilt: { focus: 0.48, blur: 0.14 } };
+  const wide: CameraAnchor = { ...map, position: map.position.clone(), target: map.target.clone() }, spot = new THREE.Vector3(), eyeAt = new THREE.Vector3();
+  let near = 0;
   const grey: number[] = [0, ...DISTRICTS.map(() => 1)];
   let fresh = true, season = '', size = '', nextRocket = 0, camera = '';
 
@@ -80,7 +84,15 @@ export function createMap(ctx: WorldContext): WorldModule {
         }
       } else {
         const key = `${window.innerWidth}x${window.innerHeight}`;
-        if (key !== size) { size = key; fitSites(map, mapFrames(window.innerWidth, window.innerHeight), window.innerWidth / window.innerHeight); }
+        if (key !== size) { size = key; fitSites(wide, mapFrames(window.innerWidth, window.innerHeight), window.innerWidth / window.innerHeight); }
+        // A new cafe is worth a flight: down to its roof and back up.
+        const site = state.view.selectedSite?.closeUp ? SITES.find((s) => s.district === state.view.selectedSite!.district && s.site === state.view.selectedSite!.site) : undefined;
+        if (site) spot.copy(site.position);
+        near = clamp(near + (site ? dt : -dt) / FLIGHT_SECONDS);
+        const k = near * near * (3 - 2 * near);
+        map.position.lerpVectors(wide.position, eyeAt.copy(spot).add(CLOSE), k);
+        map.target.lerpVectors(wide.target, spot, k);
+        map.fov = wide.fov;
       }
       sparks.update(dt);
     },

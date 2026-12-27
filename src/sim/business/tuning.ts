@@ -30,7 +30,7 @@ export const TUNING = {
 
   equipment: { wear: 0.03, heatwaveFridge: 0.06, serviceAt: 0.5, serviceTo: 0.95, repairTo: 0.9, patchTo: 0.42, breakBelow: 0.38, breakScale: 0.9, kettleQuality: 0.08, spoil: 0.75, spoilWeekly: 0.5 },
   /** Opening stock included in the price of a branch, in weeks of normal use. */
-  openingStock: { long: 3.2, packaging: 2.2, short: 1.15 },
+  openingStock: { long: 4.3, packaging: 3.3, short: 1.3 },
   snowLateChance: 0.2,
   forecastRight: 0.75,
   market: { pull: 0.18, noise: 0.05, low: 0.7, high: 2 },

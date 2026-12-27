@@ -3,7 +3,7 @@ import type {
   ActionResult, Branch, BusinessState, DrinkId, PnL, Policies, Season, ShiftResult, StaffRole, StockId, SupplierId, SystemId, UpgradeId,
 } from './contract';
 import {
-  BARISTA, CONTRACT_PRICE, COURSES, DRINK_IDS, DRINK_STOCK, EMERGENCY_PRICE, EMPIRE, METERS, MONEY, ORDERS_PER_CUSTOMER, PAY, RECIPES, ROLES, SEASONS, SEASON_ORDER,
+  BARISTA, CONTRACT_PRICE, COURSES, DRINK_IDS, DRINK_STOCK, EMERGENCY_PRICE, EMPIRE, HELP, METERS, MONEY, ORDERS_PER_CUSTOMER, PAY, RECIPES, ROLES, SEASONS, SEASON_ORDER,
   ROOM, SHIFT, STOCK, STOCK_COVER, STOCK_IDS, SUPPLIERS, UPGRADES, UPGRADE_EFFECTS, WAREHOUSE, WEEKS_PER_SEASON, WEEKS_PER_YEAR,
 } from './data';
 import { ambienceOf, DECOR, seatsOf } from './floor';
@@ -97,7 +97,12 @@ export function orderWeight(drink: DrinkId, season: Season): number {
 export function demandFromRating(rating: number): number {
   return 1 + ((rating - MONEY.startRating) / 0.1) * MONEY.demandPerTenthStar;
 }
-/** Expected servings of one item per week at base demand, for reorder suggestions. */
+export const helpCost = (branch: Branch): number => HELP.cost * districtMultiplier(branch.district);
+export function canHelpBranch(b: BusinessState, branch: Branch): ActionResult {
+  if (branch.status !== 'open') return fail('This cafe is not open.');
+  if (branch.helpedWeek === b.week) return fail('Help is already on the way.');
+  return b.cash < helpCost(branch) ? fail('Not enough cash.') : OK;
+}
 /** A bigger, nicer room draws more people. Only the cafe on screen has your furniture. */
 export function roomFactor(b: BusinessState, branch: Branch): number {
   if (branch.id !== b.homeBranchId) return 1;

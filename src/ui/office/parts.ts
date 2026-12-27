@@ -113,4 +113,5 @@ export function wordmark(text: string, className: string, color: string): Html {
   }));
   return h`<svg class="${className}" viewBox="0 0 ${text.length * 60 - 10} 73" role="img" aria-label="${text}"><defs><g id="o-stud-${text}"><rect y="2.6" width="10" height="10" fill="#000" opacity=".5"/><rect width="9.6" height="9.6" rx="1" fill="${color}"/><circle cx="4.8" cy="5.4" r="2.7" fill="#000" opacity=".22"/><circle cx="4.8" cy="4.6" r="2.7" fill="${color}"/><path d="M2.7 3.9 a2.4 2.4 0 0 1 3.8 -1" stroke="#fff" stroke-width=".7" fill="none" opacity=".5"/></g></defs>${cells}</svg>`;
 }
+export const confetti: Html = h`<span class="o-confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => h`<i style="--a:${i * 15 + (i % 3) * 5}deg;--d:${120 + ((i * 37) % 90)}px;--c:${['#9ccb5f', '#e6c25a', '#ec9fb2', '#8fc6dc'][i % 4]}"></i>`)}</span>`;
 export const peopleText = (n: number): string => count(n, 'person', 'people');

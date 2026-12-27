@@ -3,9 +3,10 @@ import type { Action, Branch, BusinessState, Policies, StockId, StockLot } from 
 import { EMPIRE, MONEY, SHIFT, STOCK, UPGRADE_EFFECTS } from '../../data';
 import {
   branchCost, branchId, canBuySite, clamp, districtMultiplier, findBranch, formatMoney, homeBranch, policiesFor,
-  stockOnHand, weeklyUse,
+  stockOnHand, wageFor, weeklyUse,
 } from '../../selectors';
 import { expectedGuests } from '../../sim/business/demand';
+import { likelyProfit } from '../../sim/business/outlook';
 import type { Site, UiState } from './uiState';
 
 export const money = (v: number, cents = false): string => formatMoney(cents ? v : Math.round(v) || 0, cents);
@@ -61,10 +62,11 @@ export function bestSite(b: BusinessState): Site {
   const home = homeBranch(b);
   return free.find((s) => canBuySite(b, s.district, s.site).ok) ?? free[0] ?? { district: home.district, site: home.site };
 }
-export function expectedSiteProfit(b: BusinessState, district: number): number {
-  const known = b.branches.filter((x) => x.id !== b.homeBranchId && x.lastProfit !== 0).map((x) => x.lastProfit / districtMultiplier(x.district));
-  const base = known.length ? known.reduce((s, v) => s + v, 0) / known.length : 1000;
-  return base * districtMultiplier(district);
+/** After tax, for a cafe that has been open for `age` weeks. */
+export function expectedSiteProfit(b: BusinessState, district: number, age: number): number {
+  const base = b.branches.find((x) => x.id !== b.homeBranchId && x.status === 'open') ?? homeBranch(b), wage = wageFor(district, policiesFor(b, district));
+  const v = likelyProfit(b, { ...base, id: 'new', district, status: 'open', openedWeek: b.week - age, rivalNearby: false, rating: b.rating, staff: base.staff.map((s) => ({ ...s, wage })) });
+  return Math.round((v > 0 ? v * (1 - MONEY.taxRate) : v) / 10) * 10;
 }
 
 const HEALTH_RANK = { red: 0, amber: 1, green: 2 } as const;

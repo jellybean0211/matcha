@@ -57,7 +57,11 @@ function boot(pipeline: Pipeline): void {
   }
   function initialState(): GameState {
     const fixture = params.get('fixture') as FixtureName | null;
-    if (fixture && FIXTURES.includes(fixture)) return Object.assign(makeFixture(fixture, Number.isFinite(seedParam) ? seedParam : 1), { clock: { tick: 0, paused: false, speed: fixedSpeed ?? 1 } });
+    if (fixture && FIXTURES.includes(fixture)) {
+      const s = makeFixture(fixture, Number.isFinite(seedParam) ? seedParam : 1);
+      s.clock = { tick: 0, paused: false, speed: fixedSpeed ?? s.settings.speed };
+      return s;
+    }
     const loaded = readSave();
     if (loaded.kind === 'ok') {
       const s = loaded.state;
@@ -123,7 +127,7 @@ function boot(pipeline: Pipeline): void {
     state.phase = 'shift';
     state.view.ghost = null;
     emit({ type: 'shiftStarted', week: setup.week, branchId: setup.branchId });
-    businessSim.openTill(state.business, setup.branchId, emit);
+    businessSim.openTill(state.business, setup.branchId);
     return OK;
   }
   function apply(action: Action): ActionResult {
@@ -159,7 +163,7 @@ function boot(pipeline: Pipeline): void {
         return OK;
       case 'shell/setAuto': state.auto = { left: state.phase === 'report' ? AUTO.reportSeconds : AUTO.officeSeconds, held: action.held }; return OK;
       case 'shell/setCamera': setCamera(action.camera); return OK;
-      case 'shell/selectSite': state.view.selectedSite = { district: action.district, site: action.site }; return OK;
+      case 'shell/selectSite': state.view.selectedSite = { district: action.district, site: action.site, closeUp: action.closeUp }; return OK;
       case 'shell/setGhost': state.view.ghost = action.ghost; return OK;
       case 'shell/clearSite': state.view.selectedSite = null; return OK;
       default: {

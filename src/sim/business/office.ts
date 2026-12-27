@@ -1,9 +1,9 @@
 /** Every action the boss can take. Work already under way in the cafe keeps this morning's setup. */
 import type { ActionResult, BusinessAction, BusinessState, Emit, GameState, Policies } from '../../contract';
-import { COURSES, RECIPES, SUPPLIERS, UPGRADES } from '../../data';
+import { BARISTA, COURSES, HELP, RECIPES, SUPPLIERS, UPGRADES } from '../../data';
 import { DECOR } from '../../floor';
-import { arrivalWeek, canBuyCourse, canBuyRecipe, canBuyUpgrade, fail, findBranch, formatMoney, hasSystem, matchaStockId, OK, policiesFor, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
-import { spendCapital } from './books';
+import { arrivalWeek, canBuyCourse, canBuyRecipe, canBuyUpgrade, canHelpBranch, clamp, fail, findBranch, formatMoney, hasSystem, helpCost, matchaStockId, OK, policiesFor, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
+import { charge, spendCapital } from './books';
 import { resolveInbox } from './decisions';
 import { buyBranch, fireManager, hireManager, sellBranch } from './empire';
 import { repairEquipment, serviceEquipment } from './equipment';
@@ -13,6 +13,7 @@ import { refreshHealth } from './health';
 import { applyPay, fire, hire } from './labor';
 import { replyReview } from './reviews';
 import { gradeSwapCost, placeOrder, signContract, starterPack, swapGrade } from './supply';
+import { TUNING } from './tuning';
 
 type OfficeAction = Exclude<BusinessAction, { type: 'office/startShift' }>;
 
@@ -119,10 +120,23 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
       const { cost } = COURSES[b.courses];
       spendCapital(b, cost);
       b.courses++;
+      b.qualityHistory = b.qualityHistory.map((q) => Math.min(1, q + BARISTA.lift));
+      b.houseStandard = Math.min(1, b.houseStandard + BARISTA.lift);
       emit({ type: 'purchase', what: 'course', id: `course-${b.courses}`, cost });
       return OK;
     }
     case 'office/buyBranch': return buyBranch(state, action.district, action.site, emit);
+    case 'office/helpBranch': {
+      const allowed = canHelpBranch(b, branch!);
+      if (!allowed.ok) return allowed;
+      charge(b, 'training', helpCost(branch!), branch!.id);
+      for (const s of branch!.staff) Object.assign(s, { absent: false, skill: Math.min(TUNING.skill.cap, s.skill + HELP.skill), morale: clamp(s.morale + HELP.morale) });
+      branch!.cleanliness = Math.max(branch!.cleanliness, 0.95);
+      branch!.rating = Math.min(5, branch!.rating + HELP.stars);
+      branch!.helpedWeek = b.week;
+      emit({ type: 'purchase', what: 'help', id: branch!.id, cost: helpCost(branch!) });
+      return OK;
+    }
     case 'office/sellBranch':
       if (state.shift?.setup.branchId === action.branchId) return fail('It is open right now. Sell it after closing.');
       return sellBranch(b, action.branchId, emit);

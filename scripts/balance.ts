@@ -47,7 +47,7 @@ function play(style: Style, seed: number): Run {
     for (const n of [2, 10, 50, 100]) if (at[n] === null && b.branches.length >= n) at[n] = b.week;
     if (b.branches.length >= EMPIRE.goal) break;
     const shift = shiftSim.create(businessSim.prepareShift(state, () => {}));
-    businessSim.openTill(b, shift.setup.branchId, () => {});
+    businessSim.openTill(b, shift.setup.branchId);
     for (let guard = 0; shift.status !== 'done'; guard++) {
       if (guard > 600 / TICK) throw new Error(`The barista is stuck in week ${b.week}, seed ${seed}`);
       shiftSim.tick(shift, TICK, () => {});

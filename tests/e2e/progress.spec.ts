@@ -2,25 +2,52 @@ import { completeShift, dispatch, expect, open, prepare, state, step, test, unti
 
 test.beforeEach(async ({ page }) => { await open(page); });
 
-test('sales land in cash as they happen, and the week still closes on the same books', async ({ page }) => {
+test('cash only climbs in a good week: each sale covers the costs first, and the week closes on the same books', async ({ page }) => {
   await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 9000');
   await dispatch(page, { type: 'office/startShift' });
-  const opened = (await state(page)).business.cash;
-  expect(opened, 'wages and rent go out first').toBeLessThan(9000 - 2000);
+  expect((await state(page)).business.cash, 'opening is free').toBeCloseTo(9000, 0);
+  const costs = page.getByTestId('costs');
+  await expect(costs).toHaveAttribute('data-have', '0');
   await step(page, 70);
-  const busy = await state(page);
-  expect(busy.business.cash).toBeGreaterThan(opened + 500);
-  const gifts = await page.evaluate(() => window.__game!.events().reduce((n, e) => n + (e.type === 'tipJar' ? e.cash : 0), 0));
-  expect(busy.business.cash - busy.business.till!.paid - gifts, 'nothing else moved').toBeCloseTo(9000, 0);
+  const busy = (await state(page)).business;
+  expect(busy.cash).toBeGreaterThan(9000);
+  await expect(costs).not.toHaveAttribute('data-have', '0');
   await open(page);
   expect((await state(page)).business.cash, 'leaving restarts the week, so its takings go back').toBeCloseTo(9000, 0);
+  await page.evaluate(() => window.__game!.clearEvents());
   await dispatch(page, { type: 'office/startShift' });
-  await until(page, "s.phase === 'report'", 400);
+  const falls = await page.evaluate(() => {
+    const g = window.__game!; let last = 0, falls = 0;
+    g.stepUntil((s) => { if (s.phase === 'shift' && s.business.cash < last - 1) falls++; last = s.business.cash; return s.phase === 'report'; }, 400);
+    return falls;
+  });
+  expect(falls, 'cash never drops while the cafe is open').toBe(0);
   const b = (await state(page)).business, r = b.reports.at(-1)!;
   expect(b.till).toBeNull();
   const goods = -r.company.ingredients - r.company.waste;
   expect(r.cashAfter - r.cashBefore, 'profit, plus goods paid for earlier, minus sugar and napkins').toBeLessThanOrEqual(r.profit + goods);
   expect(r.cashAfter - r.cashBefore).toBeGreaterThan(r.profit);
+});
+
+test('a player who follows the glowing card never lands in debt', async ({ page }) => {
+  const r = await page.evaluate(() => {
+    const g = window.__game!, lows: number[] = [], drops: number[] = [];
+    let before = 0;
+    for (let week = 1; week <= 7; week++) {
+      const buy = () => { for (let i = 0; i < 4; i++) { const el = document.querySelector<HTMLButtonElement>('[data-testid="step-buy"].btn-primary'); if (!el) break; el.click(); g.step(0.02); } };
+      for (const i of g.state().business.inbox) g.dispatch({ type: 'office/resolveInbox', itemId: i.id, choiceId: i.defaultChoiceId });
+      buy();
+      g.dispatch({ type: 'office/startShift' });
+      for (let k = 0; k < 40 && g.state().phase === 'shift'; k++) { g.stepUntil((s) => { if (s.phase === 'shift') before = s.business.cash; return s.phase !== 'shift'; }, 10); if (g.state().phase === 'shift') buy(); }
+      const b = g.state().business;
+      lows.push(b.cash); drops.push(before - b.cash);
+      g.dispatch({ type: 'office/closeReport' });
+    }
+    return { lows, drops, cafes: g.state().business.branches.length };
+  });
+  expect(Math.min(...r.lows), `cash after each week: ${r.lows.map(Math.round)}`).toBeGreaterThanOrEqual(0);
+  expect(Math.max(...r.drops), `lost at closing: ${r.drops.map(Math.round)}`).toBeLessThan(2500);
+  expect(r.cafes).toBeGreaterThanOrEqual(3);
 });
 
 test('something moves forward every few seconds', async ({ page }) => {
@@ -132,4 +159,55 @@ test('clicking a table top picks the table up', async ({ page }) => {
   await page.mouse.down();
   await page.mouse.up();
   await expect(page.getByTestId('decorate-sell')).toBeVisible();
+});
+
+test('a table bought from the card says so and waits by the door until closing', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.courses = 1; s.business.cash = 9000');
+  await dispatch(page, { type: 'office/startShift' });
+  await expect(page.getByTestId('next-step')).toHaveAttribute('data-step', 'table-6');
+  await page.getByTestId('step-buy').click();
+  await expect(page.locator('.o-pop').filter({ hasText: 'Table for two' })).toBeVisible();
+});
+
+test('new furniture gets room to breathe', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 9000');
+  await page.getByTestId('tab-equipment').click();
+  await page.getByTestId('furniture-table-two').click();
+  const { items } = (await state(page)).business.layout, added = items.at(-1)!;
+  for (const i of items.slice(0, -1)) expect(Math.max(Math.abs(i.col - added.col), Math.abs(i.row - added.row)), `${i.kind} at ${i.col}:${i.row} against ${added.col}:${added.row}`).toBeGreaterThan(1);
+});
+
+test('a course raises the drink quality on screen at once, and the report shows what the money did', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 9000');
+  const quality = async () => parseInt(await page.getByTestId('quality').innerText());
+  const before = await quality();
+  await page.getByTestId('step-buy').click();
+  await expect.poll(quality).toBeGreaterThan(before + 3);
+  await completeShift(page, 0.8);
+  await expect(page.getByTestId('report-worked').getByRole('img', { name: 'Whisking basics' })).toBeVisible();
+});
+
+test('a new cafe shows itself on the map, then the cafe comes back', async ({ page }) => {
+  await prepare(page, "g.edit.atWeek(s, 5); s.business.courses = 2; s.business.upgrades = ['sieve']; s.business.recipes.push('hojicha-latte'); s.business.cash = 12000; s.business.layout.items.push({ id: 'f-90', kind: 'table-two', col: 7, row: 7, rot: 0 })");
+  await page.getByTestId('step-buy').click();
+  expect((await state(page)).view.camera).toBe('map');
+  await expect.poll(async () => (await state(page)).view.camera, { timeout: 15_000 }).toBe('counter');
+});
+
+test('a struggling cafe can be helped and visited', async ({ page }) => {
+  await prepare(page, "g.edit.growTo(s, 3); g.edit.atWeek(s, 9); s.business.cash = 9000; const x = s.business.branches[1]; x.staff[1].absent = true; x.health = 'amber'; x.healthReason = 'x'");
+  await page.getByTestId('tab-city').click();
+  await page.getByTestId('site-1-1').click();
+  await page.getByTestId('help-branch').click();
+  await expect(page.getByTestId('help-branch')).toHaveCount(0);
+  expect((await state(page)).business.branches[1]).toMatchObject({ health: 'green' });
+  await page.getByTestId('visit-branch').click();
+  expect((await state(page)).business.homeBranchId).toBe((await state(page)).business.branches[1].id);
+});
+
+test('something small is for sale while the next cafe is out of reach', async ({ page }) => {
+  await prepare(page, "g.edit.growTo(s, 2); g.edit.atWeek(s, 5); s.business.courses = 1; s.business.cash = 1200");
+  const before = (await state(page)).business.layout.items.length;
+  await page.getByTestId('treat-buy').click();
+  expect((await state(page)).business.layout.items).toHaveLength(before + 1);
 });

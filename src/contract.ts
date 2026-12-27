@@ -341,8 +341,9 @@ export interface BusinessState {
   /** The player's own figure. */
   avatar: MinifigLook;
   contracts: SupplyContract[];
-  /** Open week only: what was already paid into or out of `cash` before the week closes. */
-  till: { paid: number; sales: number; rated: number[]; visits: number } | null;
+  /** Open week only. `paid` is already in `cash` before the week closes, `due` is what the week will cost, `share` the part of each sale that is kept,
+   * `covered` what the costs already got, `kept` the rest, `others` what the other cafes hand over. */
+  till: { paid: number; sales: number; rated: number[]; visits: number; due: number; share: number; covered: number; kept: number; others: number } | null;
   /** Stars from guests. A full jar pays out. */
   jar: { have: number; filled: number };
   orders: PurchaseOrder[];
@@ -395,6 +396,7 @@ export interface Branch {
   equipment: Equipment[];
   health: 'green' | 'amber' | 'red';
   healthReason: string;
+  helpedWeek?: number;
   lastProfit: number;
   /** Rival chain cafe nearby. */
   rivalNearby: boolean;
@@ -535,7 +537,7 @@ export interface GameState {
   /** Owner: main. For the title screen and notices. `notice` is shown by the shell, not by UI modules. */
   boot: { hasSave: boolean; canSave: boolean; notice: string | null };
   /** Owner: main. `selectedSite` is for the map highlight. */
-  view: { camera: ViewId; selectedSite: { district: number; site: number } | null; ghost: DecorGhost | null };
+  view: { camera: ViewId; selectedSite: { district: number; site: number; closeUp?: boolean } | null; ghost: DecorGhost | null };
   /** Owner: shift sim. null outside the shift phase. */
   shift: ShiftState | null;
   /** Owner: business sim. */
@@ -586,6 +588,8 @@ export type BusinessAction =
   | { type: 'office/buyCourse' }
   /** The first site in an available district opens as pending and becomes homeBranchId. */
   | { type: 'office/buyBranch'; district: number; site: number }
+  /** The team visits a struggling cafe: cover, practice and a clean-up. */
+  | { type: 'office/helpBranch'; branchId: string }
   | { type: 'office/sellBranch'; branchId: string }
   | { type: 'office/takeLoan'; amount: number }
   | { type: 'office/repayLoan' }
@@ -618,7 +622,7 @@ export type ShellAction =
   /** Also starts the countdown again, so nothing moves on under the boss's hands. */
   | { type: 'shell/setAuto'; held: boolean }
   | { type: 'shell/setCamera'; camera: ViewId }
-  | { type: 'shell/selectSite'; district: number; site: number }
+  | { type: 'shell/selectSite'; district: number; site: number; closeUp?: boolean }
   | { type: 'shell/clearSite' };
 export type Action = ShiftAction | BusinessAction | ShellAction;
 /** `reason` is a short sentence the UI can show. */
@@ -652,8 +656,9 @@ export type GameEvent =
   | { type: 'shiftClosing' }
   | { type: 'shiftDone' }
   // business sim
-  | { type: 'purchase'; what: 'upgrade' | 'course' | 'furniture' | 'surface' | 'recipe' | 'branch' | 'stock' | 'service' | 'manager'; id: string; cost: number }
-  | { type: 'billsPaid'; amount: number }
+  | { type: 'purchase'; what: 'upgrade' | 'course' | 'furniture' | 'surface' | 'recipe' | 'branch' | 'stock' | 'service' | 'manager' | 'help'; id: string; cost: number }
+  /** The sales of this week have paid for all its costs. */
+  | { type: 'costsCovered'; amount: number }
   | { type: 'guestRated'; customerId: number; stars: number }
   | { type: 'branchTill'; branchId: string; amount: number }
   | { type: 'tipJar'; cash: number }
@@ -699,7 +704,7 @@ export interface BusinessSim {
   /** Applies unanswered inbox defaults, then describes the shift. main then creates the shift and sets phase 'shift'. */
   prepareShift(state: GameState, emit: Emit): ShiftSetup;
   /** Pays the week's bills when the doors open. */
-  openTill(b: BusinessState, homeId: string, emit: Emit): void;
+  openTill(b: BusinessState, homeId: string): void;
   /** Runs after every shift tick: takings, stars and the other branches. */
   runTill(b: BusinessState, shift: ShiftState, emit: Emit): void;
   closeTill(b: BusinessState): void;

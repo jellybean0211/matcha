@@ -501,3 +501,30 @@ button.o-site:hover { filter: brightness(1.2); }
 .o-news { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--matcha-dim); } .o-news .o-art { width: 72px; height: 50px; } .o-news .o-art > svg { width: 100%; height: 100%; } .o-news i { font-style: normal; font-weight: 800; color: var(--matcha-strong); margin-right: 8px; }
 .o-report-body { border-top: 1px solid var(--line); flex: none; } .o-report-body > div { overflow: visible; }
 .o-report footer { position: sticky; bottom: 0; background: #101312; align-items: center; } .o-report footer .btn { min-width: 0; } .o-report footer .btn-primary { min-width: 180px; } .o-report footer .btn-ghost { font-size: 15px; } .o-report footer .btn:first-child { margin-right: auto; }
+
+.o-panel-head { flex: none; display: flex; align-items: center; min-height: 46px; padding: 0 16px; border-bottom: 1px solid var(--line); }
+.o-panel-head h2 { font-size: 18px; margin: 0; }
+.o-body > .o-sec:first-child > header, .o-body > .o-goal, .o-body > .o-seg:first-child, .o-body[data-key='equipment'] .o-hand .o-factbar, .o-body[data-key='decorate'] .o-hand .o-factbar { padding-right: 0; }
+.o-soon { display: inline-flex; align-items: center; gap: 4px; color: var(--text-2); font-size: var(--fs-xs); font-weight: 650; white-space: nowrap; }
+.o-coin { width: auto; height: auto; padding: 5px 11px; border-radius: 20px; font-family: var(--font-num); font-size: 16px; box-shadow: inset 0 0 0 2px #b78f2e, 0 3px 10px rgb(0 0 0 / .4); color: #4b3808; }
+.o-crowd b { color: var(--text); margin-right: 8px; }
+.o-crowd { align-items: center; flex-wrap: nowrap; }
+.o-meters { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 14px; }
+.o-meter { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 3px 8px; align-items: center; }
+.o-meter > svg { width: 34px; height: 38px; grid-row: 1 / 3; }
+.o-meter > .o-scene { width: 42px; margin-left: -5px; }
+.o-meter .o-track { grid-column: 2 / -1; height: 11px; border-radius: 6px; } .o-meter .o-track u { background: #e6c25a; border-radius: 6px; }
+.o-meter.costs .o-track u { background: #8fc6dc; } .o-meter.costs.done .o-track u { background: var(--matcha); } .o-meter.done b { color: var(--matcha-strong); }
+.o-meter b { font-size: 13px; text-align: right; }
+.o-treat { display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 8px; align-items: center; margin-top: -6px; padding: 5px 8px; border-radius: 10px; background: var(--panel-2); }
+.o-treat .o-art { height: 32px; } .o-treat .o-art > svg { width: 100%; height: 100%; }
+.o-treat b { display: block; font-size: 13px; line-height: 1.2; }
+.o-worked { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 10px; background: var(--panel-2); }
+.o-worked .o-art { width: 48px; height: 36px; } .o-worked .o-art > svg { width: 100%; height: 100%; }
+.o-worked .o-chip { padding: 4px 10px; font-size: 14px; } .o-worked .o-chip:first-of-type { margin-left: auto; }
+.o-banner.won { position: relative; display: grid; justify-items: center; text-align: center; gap: 4px; } .o-banner.won .o-art { width: 100%; height: 88px; } .o-banner.won strong { font-size: 24px; }
+.o-report.wide .o-talk, .o-report.wide .o-report-main { display: none; }
+.o-report.wide .o-report-hero { grid-template-columns: auto auto 1fr; align-items: center; padding: 12px 24px; } .o-report.wide .o-report-hero > strong { font-size: 34px; }
+.o-panel.city { flex: 0 1 auto; }
+.o-root.trip .o-corner { visibility: hidden; }
+.o-root.trip .o-pop.big { top: auto; bottom: 32px; left: 202px; }
