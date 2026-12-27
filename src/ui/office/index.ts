@@ -11,6 +11,8 @@ import { createToasts, toastFor } from './toasts';
 import { type Command, createUiState, type Tab, type UiState } from './uiState';
 import { officeView } from './views/office';
 import { requestCard } from './views/requests';
+import { chanceCard } from './views/chances';
+import { chanceEffects } from '../../sim/business/chances';
 import { runCard } from './views/runCard';
 import { reportView } from './views/report';
 import { endingView, gameOverView, titleView } from './views/screens';
@@ -22,7 +24,7 @@ const ACTIONS_PER_FRAME = 5;
 const TRIPS_UNTIL = 30, TRIP_SECONDS = 3.4, READING_SECONDS = 3;
 const DRAG_PIXELS = 6, CARD_SECONDS = 0.2;
 /** Events of the busy cafe floor. They change nothing on these screens. */
-const BOSS_EVENTS = /^(purchase|costs|shiftStarted|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action|tip|guestRated|drinkServed)/;
+const BOSS_EVENTS = /^(purchase|costs|chance|shiftStarted|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action|tip|guestRated|drinkServed)/;
 const keptShare = ({ till }: GameState['business']): number => (till && till.covered < till.due ? till.share : 1);
 export function createOfficeUi(): UiModule {
   const root = document.createElement('div');
@@ -103,6 +105,7 @@ export function createOfficeUi(): UiModule {
   const element = (e: Event) => (e.target instanceof Element ? e.target : null);
   root.addEventListener('click', (e) => {
     const target = element(e)?.closest<HTMLElement>('[data-cmd]');
+    quiet = element(e)?.closest<HTMLElement>('[data-tip]') ?? null;
     showTip(null);
     if (target && !target.hasAttribute('disabled')) run(JSON.parse(target.dataset.cmd!) as Command);
   });
@@ -110,25 +113,35 @@ export function createOfficeUi(): UiModule {
     const select = element(e)?.closest<HTMLSelectElement>('select[data-change]');
     if (select) run({ type: 'ui/branch', branchId: select.value });
   });
-  function showTip(text: string | null, x = 0, y = 0): void {
+  /** What the pointer rests on, and what was just clicked: a click is an answer, so its hint stays away. */
+  let hinted: HTMLElement | null = null, quiet: HTMLElement | null = null;
+  function showTip(text: string | null, x = 0, y = 0, beside = false): void {
     tip.hidden = !text;
     if (!text) return;
     if (tip.textContent !== text) tip.textContent = text;
+    if (beside) { tip.style.transform = `translate(${x}px, ${y}px) translate(calc(-100% - 10px), -50%)`; return; }
     const half = tip.offsetWidth / 2 + 8;
     tip.style.transform = `translate(${Math.min(innerWidth - half, Math.max(half, x))}px, ${Math.max(tip.offsetHeight + 10, y)}px) translate(-50%, calc(-100% - 8px))`;
   }
   root.addEventListener('pointerover', (e) => {
     const target = element(e)?.closest<HTMLElement>('[data-tip]');
-    if (!target) return showTip(null);
-    const box = target.getBoundingClientRect();
-    showTip(target.getAttribute('data-tip'), box.left + box.width / 2, box.top);
+    if (target !== quiet) quiet = null;
+    hinted = target ?? null;
+    hint();
   });
-  root.addEventListener('pointerleave', () => showTip(null));
+  function hint(): void {
+    if (!hinted?.isConnected || hinted === quiet) return showTip(null);
+    const box = hinted.getBoundingClientRect(), text = hinted.getAttribute('data-tip'), corner = hinted.closest('.o-corner > *');
+    if (corner) showTip(text, corner.getBoundingClientRect().left, box.top + box.height / 2, true);
+    else showTip(text, box.left + box.width / 2, box.top);
+  }
+  root.addEventListener('pointerleave', () => { hinted = null; showTip(null); });
 
   /** Something earned travels from the guest to the place that counts it. */
-  function fly(kind: string, text: string, from: PickId, to: string): void {
+  function fly(kind: string, text: string, from: PickId, to: string, side = 0): void {
     const start = ctx.project(from), box = root.querySelector(to)?.getBoundingClientRect();
     if (state.phase !== 'shift' || !start?.visible || !box || onMap()) return;
+    start.x += side;
     const node = Object.assign(document.createElement('span'), { className: `o-fly ${kind}`, textContent: text });
     node.setAttribute('aria-hidden', 'true');
     root.append(node);
@@ -295,10 +308,11 @@ export function createOfficeUi(): UiModule {
       if (decorating() && ui.tool && !next.auto.held && next.auto.left < AUTO.officeSeconds / 2) send({ type: 'shell/setAuto', held: false });
       if ((cardIn -= dt) <= 0) {
         cardIn = CARD_SECONDS;
-        patch(card, next.phase === 'office' || next.phase === 'shift' ? h`<div class="o-corner">${next.phase === 'office' ? requestCard(next.business) : ''}${runCard(next)}</div>` : h``);
+        patch(card, next.phase === 'office' || next.phase === 'shift' ? h`<div class="o-corner">${next.phase === 'office' && !onMap() ? requestCard(next.business) : ''}${next.phase === 'shift' ? chanceCard(next) : ''}${runCard(next)}</div>` : h``);
         if (next.phase === 'report') dirty = true;
       }
       if (dirty) draw();
+      if (hinted) hint();
       countCash(dt);
       if (decorating()) decorTip();
       if (hovered && onMap()) siteTip();
@@ -328,13 +342,24 @@ export function createOfficeUi(): UiModule {
         if (!onMap() && event.count <= TRIPS_UNTIL) ui.trip = TRIP_SECONDS;
       }
       if (event.type === 'systemUnlocked' && NEWS_TABS[event.system] && !ui.fresh.includes(NEWS_TABS[event.system]!)) ui.fresh.push(NEWS_TABS[event.system]!);
-      if (event.type === 'drinkServed') fly('o-coin', `+${money((event.paid + event.tip) * ORDERS_PER_CUSTOMER * keptShare(next.business))}`, `customer:${event.customerId}`, '[data-testid="cash"]');
+      if (event.type === 'drinkServed') {
+        const whole = (event.paid + event.tip) * ORDERS_PER_CUSTOMER, kept = whole * keptShare(next.business);
+        if (whole - kept > 1) fly('o-coin bill', money(whole - kept), `customer:${event.customerId}`, '[data-testid="costs"]', -34);
+        if (kept > 1) fly('o-coin', `+${money(kept)}`, `customer:${event.customerId}`, '[data-testid="cash"]', whole - kept > 1 ? 34 : 0);
+      }
+      if (event.type === 'chanceTaken') {
+        const e = chanceEffects(next.business, event.kind)[event.choice];
+        if (e.cash) gain(`${e.cash > 0 ? '+' : ''}${money(e.cash)}`, '[data-testid="cash"]');
+        if (e.stars) gain('★ up', '[data-testid="rating"]');
+        if (e.jar) gain(`+${e.jar} ★`, '[data-testid="tip-jar"]');
+        if (e.morale) toasts.show({ title: e.morale > 0 ? 'The team is happier' : 'The team is tired', text: `Morale ${e.morale > 0 ? '+' : '−'}${Math.round(Math.abs(e.morale) * 100)}`, bad: e.morale < 0 });
+      }
       if (event.type === 'guestRated') fly('o-star', '★'.repeat(event.stars), `customer:${event.customerId}`, '[data-testid="tip-jar"]');
-      if (event.type === 'branchTill') bonus(`+${money(event.amount)} ${findBranch(next.business, event.branchId)?.name ?? ''}`);
+      if (event.type === 'branchTill') bonus(`+${money(event.amount)} ${findBranch(next.business, event.branchId)?.name ?? ''}${event.cafes > 1 ? ` and ${event.cafes - 1} more` : ''}`);
       if (next.phase === 'title' || (event.type === 'actionRejected' && event.action.startsWith('shift/'))) return;
       const toast = toastFor(event, next);
       if (toast) toasts.show(toast);
-      if (event.type === 'purchase' && toast?.art && toast.title && event.what !== 'help') ui.bought = [...ui.bought, { id: event.id, name: event.what === 'course' ? COURSES[next.business.courses - 1].name : toast.title, art: toast.art }];
+      if (event.type === 'purchase' && toast?.art && toast.title && event.what !== 'help') ui.bought = [...ui.bought, { what: event.what, id: event.id, name: event.what === 'course' ? COURSES[next.business.courses - 1].name : toast.title, art: toast.art }];
       if (event.type === 'purchase' && event.what === 'course') gain(`+${Math.round(BARISTA.lift * 100)}%`, '[data-testid="quality"]');
     },
     onPick(id, kind) {

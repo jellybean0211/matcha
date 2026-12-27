@@ -5,7 +5,7 @@ import { ambienceOf, DECOR, FLOORS, FURNITURE, FURNITURE_KINDS, seatsOf, WALLS }
 import { branchCost, branchesIn, canBuySite } from '../../selectors';
 import { courseArt, districtArt, furnitureArt, surfaceArt, upgradeArt } from './art';
 import type { Html } from './html';
-import { bestSite } from './model';
+import { bestSite, money } from './model';
 import { drinkArt } from './parts';
 import type { Tab, UiCommand } from './uiState';
 
@@ -20,7 +20,7 @@ function table(b: BusinessState): Step {
 }
 function drink(b: BusinessState): Step | null {
   const id = DRINK_IDS.find((d) => !b.recipes.includes(d) && RECIPES[d].unlockWeek <= b.week && RECIPES[d].unlockCost > 0);
-  return id ? { id: `drink-${id}`, name: RECIPES[id].name, why: 'New on the menu', art: drinkArt(id), cost: RECIPES[id].unlockCost, command: { type: 'office/buyRecipe', drink: id }, tab: 'supply' } : null;
+  return id ? { id: `drink-${id}`, name: RECIPES[id].name, why: `${money(RECIPES[id].price)} a cup`, art: drinkArt(id), cost: RECIPES[id].unlockCost, command: { type: 'office/buyRecipe', drink: id }, tab: 'supply' } : null;
 }
 function tool(b: BusinessState): Step | null {
   const id = [...UPGRADE_IDS].sort((x, y) => UPGRADES[x].cost - UPGRADES[y].cost || (x === 'sieve' ? -1 : 1)).find((u) => !b.upgrades.includes(u));
@@ -38,17 +38,18 @@ function cafe(b: BusinessState): Step | null {
   };
 }
 /** Costs at most this share of the big step, so it never sets the plan back by much. */
-const TREAT_SHARE = 0.45;
+const TREAT_SHARE = 0.45, MOST_SEATS = 14;
 export function smallStep(b: BusinessState, step: Step): Step | null {
-  const limit = Math.min(b.cash - (step.wait ? step.cost : 0), step.cost * TREAT_SHARE), has = (k: string) => b.layout.items.some((i) => i.kind === k);
-  const pieces = FURNITURE_KINDS.filter((k) => !FURNITURE[k].seats.length && !has(k)).map((kind): Step => ({ id: `piece-${kind}`, name: FURNITURE[kind].name, why: 'A nicer room', art: furnitureArt(kind), cost: FURNITURE[kind].cost, command: { type: 'ui/buyPiece', kind }, tab: 'decorate' }));
+  const limit = Math.min(b.cash - (step.wait ? step.cost : 0), step.cost * TREAT_SHARE), has = (k: string) => b.layout.items.some((i) => i.kind === k), seats = seatsOf(b.layout).length;
+  const pieces = FURNITURE_KINDS.filter((k) => (FURNITURE[k].seats.length ? k !== 'table-one' && seats < MOST_SEATS : !has(k))).map((kind): Step => ({ id: `piece-${kind}`, name: FURNITURE[kind].name, why: FURNITURE[kind].seats.length ? `+${FURNITURE[kind].seats.length} seats` : 'A nicer room', art: furnitureArt(kind), cost: FURNITURE[kind].cost, command: { type: 'ui/buyPiece', kind }, tab: FURNITURE[kind].seats.length ? 'equipment' : 'decorate' }));
   const floors = (Object.keys(FLOORS) as FloorId[]).filter((id) => FLOORS[id].ambience > FLOORS[b.layout.floor].ambience).map((id): Step => ({ id, name: FLOORS[id].name, why: 'New floor', art: surfaceArt(id), cost: FLOORS[id].cost, command: { type: 'office/setFloor', floor: id }, tab: 'decorate' }));
   const walls = (Object.keys(WALLS) as WallId[]).filter((id) => WALLS[id].ambience > WALLS[b.layout.wall].ambience).map((id): Step => ({ id, name: WALLS[id].name, why: 'New walls', art: surfaceArt(id), cost: WALLS[id].cost, command: { type: 'office/setWall', wall: id }, tab: 'decorate' }));
-  if (ambienceOf(b.layout) >= DECOR.maxAmbience) return null;
-  return [...pieces, ...floors, ...walls].filter((s) => s.cost <= limit).sort((x, y) => y.cost - x.cost)[0] ?? null;
+  const all = ambienceOf(b.layout) >= DECOR.maxAmbience ? pieces.filter((s) => s.tab === 'equipment') : [...pieces, ...floors, ...walls];
+  // Seats earn the most, so they come first.
+  return all.filter((s) => s.cost <= limit).sort((x, y) => Number(y.tab === 'equipment') - Number(x.tab === 'equipment') || y.cost - x.cost)[0] ?? null;
 }
 /** Every extra cafe can have a bad week, so the card only lights up with something left in the till. */
-export const reserve = (b: BusinessState): number => (b.branches.length > 1 ? 300 * b.branches.length : 0);
+export const reserve = (b: BusinessState, step: Step): number => (step.tab === 'city' && b.branches.length > 1 ? 300 * b.branches.length : 0);
 export function nextStep(b: BusinessState): Step | null {
   const n = b.branches.length;
   if (n === 1) {

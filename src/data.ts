@@ -111,7 +111,7 @@ export const MONEY = {
   /** Weekly, at district multiplier 1. */
   rent: 700, overheads: 400, wagePerPerson: 2200 / 3, trainingPerPerson: 150, managerPerBranch: 60,
   forcedSaleShare: 0.5, negativeWeeksAllowed: 2, profitableWeeksForSecondBranch: 2,
-  startRating: 4.4, demandPerTenthStar: 0.025,
+  normalRating: 4.2, startRating: 3.7, demandPerTenthStar: 0.025,
 } as const;
 
 export const STAFF_PER_BRANCH = 3;
@@ -155,14 +155,16 @@ export const COURSES: { name: string; detail: string; cost: number }[] = [
   { name: 'A season in Uji', detail: 'Drinks most cafes cannot match', cost: 15_000 },
   { name: 'Master certificate', detail: 'As good as it gets', cost: 30_000 },
 ];
+/** Offers during the open week, in shift seconds. The team lets them go when nobody answers. */
+export const CHANCES = { at: [48, 112], stay: 44, bigWeek: 2500 } as const;
 /** `lift`: the measured gain in drink quality per course. The house standard shows it at once and the next shifts confirm it. */
 export const BARISTA = { baseSkill: 0.35, perCourse: 0.09, lift: 0.045 } as const;
 /** One paid visit a week gets a struggling cafe back on its feet. */
 export const HELP = { cost: 500, skill: 0.05, morale: 0.2, stars: 0.2 } as const;
 
 export const EMPIRE = {
-  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 4000, costGrowth: 1.6, multiplierStep: 0.5,
-  ramp: [0.8, 0.9, 1], grandOpeningQuality: 0.7, houseWeight: 0.6, skillWeight: 0.4, standardShifts: 3,
+  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 4000, costGrowth: 1.7, multiplierStep: 0.5,
+  ramp: [0.95, 1, 1], grandOpeningQuality: 0.7, houseWeight: 0.6, skillWeight: 0.4, standardShifts: 3,
   /** Serving a smaller share of the guests than this lowers what a shift counts for. */
   fullShiftServed: 0.5,
   milestones: [1, 5, 10, 25, 50, 75, 100], maxInbox: 3,

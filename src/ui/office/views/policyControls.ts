@@ -1,5 +1,6 @@
 import type { BusinessState, Policies } from '../../../contract';
 import { MONEY, PAY, ROSTER } from '../../../data';
+import { TUNING } from '../../../sim/business/tuning';
 import { optionArt } from '../art';
 import { h, type Html } from '../html';
 import { money, policyAction } from '../model';
@@ -26,7 +27,7 @@ export const STOCK_FIELD = field('stockLevel', 'Stock level', [
     { value: 'normal', label: 'Normal', effect: 'One week spare.' },
     { value: 'deep', label: 'Deep', effect: 'Two weeks spare. Survives late trucks, ties up cash.' }]);
 export const CARE_FIELDS = [
-  field('reviewReply', 'Bad reviews', (['ignore', 'apologise', 'refund'] as const).map((id) => ({ value: id, label: REPLIES[id].name, effect: `${REPLIES[id].effect}.` }))),
+  field('reviewReply', 'Bad reviews', (['ignore', 'apologise', 'refund'] as const).map((id) => ({ value: id, label: id === 'refund' ? `${REPLIES[id].name} ${money(TUNING.refundReply)}` : REPLIES[id].name, effect: `${REPLIES[id].effect}.` }))),
 ];
 export function policyFields(b: BusinessState, fields: Field<Key>[]): Html {
   const now = b.policies;

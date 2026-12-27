@@ -1,7 +1,6 @@
 /** What floats over the live cafe: order bubbles, takings and short news. Nothing here needs a click. */
 import type { GameEvent, GameState, UiModule } from '../../contract';
-import { ORDERS_PER_CUSTOMER, STOCK } from '../../data';
-import { formatMoney } from '../../selectors';
+import { STOCK } from '../../data';
 import { createBubbles } from './bubbles';
 import { build, show } from './dom';
 import { customerOf } from './model';
@@ -16,8 +15,7 @@ export function createShiftUi(): UiModule {
     const name = (id: number) => (state.shift && customerOf(state.shift, id)?.name) || 'A guest';
     switch (event.type) {
       case 'drinkServed': {
-        const total = (event.paid + event.tip) * ORDERS_PER_CUSTOMER;
-        bubbles.float(total > 0 ? `+${formatMoney(Math.round(total))}` : 'On the house', 'good', `customer:${event.customerId}`);
+        if (event.paid + event.tip <= 0) bubbles.float('On the house', 'good', `customer:${event.customerId}`);
         break;
       }
       case 'drinkSentBack': toasts.add(`${name(event.customerId)} sent it back.`, 'bad'); break;

@@ -1,4 +1,4 @@
-import type { Action, FurnitureKind, GameState } from '../../contract';
+import type { Action, FurnitureKind, GameEvent, GameState } from '../../contract';
 import type { Tool } from './decor';
 import type { Html } from './html';
 
@@ -27,7 +27,7 @@ export type UiCommand =
   | { type: 'ui/putDown' };
 export type Command = Action | UiCommand;
 
-export interface Bought { id: string; name: string; art: Html }
+export interface Bought { what: Extract<GameEvent, { type: 'purchase' }>['what']; id: string; name: string; art: Html }
 export interface UiState {
   tab: Tab;
   /** The panel is folded away, so the whole cafe shows. */

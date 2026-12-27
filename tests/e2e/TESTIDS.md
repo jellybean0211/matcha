@@ -16,6 +16,8 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `office-ui` | Root of phases `office` and `shift` |
 | `run-card`, `run-status`, `clock`, `till` | Corner card: countdown before the doors open, then the live numbers |
 | `next-step`, `step-buy`, `step-wait` | The one thing to save for. `data-step` names it, `step-buy` buys it in one click, `step-wait` shows the condition that is still open in `data-have` |
+| `chance`, `chance-0`, `chance-1` | Open week: somebody at the door with two offers. Off in tests while `eventChance` is 0, unless `chances` is set |
+| `go-request` | On the map: folds it away to show the open request |
 | `treat`, `treat-buy` | Something small to buy while the next step is out of reach |
 | `costs` | Open week: what sales already paid of wages, rent, stock and tax, in `data-have` |
 | `quality` | Header: drink quality |

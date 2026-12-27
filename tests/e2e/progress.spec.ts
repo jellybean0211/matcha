@@ -78,7 +78,7 @@ test('happy guests fill the tip jar, and a full jar pays out', async ({ page }) 
   await until(page, 's.business.jar.filled > 0', 180);
   const paid = await page.evaluate(() => window.__game!.events().find((e) => e.type === 'tipJar'));
   expect(paid).toMatchObject({ cash: expect.any(Number) });
-  await expect(page.locator('.o-pop').filter({ hasText: 'Tip jar' })).toBeVisible();
+  await expect(page.locator('.o-pop').filter({ hasText: 'Star jar' })).toBeVisible();
 });
 
 test('the next step is one click and always moves on', async ({ page }) => {
@@ -210,4 +210,47 @@ test('something small is for sale while the next cafe is out of reach', async ({
   const before = (await state(page)).business.layout.items.length;
   await page.getByTestId('treat-buy').click();
   expect((await state(page)).business.layout.items).toHaveLength(before + 1);
+});
+
+test('around midday somebody drops by with a choice that pays either way, and leaves again when ignored', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 9000', { chances: true });
+  await dispatch(page, { type: 'office/startShift' });
+  await until(page, 's.business.chance');
+  const card = page.getByTestId('chance');
+  await expect(card).toBeVisible();
+  const before = (await state(page)).business;
+  await page.getByTestId('chance-0').click();
+  await expect(card).toHaveCount(0);
+  const after = (await state(page)).business;
+  expect([after.cash - before.cash, after.jar.have - before.jar.have, after.rating - before.rating].some((v) => v > 0)).toBe(true);
+  await until(page, 's.business.chance', 120);
+  await until(page, '!s.business.chance', 60);
+  await expect(card).toHaveCount(0);
+  expect((await state(page)).phase).toBe('shift');
+});
+
+test('drink quality is one number: header, purchase and report agree', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3)');
+  await completeShift(page, 0.8);
+  const report = parseInt((await page.getByTestId('report-quality').getAttribute('data-value'))!);
+  await page.getByTestId('close-report').click();
+  await expect(page.getByTestId('quality')).toHaveText(`${report}%`);
+  await page.getByTestId('tab-staff').click();
+  await expect(page.getByTestId('tile-course-0')).toContainText('+5%');
+});
+
+test('the goal card names a site that is still free while a grand opening is due', async ({ page }) => {
+  await prepare(page, "s = g.fixture('district-full'); s.business.inbox = []; s.business.courses = 5; s.business.recipes = ['usucha', 'matcha-latte', 'iced-matcha-latte', 'hojicha-latte', 'strawberry-matcha', 'kuro-latte']; s.business.upgrades = ['whisk', 'sieve', 'gooseneck', 'insulated', 'second-tray', 'terrace', 'neon']");
+  await dispatch(page, { type: 'office/buyBranch', district: 2, site: 0 });
+  await expect(page.getByTestId('next-step')).toContainText('Canal Steps 2');
+});
+
+test('a hint never hides the card it belongs to', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3)');
+  await dispatch(page, { type: 'office/startShift' });
+  await page.getByTestId('costs').hover();
+  const tip = page.locator('.o-tip');
+  await expect(tip).toBeVisible();
+  const [t, c] = [await tip.boundingBox(), await page.getByTestId('run-card').boundingBox()];
+  expect(t!.x + t!.width).toBeLessThanOrEqual(c!.x);
 });

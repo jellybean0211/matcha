@@ -3,9 +3,9 @@ import { DISTRICTS, EMPIRE, ORDERS_PER_CUSTOMER, SYSTEM_UNLOCKS } from '../../..
 import { districtArt, glyph, optionArt, supplierArt } from '../art';
 import { pnlTable } from '../charts';
 import { h, type Html } from '../html';
-import { byDistrict, count, money, percent, signed } from '../model';
+import { byDistrict, count, drinkQuality, money, percent, signed } from '../model';
 import { button, confetti, drinkArt, empty, fact, talk } from '../parts';
-import type { ViewContext } from '../uiState';
+import type { Bought, ViewContext } from '../uiState';
 import { stepCard } from './runCard';
 import { LINE_GLYPHS, LINE_NAMES } from '../words';
 
@@ -25,14 +25,15 @@ export function reportView({ state, ui }: ViewContext): Html {
   const t = r.shift.totals, lost = t.walkedOut + t.turnedAway, cups = r.branches.reduce((n, x) => n + x.orders, 0);
   const best = r.changes.filter((c) => c.amount > 0).sort((x, y) => y.amount - x.amount)[0], worst = r.changes.filter((c) => c.amount < 0 && c.line !== 'tax').sort((x, y) => x.amount - y.amount)[0];
   const said = r.grandOpening === 'passed' ? `We did it! ${opening} is ours, boss!` : r.grandOpening === 'failed' ? 'So close. We try again next week.' : r.profit < 0 ? 'We spent more than we earned. Fewer costs or more guests, boss.' : lost > 1 ? `${lost * ORDERS_PER_CUSTOMER} guests left without a drink. Faster tools would help.` : t.served && r.shift.averageQuality < 0.65 ? 'My drinks were a bit off. A course would help.' : rating < -0.05 && r.profit > 0 ? 'Good money, but guests want better drinks.' : !before ? (r.profit > 0 ? 'A good first week, boss!' : 'We are still finding our feet.') : r.profit > before.profit ? 'Better than last week!' : 'A quiet one. Still in profit.';
-  const more = before ? [Math.round((r.shift.averageQuality - before.shift.averageQuality) * 100), (t.served - before.shift.totals.served) * ORDERS_PER_CUSTOMER] : [0, 0];
-  const gains = [more[0] > 0 ? `+${more[0]}% quality` : '', more[1] > 0 ? `+${more[1]} guests` : ''].filter(Boolean);
+  const more = before ? [Math.round((r.houseStandard - before.houseStandard) * 100), (t.served - before.shift.totals.served) * ORDERS_PER_CUSTOMER] : [0, 0];
+  const has = (kind: Bought['what'][]) => ui.working.some((x) => kind.includes(x.what));
+  const gains = [more[0] > 0 && has(['course', 'upgrade']) ? `+${more[0]}% quality` : '', more[1] > 0 && has(['furniture', 'surface']) ? `+${more[1]} guests` : ''].filter(Boolean);
   const card = (tone: string, c: (typeof r.changes)[number]) => h`<div class="o-why ${tone}">${glyph(LINE_GLYPHS[c.line])}<b class="num">${signed(c.amount)}</b><small>${c.text}</small></div>`;
   const news = SYSTEM_UNLOCKS.filter((u) => u.week === b.week && NEWS[u.system]), details = !!ui.open.report;
   return h`<div class="o-report panel ${details ? 'wide' : ''}" data-testid="report">
     <header class="o-report-hero"><small>Week ${r.week}</small><strong class="num ${r.profit < 0 ? 'o-bad' : ''}" data-testid="report-profit">${signed(r.profit)}</strong>
       ${talk({ look: b.avatar, name: 'Head barista', mood: r.profit < 0 ? 'sad' : lost > 1 ? 'worried' : 'happy', line: said })}
-      <div class="o-factbar">${fact('star', 'Rating', h`${r.ratingAfter.toFixed(1)} <small>${rating > 0.005 ? '▲' : rating < -0.005 ? '▼' : ''}</small>`, rating > 0.005 ? 'good' : rating < -0.005 ? 'bad' : '')}${t.served ? fact('leaf', 'Drink quality on screen, against last week', h`${before?.shift.averageQuality ? h`<small>${percent(before.shift.averageQuality)} →</small> ` : ''}${percent(r.shift.averageQuality)}`, before && r.shift.averageQuality > before.shift.averageQuality + 0.005 ? 'good' : '') : ''}${fact('cup', 'Cups sold', Math.round(cups).toLocaleString('en-US'))}${lost ? fact('frown', 'Guests who left without a drink', (lost * ORDERS_PER_CUSTOMER).toLocaleString('en-US'), 'bad') : ''}${fact('coin', 'Cash now, with wages, rent and next week\'s stock paid', money(b.cash), b.cash < 0 ? 'bad' : '')}</div></header>
+      <div class="o-factbar">${fact('star', 'Rating', h`${r.ratingAfter.toFixed(1)} <small>${rating > 0.005 ? '▲' : rating < -0.005 ? '▼' : ''}</small>`, rating > 0.005 ? 'good' : rating < -0.005 ? 'bad' : '')}${t.served ? fact('cup', 'Drink quality, against last week', h`<span data-testid="report-quality" data-value="${Math.round(drinkQuality(b) * 100)}">${before && Math.round(before.houseStandard * 100) !== Math.round(r.houseStandard * 100) ? h`<small>${percent(before.houseStandard)} →</small> ` : ''}${percent(drinkQuality(b))}</span>`, before && r.houseStandard > before.houseStandard + 0.005 ? 'good' : '') : ''}${fact('guest', 'Guests served in every cafe', Math.round(cups).toLocaleString('en-US'))}${lost ? fact('frown', 'Guests who left without a drink', (lost * ORDERS_PER_CUSTOMER).toLocaleString('en-US'), 'bad') : ''}${fact('coin', 'Cash now, with wages, rent and next week\'s stock paid', money(b.cash), b.cash < 0 ? 'bad' : '')}</div></header>
     <div class="o-report-main">
       ${opening ? h`<div class="o-banner ${r.grandOpening === 'failed' ? 'bad' : 'won'}">${r.grandOpening === 'passed' ? h`<span class="o-art">${districtArt(Number(r.shift.branchId.split('-')[1]), 7, 1)}</span>${confetti}` : ''}<strong>${r.grandOpening === 'passed' ? `${opening} is open` : `${opening} did not open yet`}</strong><p>${r.grandOpening === 'passed' ? 'The other nine sites are for sale.' : `${r.shift.averageQuality >= EMPIRE.grandOpeningQuality ? 'The drinks were good enough, but fewer than half your guests were served.' : `You averaged ${percent(r.shift.averageQuality)}. It takes ${percent(EMPIRE.grandOpeningQuality)}.`} Your barista tries again next week.`}</p></div>` : ''}
       ${sold ? h`<div class="o-banner bad"><strong>The bank sold ${nameOf(sold)}</strong><p>Two weeks closed below zero. You got half its cost back.</p></div>` : ''}
@@ -64,7 +65,7 @@ const close = ({ auto }: Readonly<GameState>, details = false) => h`<footer>${bu
 const guests = (n: number): string => (n * ORDERS_PER_CUSTOMER).toLocaleString('en-US');
 function shift(r: WeeklyReport): Html {
   const t = r.shift.totals, lost = t.walkedOut + t.turnedAway;
-  const facts: [string, string, boolean][] = [['Served', guests(t.served), false], ['Lost', guests(lost), lost > 0], ['Sent back', guests(t.sentBack), t.sentBack > 0], ['Drink quality', t.served ? percent(r.shift.averageQuality) : '–', t.served > 0 && r.shift.averageQuality < 0.7], ['Patience left', t.served ? percent(r.shift.averagePatience) : '–', t.served > 0 && r.shift.averagePatience < 0.35]];
+  const facts: [string, string, boolean][] = [['Served', guests(t.served), false], ['Lost', guests(lost), lost > 0], ['Sent back', guests(t.sentBack), t.sentBack > 0], ['Patience left', t.served ? percent(r.shift.averagePatience) : '–', t.served > 0 && r.shift.averagePatience < 0.35]];
   return h`<dl class="o-facts-row">${facts.map(([name, value, warn]) => h`<div><dt>${name}</dt><dd class="num ${warn ? 'o-warn' : ''}">${value}</dd></div>`)}</dl>`;
 }
 function branches(r: WeeklyReport, open: Record<string, boolean>, selected: string | null): Html {

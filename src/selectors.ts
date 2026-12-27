@@ -95,7 +95,7 @@ export function orderWeight(drink: DrinkId, season: Season): number {
   return base * (RECIPES[drink].iced ? s.icedWeight : s.hotWeight) * (drink === 'hojicha-latte' ? s.hojichaWeight : 1);
 }
 export function demandFromRating(rating: number): number {
-  return 1 + ((rating - MONEY.startRating) / 0.1) * MONEY.demandPerTenthStar;
+  return 1 + ((rating - MONEY.normalRating) / 0.1) * MONEY.demandPerTenthStar;
 }
 export const helpCost = (branch: Branch): number => HELP.cost * districtMultiplier(branch.district);
 export function canHelpBranch(b: BusinessState, branch: Branch): ActionResult {

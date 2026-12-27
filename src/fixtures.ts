@@ -90,6 +90,8 @@ function fillOffice(state: GameState): void {
   home.staff[1].morale = 0.3;
   home.equipment[0].condition = 0.35;
   b.history = Array.from({ length: b.week - 1 }, (_, i) => ({ week: i + 1, sales: 5600 + i * 170, profit: 300 + Math.round(Math.sin(i * 1.3) * 500) + i * 90, cash: 10_000 + i * 620, branches: b.branches.length, rating: 4.2 + (i % 5) * 0.06, quality: 0.7 + (i % 4) * 0.04 }));
+  b.rating = 4.3;
+  for (const x of b.branches) x.rating = 4.1 + ((x.site * 3) % 5) / 10;
   b.qualityHistory = [0.74, 0.8, 0.83];
   b.houseStandard = 0.79;
 }
@@ -190,7 +192,7 @@ export function makeFixture(name: FixtureName, seed = 1): GameState {
   switch (name) {
     case 'fresh': break;
     case 'title': state.phase = 'title'; break;
-    case 'office-rich': b.cash = 14_250; enrich(8); break;
+    case 'office-rich': b.cash = 14_250; enrich(8); b.reports = [sampleReport(state)]; break;
     case 'report': growTo(state, 3); enrich(9); b.reports = [sampleReport(state)]; state.phase = 'report'; break;
     case 'shift-busy': case 'shift-dialogue': case 'shift-night':
       enrich(8);
@@ -199,9 +201,9 @@ export function makeFixture(name: FixtureName, seed = 1): GameState {
       state.shift = busyShift(state, name === 'shift-dialogue');
       if (name === 'shift-night') Object.assign(state.shift, { time: 165, hour: 19 });
       break;
-    case 'district-full': empire(10, 16, 60_000); break;
+    case 'district-full': empire(10, 16, 60_000); b.reports = [sampleReport(state)]; break;
     case 'empire-12': empire(12, 22, 48_000); break;
-    case 'empire-99': empire(99, 60, 320_000); break;
+    case 'empire-99': empire(99, 60, 520_000); break;
     case 'empire-100': case 'ending':
       empire(100, 61, 250_000);
       if (name === 'ending') Object.assign(state, { phase: 'ending', view: { camera: 'flyover', selectedSite: null, ghost: null } });

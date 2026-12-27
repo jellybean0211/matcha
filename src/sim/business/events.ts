@@ -51,6 +51,8 @@ const anyStaff = (b: BusinessState, branch: Branch, good = false): Staff | undef
   const list = [...branch.staff].filter((s) => !s.absent).sort((x, y) => y.skill - x.skill);
   return good ? list[0] : list.length ? pick(list, roll(b)) : undefined;
 };
+const CALM_WEEKS = 5;
+const NASTY: EventKind[] = ['roadworks', 'transport-strike', 'viral-review', 'review-dispute', 'staff-conflict', 'no-show', 'bad-batch'];
 const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessState) => boolean; make: Maker }>> = {
   'street-festival': {
     weight: 0.9, when: () => true,
@@ -195,7 +197,8 @@ const fresh = (b: BusinessState, week: number) => week >= b.week - 2;
 export function goViral(b: BusinessState, news: WeekNews, reviewId: string): void {
   const review = b.reviews.find((r) => r.id === reviewId);
   const branch = review && findBranch(b, review.branchId);
-  if (!review || !branch) return;
+  // The first month is for finding your feet.
+  if (!review || !branch || (b.week < CALM_WEEKS && review.stars < 4)) return;
   review.viral = true;
   const good = review.stars >= 4;
   const event = news.tell('viral-review', { branch }, { branch, demand: good ? 1.15 : 0.85, weeks: 2 });
@@ -273,7 +276,7 @@ export function randomNews(b: BusinessState, news: WeekNews, emit: Emit): void {
     const slots = Math.min(TUNING.maxSlots, 1 + Math.floor(b.branches.length / TUNING.branchesPerSlot));
     for (let i = 0; i < slots; i++) {
       if (!eventHappens(b, TUNING.eventSlotChance)) continue;
-      const possible = Object.entries(MAKERS).filter(([, m]) => m.when(b)) as [EventKind, NonNullable<(typeof MAKERS)[EventKind]>][];
+      const possible = Object.entries(MAKERS).filter(([kind, m]) => m.when(b) && (b.week >= CALM_WEEKS || !NASTY.includes(kind as EventKind))) as [EventKind, NonNullable<(typeof MAKERS)[EventKind]>][];
       const kind = pickWeighted(Object.fromEntries(possible.map(([k, m]) => [k, m.weight])) as Partial<Record<EventKind, number>>, roll(b));
       if (kind) MAKERS[kind]!.make(b, news, emit);
     }

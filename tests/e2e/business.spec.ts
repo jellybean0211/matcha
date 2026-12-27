@@ -63,7 +63,7 @@ test.describe('5. two weeks in a row below zero', () => {
 });
 
 test('6. a bought branch reports its P&L at the current house standard', async ({ page }) => {
-  await prepare(page, 'g.edit.atWeek(s, 5); s.business.cash = 20000');
+  await prepare(page, 's.business.qualityHistory = []; g.edit.atWeek(s, 5); s.business.cash = 20000');
   await page.getByTestId('tab-city').click();
   await page.getByTestId('site-1-1').click();
   await page.getByTestId('buy-site').click();

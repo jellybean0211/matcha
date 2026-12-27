@@ -4,7 +4,7 @@ import { FURNITURE } from '../../floor';
 import { findBranch, homeBranch } from '../../selectors';
 import { billArt, courseArt, districtArt, furnitureArt, jarArt, optionArt, stockArt, surfaceArt, upgradeArt } from './art';
 import { h, type Html } from './html';
-import { money, percent } from './model';
+import { drinkQuality, money, percent } from './model';
 import { confetti, drinkArt } from './parts';
 import type { DrinkId } from '../../contract';
 
@@ -18,13 +18,13 @@ export function toastFor(event: GameEvent, state: Readonly<GameState>): Toast | 
     case 'branchSold': return event.forced ? null : { text: `Sold for ${money(event.refund)}.` };
     case 'districtUnlocked': return { big: true, title: DISTRICTS[event.district - 1].name, text: 'New district for sale', art: districtArt(event.district, 5, 0) };
     case 'milestone': return event.branches > 1 ? { big: true, title: `${event.branches} cafes!`, text: 'Look at what changed on your street', art: districtArt(1, 5, 5) } : null;
-    case 'tipJar': return { title: `Tip jar +${money(event.cash)}`, text: 'From happy guests', art: jarArt(1) };
+    case 'tipJar': return { title: `Star jar +${money(event.cash)}`, text: 'Your guests filled it', art: jarArt(1) };
     case 'costsCovered': return { title: 'Costs covered!', text: 'All sales are profit now', art: billArt };
     case 'staffQuit': return event.branchId === home ? { text: `${event.name} quit. ${event.why}`, bad: true } : null;
     case 'staffHired': return event.branchId === home ? { text: 'Somebody new started. They take 3 weeks to settle in.' } : null;
     case 'stockLate': return event.branchId === home ? { text: `${STOCK[event.item].name} is running a week late.`, art: stockArt(event.item), bad: true } : null;
     case 'purchase': switch (event.what) {
-      case 'course': return { title: 'Barista trained', text: `Drink quality ${percent(b.houseStandard - BARISTA.lift)} → ${percent(b.houseStandard)}`, art: courseArt(b.courses - 1) };
+      case 'course': return { title: 'Barista trained', text: `Drink quality ${percent(drinkQuality(b) - BARISTA.lift)} → ${percent(drinkQuality(b))}`, art: courseArt(b.courses - 1) };
       case 'furniture': {
         const kind = b.layout.items.find((i) => i.id === event.id)?.kind, f = kind && FURNITURE[kind];
         return f ? { title: f.name, text: `${f.seats.length ? `+${f.seats.length} seats` : `+${f.ambience} ambience`}${state.phase === 'shift' ? '. Moves in tonight' : ''}`, art: furnitureArt(kind) } : null;

@@ -2,8 +2,8 @@
 export const TUNING = {
   /** Milk aside, a $7 drink also uses sugar, ice, napkins, syrups and tasters. Brings ingredients to the $2 per order in the spec. */
   sundriesPerOrder: 0.5,
-  /** Demand falls as the average ticket rises above $7, so dear recipes add profit but do not print it. */
-  baseTicket: 7, ticketElasticity: 0.6,
+  /** Dearer recipes used to cost guests. That punished buying them, so it is off; district prices carry the balance instead. */
+  baseTicket: 7, ticketElasticity: 0,
   demandNoise: 0.05,
   /** Share of people who take something else when their drink is sold out. */
   switchDrink: 0.55,

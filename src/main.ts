@@ -122,12 +122,12 @@ function boot(pipeline: Pipeline): void {
 
   function startShift(): ActionResult {
     if (state.phase !== 'office') return fail('Finish what you are doing first.');
-    const setup = businessSim.prepareShift(state, emit);
+    const cash = state.business.cash, setup = businessSim.prepareShift(state, emit);
     state.shift = shiftSim.create(setup);
     state.phase = 'shift';
     state.view.ghost = null;
     emit({ type: 'shiftStarted', week: setup.week, branchId: setup.branchId });
-    businessSim.openTill(state.business, setup.branchId);
+    businessSim.openTill(state.business, setup.branchId, cash - state.business.cash);
     return OK;
   }
   function apply(action: Action): ActionResult {
@@ -269,7 +269,8 @@ function boot(pipeline: Pipeline): void {
         tell(id, 'hover');
       }
     }
-    pipeline.render(sceneNow(), rig.camera, view.night, rig.tilt);
+    // The UI may have changed the view after the worlds moved their cameras, so this frame still shows the old one.
+    pipeline.render(onMap ? mapScene : streetScene, rig.camera, view.night, rig.tilt);
   }
   let wasMap = isMapView(state.view.camera);
   let last = performance.now(), owed = 0;

@@ -27,6 +27,7 @@ export type SupplierId = 'morning-leaf' | 'dockside' | 'green-hollow';
 export type SystemId =
   | 'core' | 'difficult-customers' | 'review-replies' | 'hiring' | 'suppliers' | 'contracts' | 'equipment'
   | 'policies' | 'district-managers' | 'inspections' | 'warehouse' | 'bulk-contracts' | 'rival';
+export type ChanceKind = 'tour' | 'film' | 'meeting' | 'music' | 'birthday' | 'break';
 export type StaffRole = 'till' | 'floor' | 'wash';
 export type EquipmentKind = 'fridge' | 'kettle' | 'dishwasher';
 export type PayLevel = 'below' | 'market' | 'above';
@@ -343,7 +344,9 @@ export interface BusinessState {
   contracts: SupplyContract[];
   /** Open week only. `paid` is already in `cash` before the week closes, `due` is what the week will cost, `share` the part of each sale that is kept,
    * `covered` what the costs already got, `kept` the rest, `others` what the other cafes hand over. */
-  till: { paid: number; sales: number; rated: number[]; visits: number; due: number; share: number; covered: number; kept: number; others: number } | null;
+  till: { paid: number; sales: number; rated: number[]; visits: number; due: number; share: number; covered: number; kept: number; others: number; chances: number } | null;
+  /** Somebody at the door with an offer. Gone when the shift clock reaches `until`. */
+  chance?: { kind: ChanceKind; until: number } | null;
   /** Stars from guests. A full jar pays out. */
   jar: { have: number; filled: number };
   orders: PurchaseOrder[];
@@ -516,6 +519,8 @@ export interface TestOverrides {
   /** The barista stands still, so a test can work the bar step by step. */
   manualBar?: boolean;
   /** 0 stops random events. */
+  /** Midday offers stay away while `eventChance` is 0, unless this is set. */
+  chances?: boolean;
   eventChance?: number;
 }
 export interface ForcedCustomer { type?: CustomerType; drink?: DrinkId; situation?: SituationId | null; at?: number }
@@ -590,6 +595,7 @@ export type BusinessAction =
   | { type: 'office/buyBranch'; district: number; site: number }
   /** The team visits a struggling cafe: cover, practice and a clean-up. */
   | { type: 'office/helpBranch'; branchId: string }
+  | { type: 'office/takeChance'; choice: number }
   | { type: 'office/sellBranch'; branchId: string }
   | { type: 'office/takeLoan'; amount: number }
   | { type: 'office/repayLoan' }
@@ -660,7 +666,9 @@ export type GameEvent =
   /** The sales of this week have paid for all its costs. */
   | { type: 'costsCovered'; amount: number }
   | { type: 'guestRated'; customerId: number; stars: number }
-  | { type: 'branchTill'; branchId: string; amount: number }
+  /** `cafes`: how many cafes sent this together. */
+  | { type: 'branchTill'; branchId: string; amount: number; cafes: number }
+  | { type: 'chanceTaken'; kind: ChanceKind; choice: number }
   | { type: 'tipJar'; cash: number }
   | { type: 'branchOpened'; branchId: string; count: number }
   | { type: 'branchSold'; branchId: string; forced: boolean; refund: number }
@@ -704,7 +712,8 @@ export interface BusinessSim {
   /** Applies unanswered inbox defaults, then describes the shift. main then creates the shift and sets phase 'shift'. */
   prepareShift(state: GameState, emit: Emit): ShiftSetup;
   /** Pays the week's bills when the doors open. */
-  openTill(b: BusinessState, homeId: string): void;
+  /** `advance`: deliveries already paid this morning. They join the week's costs instead of draining the cash. */
+  openTill(b: BusinessState, homeId: string, advance?: number): void;
   /** Runs after every shift tick: takings, stars and the other branches. */
   runTill(b: BusinessState, shift: ShiftState, emit: Emit): void;
   closeTill(b: BusinessState): void;

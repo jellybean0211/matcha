@@ -13,6 +13,8 @@ export const money = (v: number, cents = false): string => formatMoney(cents ? v
 export const signed = (v: number): string => (Math.round(v) > 0 ? `+${money(v)}` : money(v));
 export const percent = (v: number): string => `${Math.round(v * 100)}%`;
 export const count = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+/** The one number for drink quality on every screen. It averages three weeks, so one lucky or clumsy week does not hide what a course did. */
+export const drinkQuality = (b: BusinessState): number => b.houseStandard;
 export const shownBranch = (b: BusinessState, ui: UiState): Branch => (ui.branchId && findBranch(b, ui.branchId)) || homeBranch(b);
 
 export const expectedCustomers = (b: BusinessState, branch: Branch): number =>
@@ -58,7 +60,8 @@ export function nextFreeSites(b: BusinessState, district: number, from: number, 
 /** The site a new visitor to the map should look at first. */
 export function bestSite(b: BusinessState): Site {
   const districts = b.districts.filter((d) => d.status === 'open' || d.status === 'available');
-  const free = districts.map((d) => nextFreeSites(b, d.id, 0, 1)[0]).filter(Boolean);
+  const pending = b.districts.filter((d) => d.status === 'pending');
+  const free = [...districts, ...pending].map((d) => nextFreeSites(b, d.id, 0, 1)[0]).filter(Boolean);
   const home = homeBranch(b);
   return free.find((s) => canBuySite(b, s.district, s.site).ok) ?? free[0] ?? { district: home.district, site: home.site };
 }

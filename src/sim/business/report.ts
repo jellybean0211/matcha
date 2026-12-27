@@ -22,7 +22,7 @@ function salesReason(b: BusinessState, row: BranchReport, now: DemandFactors | u
     case 'ramp': return 'A new branch is finding its customers.';
     case 'events': return event ? `${event.replace(/[.!]$/, '')}.` : up ? 'Local events helped.' : 'The boost from last week ended.';
     case 'rival': return up ? 'The rival lost interest.' : 'The rival next door took customers.';
-    case 'room': return up ? 'A nicer room brought people in.' : 'Fewer seats, fewer guests.';
+    case 'room': return up ? 'More seats and a nicer room.' : 'Fewer seats, fewer guests.';
     case 'menu': return up ? 'The menu suits more people.' : 'A dearer menu brings fewer people, who spend more.';
     case 'stock': return up ? 'Everything was in stock again.' : 'Drinks were sold out.';
     case 'staff': return up ? 'The team was complete.' : row.handMade ? 'People gave up waiting.' : 'There were not enough hands.';
@@ -31,7 +31,7 @@ function salesReason(b: BusinessState, row: BranchReport, now: DemandFactors | u
 function lineReason(line: PnLLine, up: boolean, sales: string): string {
   switch (line) {
     case 'sales': return sales;
-    case 'tips': return up ? 'Guests tipped more.' : 'Tips were lower.';
+    case 'tips': return up ? 'Happy guests left tips.' : 'Tips were lower.';
     case 'refunds': return up ? 'Fewer refunds.' : 'More refunds and free drinks.';
     case 'ingredients': return up ? 'Less spent on ingredients.' : 'Ingredients cost more.';
     case 'waste': return up ? 'Less stock was thrown away.' : 'Expired or spoiled stock was thrown away.';

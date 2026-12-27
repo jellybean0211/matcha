@@ -4,6 +4,7 @@ import { BARISTA, COURSES, HELP, RECIPES, SUPPLIERS, UPGRADES } from '../../data
 import { DECOR } from '../../floor';
 import { arrivalWeek, canBuyCourse, canBuyRecipe, canBuyUpgrade, canHelpBranch, clamp, fail, findBranch, formatMoney, hasSystem, helpCost, matchaStockId, OK, policiesFor, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
 import { charge, spendCapital } from './books';
+import { takeChance } from './chances';
 import { resolveInbox } from './decisions';
 import { buyBranch, fireManager, hireManager, sellBranch } from './empire';
 import { repairEquipment, serviceEquipment } from './equipment';
@@ -126,6 +127,7 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
       return OK;
     }
     case 'office/buyBranch': return buyBranch(state, action.district, action.site, emit);
+    case 'office/takeChance': return takeChance(b, action.choice, emit);
     case 'office/helpBranch': {
       const allowed = canHelpBranch(b, branch!);
       if (!allowed.ok) return allowed;
