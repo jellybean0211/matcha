@@ -420,6 +420,10 @@ export interface DistrictState {
   perks?: number;
 }
 export interface Staff {
+  /** Promoted once. */
+  lead?: boolean;
+  /** The last week they came with a request. */
+  askedWeek?: number;
   id: string; name: string; look: MinifigLook; role: StaffRole;
   skill: number; speed: number; morale: number;
   /** Per week. */
@@ -498,6 +502,8 @@ export interface WeeklyReport {
   /** Tax and loan interest appear only here. */
   company: PnL; profit: number;
   cashBefore: number; cashAfter: number; loanPayment: number; capitalSpend: number;
+  /** Cash on screen when the doors closed, and after everything was settled. */
+  cashShown?: { before: number; after: number };
   ratingBefore: number; ratingAfter: number;
   /** The house standard used for every branch row. It already includes this week's shift. */
   houseStandard: number;

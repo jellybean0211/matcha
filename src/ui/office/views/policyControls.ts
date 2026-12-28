@@ -1,7 +1,7 @@
-import type { BusinessState, Policies } from '../../../contract';
-import { MONEY, PAY, ROSTER } from '../../../data';
+import type { BusinessState, Policies, StockLevel } from '../../../contract';
+import { MONEY, PAY, ROSTER, STOCK, STOCK_COVER, STOCK_IDS } from '../../../data';
 import { TUNING } from '../../../sim/business/tuning';
-import { districtMultiplier, marketWage } from '../../../selectors';
+import { districtMultiplier, marketWage, unitPrice, weeklyUse } from '../../../selectors';
 import { effectChip, optionArt } from '../art';
 import { h, type Html } from '../html';
 import { money, policyAction } from '../model';
@@ -30,6 +30,13 @@ export const STOCK_FIELD = field('stockLevel', 'Stock level', [
 export const CARE_FIELDS = [
   field('reviewReply', 'Bad reviews', (['ignore', 'apologise', 'refund'] as const).map((id) => ({ value: id, label: id === 'refund' ? `${REPLIES[id].name} ${money(TUNING.refundReply)}` : REPLIES[id].name, effect: `${REPLIES[id].effect}.` }))),
 ];
+/** What the shelves cost or give back once when the level changes. */
+function stockStep(b: BusinessState, to: StockLevel): Html | '' {
+  const weeks = STOCK_COVER[to] - STOCK_COVER[b.policies.stockLevel];
+  if (!weeks) return '';
+  const cost = b.branches.reduce((s, x) => s + STOCK_IDS.filter((id) => STOCK[id].shelfWeeks !== 1).reduce((n, id) => n + weeklyUse(b, x, id) * unitPrice(b, x, id, b.policies.supplier), 0), 0) * weeks;
+  return effectChip('coin', `${cost > 0 ? '−' : '+'}${money(Math.round(Math.abs(cost) / 50) * 50)} once`, cost > 0 ? 'bad' : 'good');
+}
 /** The price per week and what it moves, for every cafe together. */
 function effects(b: BusinessState, key: Key, value: unknown): Html | '' {
   const people = b.branches.flatMap((x) => x.staff), wages = b.branches.reduce((s, x) => s + marketWage(x.district) * x.staff.length, 0);
@@ -40,6 +47,7 @@ function effects(b: BusinessState, key: Key, value: unknown): Html | '' {
     case 'roster-lean': return h`${cost(-wages / 3)}${effectChip('speed', 'Slower', 'bad')}`;
     case 'roster-full': return h`${cost(wages * 0.2)}${effectChip('speed', 'Faster', 'good')}`;
     case 'training-true': return h`${cost(b.branches.reduce((s, x) => s + MONEY.trainingPerPerson * districtMultiplier(x.district) * x.staff.length, 0))}${effectChip('skill', people.length ? 'Skill' : '', 'good')}`;
+    case 'stockLevel-low': case 'stockLevel-normal': case 'stockLevel-deep': return h`${stockStep(b, value as StockLevel)}${effectChip(value === 'low' ? 'frown' : 'smile', value === 'low' ? 'Risky' : value === 'deep' ? 'Very safe' : 'Safe', value === 'low' ? 'bad' : 'good')}`;
     case 'reviewReply-ignore': return effectChip('frown', 'Trust', 'bad');
     case 'reviewReply-apologise': return effectChip('star', 'Maybe', 'good');
     case 'reviewReply-refund': return effectChip('star', 'Likely', 'good');

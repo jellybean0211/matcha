@@ -17,7 +17,7 @@ export function staffView({ state, ui }: ViewContext): Html {
     const quits = s.morale < QUIT_MORALE, mood: Mood = s.absent || quits ? 'sad' : s.morale < 0.55 ? 'worried' : 'happy';
     const note = s.absent ? 'Off sick' : quits ? 'May quit' : s.settledWeek > b.week ? 'New' : '';
     return h`<div class="o-mate ${s.absent ? 'absent' : ''}" data-key="${s.id}" ${about(s.name, `${ROLE_NAMES[role]}, ${money(s.wage)} a week${s.settledWeek > b.week ? `. Settling in, ${count(s.settledWeek - b.week, 'week')} left` : ''}`)}>
-      ${face(s.look, mood)}${note ? h`<span class="o-note-tag ${note === 'New' ? '' : 'warn'}">${note}</span>` : ''}<strong>${s.name}</strong><small>${ROLE_NAMES[role]}</small>
+      ${face(s.look, mood)}${note ? h`<span class="o-note-tag ${note === 'New' ? '' : 'warn'}">${note}</span>` : ''}<strong>${s.name}</strong><small>${s.lead ? `Team lead, ${ROLE_NAMES[role].toLowerCase()}` : ROLE_NAMES[role]}</small>
       <div class="o-bars">${bar(s.skill, 'Skill', 0.4, 'skill')}${bar(s.speed, 'Speed', 0.4, 'speed')}${bar(s.morale, 'Mood', QUIT_MORALE, quits ? 'frown' : 'smile')}</div>${quits && !s.absent ? button(`Raise ${money(RAISE.wage * districtMultiplier(branch.district))}/wk`, { type: 'office/raise', branchId: branch.id, staffId: s.id }, { small: true, kind: 'primary', id: 'raise-staff' }) : ''}</div>`;
   };
   return h`

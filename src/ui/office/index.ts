@@ -1,15 +1,15 @@
 /** The boss's screens: title, spending panels beside the live cafe, weekly report, ending and game over. */
-import type { Action, GameEvent, GameState, GridCell, PickId, SystemId, UiContext, UiModule } from '../../contract';
-import { AUTO, BARISTA, QUIT_MORALE, COURSES, DISTRICTS, ORDERS_PER_CUSTOMER } from '../../data';
+import type { Action, DrinkId, GameEvent, GameState, GridCell, PickId, SystemId, UiContext, UiModule, UpgradeId } from '../../contract';
+import { AUTO, BARISTA, QUIT_MORALE, COURSES, DISTRICTS, ORDERS_PER_CUSTOMER, PERK, RECIPES, TOOL_LIFT } from '../../data';
 import { FURNITURE, sameCell, seatsOf } from '../../floor';
 import { branchCost, branchId, findBranch } from '../../selectors';
 import { cellUnder, freeSpot, itemAt, itemOf, nextRot, pickUp, previewOf, sameGhost, targetOf, turnInPlace } from './decor';
 import { h, type Html, patch } from './html';
 import { bestSite, money } from './model';
 import './office.css';
-import { districtArt } from './art';
+import { districtArt, optionArt } from './art';
 import { createToasts, toastFor } from './toasts';
-import { type Command, createUiState, type Tab, type UiState } from './uiState';
+import { type Bought, type Command, createUiState, type Tab, type UiState } from './uiState';
 import { officeView } from './views/office';
 import { requestCard } from './views/requests';
 import { chanceCard } from './views/chances';
@@ -24,9 +24,22 @@ const ACTIONS_PER_FRAME = 5;
 /** How long a new cafe holds the map on screen, and how long reading keeps the countdown away. */
 const TRIPS_UNTIL = 30, TRIP_SECONDS = 3.4, READING_SECONDS = 3;
 const HELLOS = ['Hi, boss!', 'Smells like Monday, only good.', 'My foam has a face!', 'Best seat in town.', 'I told my sister about you.', 'Is this chair taken? By me. Yes.', 'Green is my colour.', 'You remembered me!', 'One sip and I like people again.', 'Do you ever sleep?', 'I came for the wifi. I stayed for this.'];
+/** Below this width a cafe name beside the cash would cover the rating. */
+const WIDE = 1700;
 const DRAG_PIXELS = 6, CARD_SECONDS = 0.2;
 /** Events of the busy cafe floor. They change nothing on these screens. */
 const BOSS_EVENTS = /^(purchase|costs|chance|greeted|shiftStarted|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action|tip|guestRated|drinkServed)/;
+/** The one number to remember a purchase by. */
+function gainOf(what: Bought['what'], id: string, b: GameState['business']): string {
+  switch (what) {
+    case 'course': return `+${Math.round(BARISTA.lift * 100)}% quality`;
+    case 'upgrade': { const lift = TOOL_LIFT[id as UpgradeId]; return lift ? `+${Math.round(lift * 100)}% quality` : id === 'neon' ? '+100 guests' : id === 'terrace' ? 'patient guests' : 'faster'; }
+    case 'furniture': { const kind = b.layout.items.find((i) => i.id === id)?.kind; return kind ? (FURNITURE[kind].seats.length ? `+${FURNITURE[kind].seats.length} seats` : `+${FURNITURE[kind].ambience} ambience`) : ''; }
+    case 'recipe': return `${money(RECIPES[id as DrinkId].price)} a cup`;
+    case 'perk': return `+${Math.round(PERK.guests * 100)}% guests`;
+    default: return 'nicer room';
+  }
+}
 const keptShare = ({ till }: GameState['business']): number => (till && till.covered < till.due ? till.share : 1);
 export function createOfficeUi(): UiModule {
   const root = document.createElement('div');
@@ -173,8 +186,8 @@ export function createOfficeUi(): UiModule {
     const node = Object.assign(document.createElement('span'), { className: `o-fly ${kind}`, textContent: text });
     node.setAttribute('aria-hidden', 'true');
     root.append(node);
-    const x = box.left + 24, y = box.top + box.height / 2;
-    node.animate([{ transform: `translate(${start.x}px, ${start.y - 60}px) scale(.6)`, opacity: 0 }, { transform: `translate(${start.x}px, ${start.y - 90}px) scale(1.25)`, opacity: 1, offset: 0.25 }, { transform: `translate(${start.x}px, ${start.y - 90}px) scale(1.1)`, opacity: 1, offset: 0.45 }, { transform: `translate(${x}px, ${y}px) scale(.6)`, opacity: 0.6 }], { duration: 1100, easing: 'ease-in-out' }).finished.finally(() => node.remove());
+    const x = box.left + 8, y = box.top + box.height / 2;
+    node.animate([{ transform: `translate(${start.x}px, ${start.y - 60}px) scale(.6)`, opacity: 0 }, { transform: `translate(${start.x}px, ${start.y - 90}px) scale(1.25)`, opacity: 1, offset: 0.25 }, { transform: `translate(${start.x}px, ${start.y - 90}px) scale(1.1)`, opacity: 1, offset: 0.45 }, { transform: `translate(${x}px, ${y}px) scale(.35)`, opacity: 0 }], { duration: 1100, easing: 'ease-in-out' }).finished.finally(() => node.remove());
   }
   const HELLO_REACH = 62;
   /** The guest under the pointer. Heads are far above the picked floor, so distance on screen decides. */
@@ -204,7 +217,7 @@ export function createOfficeUi(): UiModule {
     if (!box) return;
     const node = Object.assign(document.createElement('span'), { className: 'o-fly o-bonus num', textContent: text });
     root.append(node);
-    node.animate([{ transform: `translate(${box.left - 20}px, ${box.bottom + 46}px)`, opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${box.left - 20}px, ${box.bottom + 2}px)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.finally(() => node.remove());
+    node.animate([{ transform: `translate(${box.right + 44}px, ${box.top - 2}px)`, opacity: 0 }, { transform: `translate(${box.right + 14}px, ${box.top - 2}px)`, opacity: 1, offset: 0.15 }, { transform: `translate(${box.right + 14}px, ${box.top - 2}px)`, opacity: 1, offset: 0.75 }, { transform: `translate(${box.right - 10}px, ${box.top - 2}px) scale(.6)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.finally(() => node.remove());
   }
   /** A gain pops up under the number it changed. */
   function gain(text: string, to: string): void {
@@ -350,7 +363,7 @@ export function createOfficeUi(): UiModule {
       if (state !== next) dirty = true;
       state = next;
       if (queue.length) drain();
-      if (ui.trip > 0 && !next.clock.paused && (ui.trip -= dt) <= 0) { dirty = true; ui.wide = false; }
+      if (ui.trip > 0 && !next.clock.paused && (ui.trip -= dt) <= 0) { dirty = true; ui.wide = false; toasts.clear(); }
       // Nobody loses the page they are reading to the countdown.
       read -= dt;
       if ((read > 0 || ui.trip > 0) && (next.phase === 'office' || next.phase === 'report') && !next.auto.held && next.auto.left < READING_SECONDS) send({ type: 'shell/setAuto', held: false });
@@ -384,18 +397,19 @@ export function createOfficeUi(): UiModule {
         toasts.clear();
       } else if (event.type === 'phaseChanged') {
         root.querySelectorAll('.o-fly').forEach((n) => n.remove());
-        const { tab, closed, branchId, site, open, trend, decorate, fresh, bought, working, trip } = ui;
-        ui = { ...createUiState(), tab, closed, branchId, site, open, trend, decorate, fresh, bought, working, trip };
+        const { tab, closed, branchId, site, open, trend, decorate, fresh, working, trip } = ui;
+        ui = { ...createUiState(), tab, closed, branchId, site, open, trend, decorate, fresh, working, trip };
         ui.open = { ...open, report: false };
         if (event.to !== 'shift') toasts.clear();
       }
-      if (event.type === 'shiftStarted') { ui.working = ui.bought; ui.bought = []; }
+      if (event.type === 'phaseChanged' && event.from === 'report') ui.working = [];
       if (event.type === 'branchOpened' && next.phase !== 'ending' && !queue.length) {
         const place = siteOf(`branch:${event.branchId}`);
         if (place) ui.site = place;
         if (!onMap() && event.count <= TRIPS_UNTIL) ui.trip = TRIP_SECONDS;
       }
       if (event.type === 'systemUnlocked' && NEWS_TABS[event.system] && !ui.fresh.includes(NEWS_TABS[event.system]!)) ui.fresh.push(NEWS_TABS[event.system]!);
+      if (event.type === 'drinkServed' && next.business.week === 1 && next.shift?.totals.served === 1) toasts.show({ title: `1 guest = ${ORDERS_PER_CUSTOMER}`, text: 'Each one you see stands for a crowd', art: optionArt('roster', 'full') });
       if (event.type === 'drinkServed') {
         const whole = (event.paid + event.tip) * ORDERS_PER_CUSTOMER, kept = whole * keptShare(next.business);
         if (whole - kept > 1) fly('o-coin bill', money(whole - kept), `customer:${event.customerId}`, '[data-testid="costs"]', -34);
@@ -410,11 +424,11 @@ export function createOfficeUi(): UiModule {
         if (e.morale) toasts.show({ title: e.morale > 0 ? 'The team is happier' : 'The team is tired', text: `Mood ${e.morale > 0 ? '+' : '−'}${Math.round(Math.abs(e.morale) * 100)}. Happy people work better and stay`, bad: e.morale < 0 });
       }
       if (event.type === 'guestRated') fly('o-star', '★'.repeat(event.stars), `customer:${event.customerId}`, '[data-testid="tip-jar"]');
-      if (event.type === 'branchTill') bonus(`+${money(event.amount)} ${findBranch(next.business, event.branchId)?.name ?? ''}${event.cafes > 1 ? ` and ${event.cafes - 1} more` : ''}`);
+      if (event.type === 'branchTill') bonus(`+${money(event.amount)}${innerWidth >= WIDE ? ` ${findBranch(next.business, event.branchId)?.name ?? ''}${event.cafes > 1 ? ` and ${event.cafes - 1} more` : ''}` : ''}`);
       if (next.phase === 'title' || (event.type === 'actionRejected' && event.action.startsWith('shift/'))) return;
       const toast = event.type === 'branchOpened' && ui.wide ? null : toastFor(event, next);
       if (toast) toasts.show(toast);
-      if (event.type === 'purchase' && toast?.art && toast.title && event.what !== 'help' && event.what !== 'raise') ui.bought = [...ui.bought, { what: event.what, id: event.id, name: event.what === 'course' ? COURSES[next.business.courses - 1].name : toast.title, art: toast.art }];
+      if (event.type === 'purchase' && toast?.art && toast.title && event.what !== 'help' && event.what !== 'raise') ui.working = [...ui.working, { what: event.what, id: event.id, name: event.what === 'course' ? COURSES[next.business.courses - 1].name : toast.title, art: toast.art, gain: gainOf(event.what, event.id, next.business) }];
       if (event.type === 'purchase' && event.what === 'course') gain(`+${Math.round(BARISTA.lift * 100)}%`, '[data-testid="quality"]');
     },
     onPick(id, kind) {

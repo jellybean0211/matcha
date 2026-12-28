@@ -23,7 +23,7 @@ const WORDS: Record<ChanceKind, { who: string; line: string; choices: [string, s
   dog: { who: 'Dog walker', line: 'Seven dogs, one of me. Water, please?', choices: ['Bowls for all', 'Cuddle break'] },
   break: { who: 'Your team', line: 'Boss, can we have a proper lunch?', choices: ['My treat', 'After the rush'] },
 };
-const chips = (e: ChanceEffect): Html => h`${e.cash ? effectChip('coin', `${e.cash > 0 ? '+' : ''}${money(e.cash)}`, e.cash > 0 ? 'good' : 'bad') : ''}${e.jar ? effectChip('star', `+${e.jar} stars`, 'good') : ''}${e.stars ? effectChip('chart', `Rating +${e.stars.toFixed(2)}`, 'good') : ''}${e.morale ? effectChip(e.morale > 0 ? 'smile' : 'frown', `Mood ${e.morale > 0 ? '+' : '−'}${Math.round(Math.abs(e.morale) * 100)}`, e.morale > 0 ? 'good' : 'bad') : ''}`;
+const chips = (e: ChanceEffect): Html => h`${e.cash ? effectChip('coin', `${e.cash > 0 ? '+' : ''}${money(e.cash)}`, e.cash > 0 ? 'good' : 'bad') : ''}${e.jar ? effectChip('jar', `+${e.jar}`, 'good') : ''}${e.stars ? effectChip('star', `Rating +${e.stars.toFixed(2)}`, 'good') : ''}${e.morale ? effectChip(e.morale > 0 ? 'smile' : 'frown', `Mood ${e.morale > 0 ? '+' : '−'}${Math.round(Math.abs(e.morale) * 100)}`, e.morale > 0 ? 'good' : 'bad') : ''}`;
 export function chanceCard(state: Readonly<GameState>): Html | '' {
   const { chance } = state.business, s = state.shift;
   if (!chance || !s) return '';

@@ -48,9 +48,13 @@ export class WeekNews {
 type Maker = (b: BusinessState, news: WeekNews, emit: Emit) => void;
 const openBranches = (b: BusinessState) => b.branches.filter((x) => x.status === 'open');
 const anyBranch = (b: BusinessState): Branch => pick(openBranches(b).length ? openBranches(b) : b.branches, roll(b));
+/** Nobody comes with a request twice in a row. */
+const REST_WEEKS = 6;
 const anyStaff = (b: BusinessState, branch: Branch, good = false): Staff | undefined => {
-  const list = [...branch.staff].filter((s) => !s.absent).sort((x, y) => y.skill - x.skill);
-  return good ? list[0] : list.length ? pick(list, roll(b)) : undefined;
+  const list = [...branch.staff].filter((s) => !s.absent && b.week - (s.askedWeek ?? -REST_WEEKS) >= REST_WEEKS).sort((x, y) => y.skill - x.skill);
+  const who = good ? list[0] : list.length ? pick(list, roll(b)) : undefined;
+  if (who) who.askedWeek = b.week;
+  return who;
 };
 const NASTY: EventKind[] = ['roadworks', 'transport-strike', 'viral-review', 'review-dispute', 'staff-conflict', 'no-show', 'bad-batch'];
 const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessState) => boolean; make: Maker }>> = {
@@ -133,7 +137,7 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
     weight: 0.6, when: (b) => hasSystem(b, 'hiring'),
     make(b, news) {
       const branch = anyBranch(b), staff = anyStaff(b, branch, true);
-      if (!staff || staff.skill < 0.6) return;
+      if (!staff || staff.lead || staff.skill < 0.6) return;
       const amount = Math.round((staff.wage * 0.12) / 5) * 5;
       news.ask('star-employee', { branch, staff, amount }, 650 * mult(branch), [choice('promote', 'Promote to team lead', `Wage +$${amount.toLocaleString('en-US')} a week. More skill, and the team follows`, amount), choice('thank', 'Say thank you', 'Nice, but it is not a promotion')], 'thank');
     },

@@ -39,7 +39,7 @@ export function requestCard(b: BusinessState): Html | '' {
   const good = item.choices.some((c) => c.id === 'celebrate'), stock = item.id.split(':')[1] as StockId | undefined;
   return h`<article class="o-ask o-request panel" data-testid="inbox-item" data-key="${item.id}" data-kind="${item.kind}">
     <div class="o-request-top">    ${talk({
-      look: person?.look ?? stranger(item.id), name: person?.name ?? line?.who ?? 'Visitor', role: person ? ROLE_NAMES[person.role] : '', mood: good ? 'happy' : line?.mood ?? 'worried',
+      look: person?.look ?? stranger(item.id), name: person?.name ?? line?.who ?? 'Visitor', role: person ? (person.lead ? 'Team lead' : ROLE_NAMES[person.role]) : '', mood: good ? 'happy' : line?.mood ?? 'worried',
       line: line?.say({ amount: money(item.choices[0]?.cost ?? 0), item: stock ? STOCK[stock].name.toLowerCase() : 'delivery' }) ?? item.title,
       below: branch && b.branches.length > 1 ? h`<small>${branch.name}</small>` : '',
     })}<span class="o-art" role="img" aria-label="${item.title}. ${item.body}" data-tip="${item.body}">${eventArt(item.kind)}</span></div>

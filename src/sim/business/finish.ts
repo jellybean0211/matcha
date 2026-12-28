@@ -128,6 +128,8 @@ export function finishShift(state: GameState, result: ShiftResult, emit: Emit): 
   const closed = b.cash;
   openNextWeek(b, newReviews.filter((r) => r.viral).map((r) => r.id), quits, emit);
   postpone(b, closed);
+  report.cashShown = { before: shown, after: b.cash };
+  b.history.at(-1)!.cash = b.cash;
   report.ratingAfter = b.rating;
   state.phase = 'report';
 }

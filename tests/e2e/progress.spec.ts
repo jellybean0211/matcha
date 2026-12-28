@@ -380,3 +380,52 @@ test('Esc closes the open panel first and pauses after that', async ({ page }) =
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('pause-overlay')).toBeVisible();
 });
+
+test('the report explains how cash got from closing to now, and the Books chart ends on the same number', async ({ page }) => {
+  await prepare(page, "g.edit.growTo(s, 2); g.edit.atWeek(s, 5); s.business.cash = 9000; s.business.policies.stockLevel = 'deep'");
+  await dispatch(page, { type: 'office/startShift' });
+  let last = 0;
+  for (let i = 0; i < 60 && (await state(page)).phase === 'shift'; i++) { last = (await state(page)).business.cash; await step(page, 4); }
+  const flow = page.getByTestId('cash-flow');
+  await expect(flow).toBeVisible();
+  const b = (await state(page)).business;
+  expect(Math.abs(Number(await flow.getAttribute('data-before')) - last)).toBeLessThan(3000);
+  expect(Number(await flow.getAttribute('data-after'))).toBe(Math.round(b.cash));
+  expect(b.history.at(-1)!.cash).toBeCloseTo(b.cash, 0);
+});
+
+test('a purchase shows up in the report of the week it was made', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 9000');
+  await dispatch(page, { type: 'office/startShift' });
+  await page.getByTestId('step-buy').click();
+  await until(page, "s.phase === 'report'", 400);
+  await expect(page.getByTestId('report-worked').getByRole('img', { name: 'Whisking basics' })).toBeVisible();
+});
+
+test('deep stock shows what it costs', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 4)');
+  await page.getByTestId('tab-supply').click();
+  await expect(page.getByTestId('policy-stockLevel-deep')).toContainText('once');
+});
+
+test('popups never cover somebody with a question', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 9000', { chances: true });
+  await dispatch(page, { type: 'office/startShift' });
+  await until(page, 's.business.chance');
+  await page.getByTestId('step-buy').click();
+  const [pop, card] = [await page.locator('.o-pop').first().boundingBox(), await page.getByTestId('chance').boundingBox()];
+  expect(pop!.x + pop!.width).toBeLessThanOrEqual(card!.x);
+});
+
+test('the next goal stays in view in the report on a small screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await prepare(page, "s = g.fixture('district-full'); s.business.inbox = []");
+  await completeShift(page, 0.8);
+  const goal = await page.locator('.o-report').getByTestId('next-step').boundingBox(), footer = await page.locator('.o-report footer').boundingBox();
+  expect(goal!.y + goal!.height).toBeLessThanOrEqual(footer!.y + 1);
+});
+
+test('after guests gave up waiting, the small offer is a faster tool', async ({ page }) => {
+  await prepare(page, "s = g.fixture('office-rich'); s.business.inbox = []; s.business.courses = 1; s.business.upgrades = ['sieve']; s.business.recipes.push('hojicha-latte'); s.business.cash = 3000; s.business.layout.items.push({ id: 'f-90', kind: 'table-two', col: 7, row: 7, rot: 0 }); s.business.reports.at(-1).shift.totals.walkedOut = 2");
+  await expect(page.getByTestId('treat')).toContainText('Bamboo whisk');
+});

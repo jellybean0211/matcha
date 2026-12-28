@@ -22,7 +22,7 @@ function salesReason(b: BusinessState, row: BranchReport, now: DemandFactors | u
     case 'ramp': return 'A new branch is finding its customers.';
     case 'events': return event ? `${event.replace(/[.!]$/, '')}.` : up ? 'Local events helped.' : 'The boost from last week ended.';
     case 'rival': return up ? 'The rival lost interest.' : 'The rival next door took customers.';
-    case 'room': return up ? row.handMade ? 'More seats and a nicer room.' : 'The district upgrade.' : 'Fewer seats, fewer guests.';
+    case 'room': return up ? row.handMade ? 'More seats and a nicer room.' : b.districts[Number(row.branchId.split('-')[1]) - 1]?.perks ? 'The district upgrade.' : 'More guests.' : 'Fewer seats, fewer guests.';
     case 'menu': return up ? 'The menu suits more people.' : 'A dearer menu brings fewer people, who spend more.';
     case 'stock': return up ? 'Everything was in stock again.' : 'Drinks were sold out.';
     case 'staff': return up ? 'The team was complete.' : row.handMade ? 'People gave up waiting.' : 'There were not enough hands.';
@@ -71,7 +71,7 @@ export function explainCompany(b: BusinessState, company: PnL, before: PnL | und
   const isNew = (r: BranchReport) => !rowsBefore?.some((x) => x.branchId === r.branchId), added = first ? [] : rows.filter(isNew);
   if (added.length) {
     const fresh = Math.round(added.reduce((n, r) => n + r.profit, 0)), tax = Math.round(company.tax - before!.tax), rest = Math.round(pnlTotal(company) - pnlTotal(before!)) - fresh - tax;
-    return [{ line: 'sales' as const, amount: fresh, text: added.length === 1 ? `Profit of ${added[0].name}.` : `Profit of ${added.length} new cafes.` }, { line: 'overheads' as const, amount: rest, text: `Your other cafes. ${sales(rest > 0).startsWith('A new branch') || sales(rest > 0).includes('new branches') ? '' : sales(rest > 0)}`.trim() }, { line: 'tax' as const, amount: tax, text: tax < 0 ? 'More profit means more tax.' : 'Less tax.' }].filter((c) => c.amount !== 0);
+    return [{ line: 'sales' as const, amount: fresh, text: added.length === 1 ? `Profit of ${added[0].name}.` : `Profit of ${added.length} new cafes.` }, { line: 'overheads' as const, amount: rest, text: 'Your other cafes.' }, { line: 'tax' as const, amount: tax, text: tax < 0 ? 'More profit means more tax.' : 'Less tax.' }].filter((c) => c.amount !== 0);
   }
   if (first) return [{ line: 'sales' as const, amount: Math.round(company.sales + company.tips), text: 'Everything your guests paid.' }, { line: 'wages' as const, amount: Math.round(company.wages + company.rent + company.overheads), text: 'The team and the room.' }, ...ingredients.map((c) => ({ ...c, amount: Math.round(company.ingredients + company.waste), text: 'Milk, leaf and cups.' }))];
   return [...others, ...ingredients].slice(0, 5);

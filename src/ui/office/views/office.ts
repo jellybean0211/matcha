@@ -33,7 +33,7 @@ export function officeView(view: ViewContext): Html {
       ${stat('calendar', `${SEASONS[season].name}, week ${weekOfSeason} of 13${year > 1 ? `, year ${year}` : ''}`, h`<small>Week</small> <span class="num">${b.week}</span>`)}
       ${stat(SKY[b.weather], `${WEATHER[b.weather].name}. Next week: ${WEATHER[b.forecast].name.toLowerCase()}`, WEATHER[b.weather].name)}
       ${stat('coin', 'Cash', h`<span class="num ${b.cash < 0 ? 'o-bad' : ''}" data-testid="cash">${money(b.cash)}</span>`)}
-      ${stat('star', 'Rating. More stars bring more guests', h`<span class="num" data-testid="rating">${b.rating.toFixed(1)}</span>`)}
+      ${stat('star', 'Rating. Good drinks, short waits and a clean room raise it. More stars bring more guests', h`<span class="num" data-testid="rating">${b.rating.toFixed(2)}</span>`)}
       ${stat('cup', 'Drink quality. Courses and tools raise it', h`<span class="num" data-testid="quality">${percent(drinkQuality(b))}</span>`)}
       ${stat('house', 'Cafes', h`<span class="num">${b.branches.length}</span><small> / ${EMPIRE.goal}</small>`)}</dl></header>
      <div class="o-side"><nav class="o-tabs panel" aria-label="Office"><div role="group" aria-label="Operations">${OPERATIONS.map(tab)}</div><div>${REST.map(tab)}</div></nav>

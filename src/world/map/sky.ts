@@ -51,7 +51,7 @@ export class MapSky {
         void main() { vec3 box = vec3(130.0, 46.0, 130.0); vSeed = fract(position.x * 91.7);
           vec3 p = position * box; p.y -= uTime * uSpeed * (0.7 + vSeed * 0.5); p.x += uTime * 1.2 + sin(uTime + vSeed * 40.0) * 1.4;
           p = mod(p, box) - vec3(65.0, 0.0, 65.0); vec4 v = modelViewMatrix * vec4(p, 1.0);
-          gl_Position = projectionMatrix * v; gl_PointSize = uSize * projectionMatrix[1][1] * 420.0 / -v.z; }`,
+          gl_Position = projectionMatrix * v; gl_PointSize = min(uSize * projectionMatrix[1][1] * 420.0 / -v.z, 48.0); }`,
       fragmentShader: `uniform float uRain; uniform vec3 uTint; varying float vSeed;
         void main() { vec2 q = gl_PointCoord - 0.5; if (uRain > 0.5 ? abs(q.x) > 0.05 : length(q * vec2(1.0, 1.0 + vSeed)) > 0.45) discard;
           gl_FragColor = vec4(uTint * (0.85 + vSeed * 0.3), uRain > 0.5 ? 0.35 : 0.9);

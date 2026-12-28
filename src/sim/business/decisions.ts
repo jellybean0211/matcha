@@ -63,6 +63,7 @@ export function applyDecision(b: BusinessState, item: InboxItem, choiceId: strin
     case 'star-employee':
       if (!person || !branch) break;
       if (choiceId === 'promote') {
+        person.lead = true;
         person.wage += choice.cost;
         person.skill = clamp(person.skill + 0.12);
         person.speed = clamp(person.speed + 0.1);

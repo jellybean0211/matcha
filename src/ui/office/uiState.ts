@@ -27,7 +27,7 @@ export type UiCommand =
   | { type: 'ui/putDown' };
 export type Command = Action | UiCommand;
 
-export interface Bought { what: Extract<GameEvent, { type: 'purchase' }>['what']; id: string; name: string; art: Html }
+export interface Bought { what: Extract<GameEvent, { type: 'purchase' }>['what']; id: string; name: string; art: Html; gain: string }
 export interface UiState {
   tab: Tab;
   /** The panel is folded away, so the whole cafe shows. */
@@ -49,14 +49,13 @@ export interface UiState {
   trip: number;
   /** The same moment for many cafes at once: the whole map. */
   wide: boolean;
-  /** Bought since the doors last opened, and what is at work this week. */
-  bought: Bought[];
+  /** Bought since the last report. */
   working: Bought[];
   /** Why the last click was refused. Cleared when the piece moves. */
   refusal: string | null;
 }
 export const createUiState = (): UiState => ({
   tab: 'supply', closed: true, branchId: null, site: null, buyCount: 1, confirm: null, open: {}, trend: 'profit',
-  reportBranch: null, loan: 5000, fresh: [], decorate: 'room', tool: null, refusal: null, trip: 0, wide: false, bought: [], working: [],
+  reportBranch: null, loan: 5000, fresh: [], decorate: 'room', tool: null, refusal: null, trip: 0, wide: false, working: [],
 });
 export interface ViewContext { state: Readonly<GameState>; ui: UiState }
