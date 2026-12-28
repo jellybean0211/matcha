@@ -21,7 +21,7 @@ const EFFECTS: Record<ChanceKind, [ChanceEffect, ChanceEffect]> = {
   market: [{ cash: 260 }, { cash: 90, stars: 0.03 }],
   runner: [{ cash: -60, jar: 7 }, { cash: 170 }],
   chef: [{ cash: -130, stars: 0.07 }, { cash: 200 }],
-  gran: [{ jar: 6 }, { cash: 120, morale: 0.03 }],
+  gran: [{ jar: 9 }, { cash: 90 }],
   dog: [{ cash: -40, jar: 6 }, { morale: 0.08 }],
 };
 const KINDS = Object.keys(EFFECTS) as ChanceKind[];
@@ -48,7 +48,11 @@ export function takeChance(b: BusinessState, choice: number, emit: Emit): Action
   b.chance = null;
   if (e.cash) charge(b, 'events', -e.cash, home.id);
   if (e.morale) liftAll(home, e.morale);
-  if (e.stars) { home.rating = clamp(home.rating + e.stars, 1, 5); refreshRating(b); }
+  // The price grows with the company, so the promise counts for every cafe.
+  if (e.stars) {
+    for (const x of b.branches) x.rating = clamp(x.rating + e.stars, 1, 5);
+    refreshRating(b);
+  }
   emit({ type: 'chanceTaken', kind: chance.kind, choice });
   if (e.jar) fillJar(b, e.jar, emit);
   return OK;

@@ -69,9 +69,18 @@ export function explainCompany(b: BusinessState, company: PnL, before: PnL | und
   const list = differences(company, before ?? BASE, sales).filter((c) => !first || !['rent', 'overheads', 'wages'].includes(c.line));
   const [ingredients, others] = [list.filter((c) => c.line === 'ingredients'), list.filter((c) => c.line !== 'ingredients')];
   const isNew = (r: BranchReport) => !rowsBefore?.some((x) => x.branchId === r.branchId), added = first ? [] : rows.filter(isNew);
-  if (added.length) {
-    const fresh = Math.round(added.reduce((n, r) => n + r.profit, 0)), tax = Math.round(company.tax - before!.tax), rest = Math.round(pnlTotal(company) - pnlTotal(before!)) - fresh - tax;
-    return [{ line: 'sales' as const, amount: fresh, text: added.length === 1 ? `Profit of ${added[0].name}.` : `Profit of ${added.length} new cafes.` }, { line: 'overheads' as const, amount: rest, text: 'Your other cafes.' }, { line: 'tax' as const, amount: tax, text: tax < 0 ? 'More profit means more tax.' : 'Less tax.' }].filter((c) => c.amount !== 0);
+  const oldHome = rowsBefore?.find((r) => r.handMade), left = oldHome && rows.find((r) => r.branchId === oldHome.branchId && !r.handMade);
+  if (added.length || left) {
+    const was = (r: BranchReport) => rowsBefore!.find((x) => x.branchId === r.branchId)!, kept = rows.filter((r) => !isNew(r));
+    const fresh = Math.round(added.reduce((n, r) => n + r.profit, 0)), tax = Math.round(company.tax - before!.tax), missed = left ? Math.round(left.profit - was(left).profit) : 0;
+    const rest = Math.round(pnlTotal(company) - pnlTotal(before!)) - fresh - tax - missed, others = kept.filter((r) => r !== left);
+    const list: ChangeReason[] = [
+      { line: 'sales', amount: fresh, text: added.length === 1 ? `Profit of ${added[0].name}.` : `Profit of ${added.length} new cafes.` },
+      { line: 'sales', amount: missed, text: left ? (missed < 0 ? `${left.name} misses your head barista.` : `${left.name} does fine alone.`) : '' },
+      { line: 'sales', amount: rest, text: others.length === 1 ? `${others[0].name}. ${others[0].biggestChange && others[0].biggestChange.amount > 0 === rest > 0 ? others[0].biggestChange.text : ''}`.trim() : 'Your other cafes.' },
+      { line: 'tax', amount: tax, text: tax < 0 ? 'More profit means more tax.' : 'Less tax.' },
+    ];
+    return list.filter((c) => c.amount !== 0);
   }
   if (first) return [{ line: 'sales' as const, amount: Math.round(company.sales + company.tips), text: 'Everything your guests paid.' }, { line: 'wages' as const, amount: Math.round(company.wages + company.rent + company.overheads), text: 'The team and the room.' }, ...ingredients.map((c) => ({ ...c, amount: Math.round(company.ingredients + company.waste), text: 'Milk, leaf and cups.' }))];
   return [...others, ...ingredients].slice(0, 5);

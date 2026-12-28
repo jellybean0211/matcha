@@ -5,7 +5,7 @@ import { FURNITURE, sameCell, seatsOf } from '../../floor';
 import { branchCost, branchId, findBranch } from '../../selectors';
 import { cellUnder, freeSpot, itemAt, itemOf, nextRot, pickUp, previewOf, sameGhost, targetOf, turnInPlace } from './decor';
 import { h, type Html, patch } from './html';
-import { bestSite, money } from './model';
+import { bestSite, drinkQuality, money } from './model';
 import './office.css';
 import { districtArt, optionArt } from './art';
 import { createToasts, toastFor } from './toasts';
@@ -22,7 +22,8 @@ const NEWS_TABS: Partial<Record<SystemId, Tab>> = { 'review-replies': 'reviews',
 /** Every accepted action saves the game, so long lists are spread over frames. */
 const ACTIONS_PER_FRAME = 5;
 /** How long a new cafe holds the map on screen, and how long reading keeps the countdown away. */
-const TRIPS_UNTIL = 30, TRIP_SECONDS = 3.4, READING_SECONDS = 3;
+/** After the first few, only a new district and a milestone interrupt the week. */
+const TRIPS_UNTIL = 4, TRIP_SECONDS = 3.4, READING_SECONDS = 3;
 const HELLOS = ['Hi, boss!', 'Smells like Monday, only good.', 'My foam has a face!', 'Best seat in town.', 'I told my sister about you.', 'Is this chair taken? By me. Yes.', 'Green is my colour.', 'You remembered me!', 'One sip and I like people again.', 'Do you ever sleep?', 'I came for the wifi. I stayed for this.'];
 /** Below this width a cafe name beside the cash would cover the rating. */
 const WIDE = 1700;
@@ -61,7 +62,7 @@ export function createOfficeUi(): UiModule {
   function pointOut(): void {
     point = false;
     const target = root.querySelector<HTMLElement>('.o-mate:has([data-testid="raise-staff"])') ?? root.querySelector<HTMLElement>('.o-body .o-fields, .o-body [data-testid^="tile-supplier"]')?.closest<HTMLElement>('.o-sec');
-    target?.scrollIntoView({ block: target.offsetHeight > 360 ? 'start' : 'end' });
+    target?.scrollIntoView({ block: target.classList.contains('o-mate') ? 'center' : target.offsetHeight > 360 ? 'start' : 'end' });
     target?.animate([{ background: 'transparent', boxShadow: '0 0 0 12px transparent', borderRadius: '6px' }, { background: 'rgb(156 203 95 / .16)', boxShadow: '0 0 0 12px rgb(156 203 95 / .16)', borderRadius: '6px' }, { background: 'transparent', boxShadow: '0 0 0 12px transparent', borderRadius: '6px' }], { duration: 900, iterations: 2 });
   }
 
@@ -154,10 +155,11 @@ export function createOfficeUi(): UiModule {
   });
   /** What the pointer rests on, and what was just clicked: a click is an answer, so its hint stays away. */
   let hinted: HTMLElement | null = null, quiet: HTMLElement | null = null;
-  function showTip(text: string | null, x = 0, y = 0, beside = false, below = false): void {
+  function showTip(text: string | null, x = 0, y = 0, beside = false, below = false, right = false): void {
     tip.hidden = !text;
     if (!text) return;
     if (tip.textContent !== text) tip.textContent = text;
+    if (right) { tip.style.transform = `translate(${Math.min(x + 10, innerWidth - tip.offsetWidth - 8)}px, ${Math.max(tip.offsetHeight / 2 + 8, y)}px) translate(0, -50%)`; return; }
     if (beside) { tip.style.transform = `translate(${x}px, ${y}px) translate(calc(-100% - 10px), -50%)`; return; }
     const half = tip.offsetWidth / 2 + 8;
     if (below) { tip.style.transform = `translate(${Math.min(innerWidth - half, Math.max(half, x))}px, ${y + 14}px) translate(-50%, 0)`; return; }
@@ -173,6 +175,8 @@ export function createOfficeUi(): UiModule {
     if (!hinted?.isConnected || hinted === quiet) return showTip(null);
     const box = hinted.getBoundingClientRect(), text = hinted.getAttribute('data-tip'), corner = hinted.closest('.o-corner > *');
     if (hinted.closest('.o-top')) { showTip(text, box.left + box.width / 2, box.bottom, false, true); return; }
+    const panel = hinted.closest('.o-panel');
+    if (panel) { showTip(text, panel.getBoundingClientRect().right, box.top + box.height / 2, false, false, true); return; }
     if (corner) showTip(text, corner.getBoundingClientRect().left, box.top + box.height / 2, true);
     else showTip(text, box.left + box.width / 2, box.top);
   }
@@ -406,7 +410,7 @@ export function createOfficeUi(): UiModule {
       if (event.type === 'branchOpened' && next.phase !== 'ending' && !queue.length) {
         const place = siteOf(`branch:${event.branchId}`);
         if (place) ui.site = place;
-        if (!onMap() && event.count <= TRIPS_UNTIL) ui.trip = TRIP_SECONDS;
+        if (!onMap() && (event.count <= TRIPS_UNTIL || place?.site === 0 || next.business.milestones.includes(event.count))) ui.trip = TRIP_SECONDS;
       }
       if (event.type === 'systemUnlocked' && NEWS_TABS[event.system] && !ui.fresh.includes(NEWS_TABS[event.system]!)) ui.fresh.push(NEWS_TABS[event.system]!);
       if (event.type === 'drinkServed' && next.business.week === 1 && next.shift?.totals.served === 1) toasts.show({ title: `1 guest = ${ORDERS_PER_CUSTOMER}`, text: 'Each one you see stands for a crowd', art: optionArt('roster', 'full') });
@@ -429,7 +433,11 @@ export function createOfficeUi(): UiModule {
       const toast = event.type === 'branchOpened' && ui.wide ? null : toastFor(event, next);
       if (toast) toasts.show(toast);
       if (event.type === 'purchase' && toast?.art && toast.title && event.what !== 'help' && event.what !== 'raise') ui.working = [...ui.working, { what: event.what, id: event.id, name: event.what === 'course' ? COURSES[next.business.courses - 1].name : toast.title, art: toast.art, gain: gainOf(event.what, event.id, next.business) }];
-      if (event.type === 'purchase' && event.what === 'course') gain(`+${Math.round(BARISTA.lift * 100)}%`, '[data-testid="quality"]');
+      if (event.type === 'branchOpened') {
+        const cafes = Number(ui.working.find((x) => x.what === 'branch')?.id ?? 0) + 1, x = findBranch(next.business, event.branchId);
+        ui.working = [{ what: 'branch', id: String(cafes), name: 'New cafes', art: districtArt(x?.district ?? 1, 3, 3), gain: `${cafes} cafe${cafes > 1 ? 's' : ''}` }, ...ui.working.filter((b) => b.what !== 'branch')];
+      }
+      if (event.type === 'purchase' && event.what === 'course') gain(`+${Math.round(drinkQuality(next.business) * 100) - Math.round((drinkQuality(next.business) - BARISTA.lift) * 100)}%`, '[data-testid="quality"]');
     },
     onPick(id, kind) {
       if (kind === 'hover' && decorating()) { hovered = id; moved = true; return; }

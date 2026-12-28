@@ -1,5 +1,5 @@
 /** The card in the corner: how the open cafe is doing, or when the next week starts. It is drawn on its own, several times a second. */
-import type { GameState } from '../../../contract';
+import type { EventKind, GameState } from '../../../contract';
 import { EMPIRE, MONEY, ORDERS_PER_CUSTOMER, SHIFT, SPEEDS } from '../../../data';
 import { clamp, findBranch, homeBranch } from '../../../selectors';
 import { jarCash, jarSize } from '../../../sim/business/till';
@@ -16,7 +16,7 @@ export function stepCard(b: GameState['business'], more = true): Html | '' {
   if (!s) return '';
   const keep = reserve(b, s), ready = b.cash >= s.cost + keep && !s.wait, share = clamp(b.cash / (s.cost + keep));
   return h`<div class="o-step ${ready ? 'ready' : ''}" data-testid="next-step" data-step="${s.id}" data-key="${s.id}">
-    <span class="o-art">${s.art}</span><div><b>${s.name}</b><small>${keep && !ready && !s.wait ? `+ ${money(keep)} safety money` : s.why}</small></div>
+    <span class="o-art">${s.art}</span><div><b>${s.name}</b><small>${keep && !ready && !s.wait ? `+ ${money(keep)} safety` : s.why}</small></div>
     <button type="button" class="btn ${ready ? 'btn-primary' : ''} o-small num" data-testid="step-buy" ${off(!ready)} ${on(s.command)} ${keep && !ready && !s.wait ? h`data-tip="${money(s.cost + keep - b.cash)} to go. ${money(keep)} is safety money for a bad week"` : ''}>${!ready && !s.wait && b.cash >= s.cost ? `${money(s.cost + keep - b.cash)} to go` : money(s.cost)}</button>
     ${s.wait ? h`<span class="o-pips" data-testid="step-wait" data-have="${s.wait.have}" data-tip="${s.wait.why}">${Array.from({ length: s.wait.need }, (_, i) => h`<i class="${i < s.wait!.have ? 'on' : ''}">${glyph(i < s.wait!.have ? 'check' : 'chart')}</i>`)}<small>${s.wait.label}</small></span>`
       : h`<span class="o-track"><u style="width:${(share * 100).toFixed(1)}%"></u>${keep ? h`<em style="left:${((s.cost / (s.cost + keep)) * 100).toFixed(1)}%"></em><i style="left:${((s.cost / (s.cost + keep)) * 100).toFixed(1)}%"></i>` : ''}</span>`}</div>${more ? row(perkStep(b), 'perk', b) : ''}${ready ? '' : row(smallStep(b, s), 'treat', b)}`;
@@ -54,11 +54,12 @@ function mood(b: GameState['business']): Html {
   const crew = homeBranch(b).staff, v = crew.reduce((n, x) => n + x.morale, 0) / Math.max(1, crew.length);
   return fact(v < 0.4 ? 'frown' : v < 0.55 ? 'meh' : 'smile', 'Mood of the team. Happy people work better and stay', String(Math.round(v * 100)), v < 0.4 ? 'bad' : '');
 }
+const NEWS_NAMES: Partial<Record<EventKind, string>> = { 'office-opening': 'New office', 'street-festival': 'Festival', roadworks: 'Roadworks', 'transport-strike': 'Strike', 'viral-review': 'Viral review', 'rival-opens': 'Rival nearby', 'holiday-rush': 'Holidays' };
 /** What is going on in town, and what it does to the number of guests. */
 function news(b: GameState['business']): Html[] {
   const home = homeBranch(b);
   return b.events.filter((e) => e.demand !== 1 && e.startWeek <= b.week && e.endWeek >= b.week && (e.branchId === null || e.branchId === home.id) && (e.district === null || e.district === home.district)).slice(0, 2)
-    .map((e) => fact(e.demand > 1 ? 'smile' : 'frown', `${e.title}. ${e.detail}`, h`<small>${e.title.split(/ on | in | at |[,.:]/)[0]}</small> ${e.demand > 1 ? '+' : '−'}${Math.round(Math.abs(e.demand - 1) * 100)}%`, e.demand > 1 ? 'good' : 'bad'));
+    .map((e) => fact(e.demand > 1 ? 'smile' : 'frown', `${e.title}. ${e.detail}`, h`<small>${NEWS_NAMES[e.kind] ?? e.title.split(/ on | in | at |[,.:]/)[0]}</small> ${e.demand > 1 ? '+' : '−'}${Math.round(Math.abs(e.demand - 1) * 100)}%`, e.demand > 1 ? 'good' : 'bad'));
 }
 export function runCard(state: Readonly<GameState>): Html {
   const s = state.shift, b = state.business, home = homeBranch(b), danger = inDanger(state);

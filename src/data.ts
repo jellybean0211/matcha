@@ -8,7 +8,7 @@ export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'kuro-matcha-save';
 export const TICK = 1 / 60;
 /** Weeks follow each other on their own. These are the pauses in between, in real seconds. */
-export const AUTO = { officeSeconds: 6, reportSeconds: 10, /** There is a lot to read in the first reports. */ slowReports: 3, slowSeconds: 25 } as const;
+export const AUTO = { officeSeconds: 6, reportSeconds: 18, /** There is a lot to read in the first reports. */ slowReports: 3, slowSeconds: 25 } as const;
 export const SPEEDS = [1, 2, 4, 8] as const;
 
 export const SHIFT = {

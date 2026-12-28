@@ -429,3 +429,31 @@ test('after guests gave up waiting, the small offer is a faster tool', async ({ 
   await prepare(page, "s = g.fixture('office-rich'); s.business.inbox = []; s.business.courses = 1; s.business.upgrades = ['sieve']; s.business.recipes.push('hojicha-latte'); s.business.cash = 3000; s.business.layout.items.push({ id: 'f-90', kind: 'table-two', col: 7, row: 7, rot: 0 }); s.business.reports.at(-1).shift.totals.walkedOut = 2");
   await expect(page.getByTestId('treat')).toContainText('Bamboo whisk');
 });
+
+test('the report names the cafe that misses the head barista', async ({ page }) => {
+  await prepare(page, 'g.edit.growTo(s, 3); g.edit.atWeek(s, 9); s.business.cash = 20000');
+  await completeShift(page, 0.9);
+  await page.getByTestId('close-report').click();
+  await dispatch(page, { type: 'office/chooseBranch', branchId: 'b-1-1' });
+  await completeShift(page, 0.9);
+  await expect(page.locator('.o-moved')).toContainText('Maple Row 1');
+  const [before, now] = (await state(page)).business.reports.slice(-2);
+  expect(Math.abs(now.changes.reduce((s, c) => s + c.amount, 0) - (now.profit - before.profit))).toBeLessThan(5);
+});
+
+test('an offer raises the rating by what it says, however many cafes there are', async ({ page }) => {
+  await prepare(page, "s = g.fixture('district-full'); s.business.inbox = []; for (const x of s.business.branches) x.rating = 4.2; s.business.rating = 4.2", { chances: true });
+  await dispatch(page, { type: 'office/startShift' });
+  await page.evaluate(() => { const g = window.__game!, s = g.state(); s.business.chance = { kind: 'chef', until: 999 }; g.load(s); });
+  const before = (await state(page)).business.rating;
+  expect((await dispatch(page, { type: 'office/takeChance', choice: 0 })).ok).toBe(true);
+  expect((await state(page)).business.rating - before).toBeCloseTo(0.07, 2);
+});
+
+test('new cafes are in the list of what was bought', async ({ page }) => {
+  await prepare(page, 'g.edit.growTo(s, 3); g.edit.atWeek(s, 8); s.business.cash = 30000');
+  await dispatch(page, { type: 'office/buyBranch', district: 1, site: 5 });
+  await dispatch(page, { type: 'office/buyBranch', district: 1, site: 6 });
+  await completeShift(page, 0.8);
+  await expect(page.getByTestId('report-worked')).toContainText('2 cafes');
+});
