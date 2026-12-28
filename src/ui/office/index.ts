@@ -7,6 +7,7 @@ import { cellUnder, freeSpot, itemAt, itemOf, nextRot, pickUp, previewOf, sameGh
 import { h, type Html, patch } from './html';
 import { bestSite, money } from './model';
 import './office.css';
+import { districtArt } from './art';
 import { createToasts, toastFor } from './toasts';
 import { type Command, createUiState, type Tab, type UiState } from './uiState';
 import { officeView } from './views/office';
@@ -41,10 +42,19 @@ export function createOfficeUi(): UiModule {
   /** Last pointer position over the 3D view, null over a panel. */
   let pointer: { x: number; y: number } | null = null, moved = false;
   const queue: Action[] = [];
+  /** The panel that opens next holds something new: show where. */
+  let point = false;
+  function pointOut(): void {
+    point = false;
+    const target = root.querySelector<HTMLElement>('.o-body .o-fields, .o-body [data-testid^="tile-supplier"]')?.closest<HTMLElement>('.o-sec');
+    target?.scrollIntoView({ block: 'center' });
+    target?.animate([{ boxShadow: '0 0 0 6px rgb(156 203 95 / 0)' }, { boxShadow: '0 0 0 6px rgb(156 203 95 / .7)' }, { boxShadow: '0 0 0 6px rgb(156 203 95 / 0)' }], { duration: 900, iterations: 2 });
+  }
 
   const send = (action: Action) => { dirty = true; return ctx.dispatch(action); };
   function openTab(tab: Tab, branch?: string): void {
     ui.tab = tab;
+    point = ui.fresh.includes(tab);
     ui.fresh = ui.fresh.filter((t) => t !== tab);
     ui.closed = false;
     ui.tool = null;
@@ -93,7 +103,7 @@ export function createOfficeUi(): UiModule {
         return;
       }
       default: {
-        send(command);
+        if (send(command).ok && command.type === 'office/chooseBranch' && state.phase === 'office') { ui.closed = true; toasts.show({ title: findBranch(state.business, command.branchId)!.name, text: 'Your barista works here now', art: districtArt(findBranch(state.business, command.branchId)!.district, 3, 3) }); }
       }
     }
   }
@@ -312,6 +322,7 @@ export function createOfficeUi(): UiModule {
         if (next.phase === 'report') dirty = true;
       }
       if (dirty) draw();
+      if (point) pointOut();
       if (hinted) hint();
       countCash(dt);
       if (decorating()) decorTip();

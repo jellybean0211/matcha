@@ -44,6 +44,8 @@ office ◄─closeReport─ phase report ◄─ business.finishShift ◄──�
 - A review with a negative cause has at most 3 stars.
 - `till.ts`: each sale first pays a share of the week's costs (`due`), the rest goes to cash at once. The close still counts the week in full, so `closeTill` takes the early money back first.
 - `chances.ts`: two offers per open week. Both answers pay and ignoring them costs nothing, so a week still runs by itself.
+- `business.owed` holds bills above what the week set aside. They join the next week's costs, so cash only falls when the boss buys something. The books already count them.
+- `goHome` in `empire.ts` moves the camera to another cafe. Each cafe keeps its own free floor and wall; bought finishes come along.
 - Policy fields work before the `policies` system: `pay`, `training`, `roster` once `hiring` is unlocked, `supplier` once `suppliers` is, `matchaGrade` always. `policies` adds the rest and district overrides.
 - `autoOrder`, `autoHire` and `autoService` are always on in play. No screen turns them off; tests do.
 

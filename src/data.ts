@@ -8,7 +8,7 @@ export const SAVE_VERSION = 2;
 export const SAVE_KEY = 'kuro-matcha-save';
 export const TICK = 1 / 60;
 /** Weeks follow each other on their own. These are the pauses in between, in real seconds. */
-export const AUTO = { officeSeconds: 6, reportSeconds: 10 } as const;
+export const AUTO = { officeSeconds: 6, reportSeconds: 10, /** There is a lot to read in the first reports. */ slowReports: 3, slowSeconds: 25 } as const;
 export const SPEEDS = [1, 2, 4, 8] as const;
 
 export const SHIFT = {
@@ -17,7 +17,9 @@ export const SHIFT = {
   queueSlots: 4, patienceSeconds: 45, walkInSeconds: 3, walkOutSeconds: 3,
   /** Time an employee needs to take an order, clear a table or wash a load, before speed. */
   staffTaskSeconds: 3,
-  choreSeconds: 2, vessels: 6, seatedSeconds: 30,
+  choreSeconds: 2, vessels: 6, seatedSeconds: 48,
+  /** With people waiting outside, somebody who finished gets up after this long. */
+  politeSeconds: 16,
   patienceLowAt: 0.3,
 } as const;
 export const ORDERS_PER_CUSTOMER = 100;
@@ -159,11 +161,14 @@ export const COURSES: { name: string; detail: string; cost: number }[] = [
 export const CHANCES = { at: [48, 112], stay: 44, bigWeek: 2500 } as const;
 /** `lift`: the measured gain in drink quality per course. The house standard shows it at once and the next shifts confirm it. */
 export const BARISTA = { baseSkill: 0.35, perCourse: 0.09, lift: 0.045 } as const;
+/** Bought in order for one district. Each brings guests to every cafe there. `price` is in cafes of that district. */
+export const PERKS = [{ name: 'Delivery bikes', price: 1.8 }, { name: 'Loyalty cards', price: 2.6 }, { name: 'Lantern square', price: 3.6 }] as const;
+export const PERK = { guests: 0.08, minCafes: 5 } as const;
 /** One paid visit a week gets a struggling cafe back on its feet. */
 export const HELP = { cost: 500, skill: 0.05, morale: 0.2, stars: 0.2 } as const;
 
 export const EMPIRE = {
-  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 4000, costGrowth: 1.7, multiplierStep: 0.5,
+  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 4000, costGrowth: 1.8, multiplierStep: 0.5,
   ramp: [0.95, 1, 1], grandOpeningQuality: 0.7, houseWeight: 0.6, skillWeight: 0.4, standardShifts: 3,
   /** Serving a smaller share of the guests than this lowers what a shift counts for. */
   fullShiftServed: 0.5,

@@ -9,24 +9,27 @@ import { fixedBills, likelyProfit, weeklyGoods } from './outlook';
 import { visitScore } from './score';
 
 /** Other cafes send their takings in a few round sums, not in pennies. */
+const FIRST_SIPS = 9;
 const VISITS = { perBranch: 4, most: 20, smallest: 180 } as const;
 const credit = (b: BusinessState, amount: number): void => { b.cash += amount; b.till!.paid += amount; };
 
 /** Every sale keeps a small part, so cash climbs from the first cup. Once the costs are covered all of it is kept. */
-const KEEP = { least: 0.15, most: 0.6, doubt: 1.0, others: 0.9 } as const;
+const KEEP = { least: 0.15, most: 0.6, doubt: 1.0, others: 0.9, mostCosts: 0.78 } as const;
 /** What another branch should hand over this week, its costs already taken off. */
 const expected = (b: BusinessState, branch: Branch): number => b.reports.at(-1)?.branches.find((r) => r.branchId === branch.id)?.profit ?? likelyProfit(b, branch);
 export function openTill(b: BusinessState, homeId: string, advance = 0): void {
   const home = findBranch(b, homeId), others = b.branches.filter((x) => x.id !== homeId).reduce((s, x) => s + expected(b, x), 0);
-  b.till = { paid: 0, sales: 0, rated: [], visits: 0, due: 0, share: 0, covered: 0, others: Math.max(0, others), kept: 0, chances: 0 };
+  b.till = { paid: 0, sales: 0, rated: [], visits: 0, due: 0, share: 0, covered: 0, others: Math.max(0, others), kept: 0, chances: 0, handed: 0, known: b.branches.filter((x) => x.id !== homeId).reduce((s, x) => s + Math.max(0, expected(b, x)), 0) };
   b.chance = null;
   if (!home || home.status === 'closed') return;
-  credit(b, advance);
+  // Shown as before the delivery; the bill is part of this week's costs.
+  b.cash += advance;
+  b.owed = (b.owed ?? 0) + advance;
   const orders = expectedGuests(b, home) * ORDERS_PER_CUSTOMER, income = orders * averageTicket(b) * districtMultiplier(home.district);
-  const costs = fixedBills(b, home) + weeklyGoods(b, home, orders) + (b.loan?.weeklyPayment ?? 0) + advance + Math.max(0, -others);
+  const costs = fixedBills(b, home) + weeklyGoods(b, home, orders) + (b.loan?.weeklyPayment ?? 0) + (b.owed ?? 0) + Math.max(0, -others);
   const all = costs + Math.max(0, income - costs + Math.max(0, others)) * MONEY.taxRate;
   // What this cafe cannot carry alone comes off the takings of the others.
-  b.till.due = Math.round(Math.min(all, income * (1 - KEEP.least)));
+  b.till.due = Math.round(Math.min(all, income * KEEP.mostCosts));
   b.till.others = Math.max(0, b.till.others - (all - b.till.due)) * KEEP.others;
   b.till.share = clamp(1 - b.till.due / (income * KEEP.doubt), KEEP.least, KEEP.most);
 }
@@ -54,7 +57,8 @@ export function runTill(b: BusinessState, shift: ShiftState, emit: Emit): void {
     if (till.covered >= till.due && before < till.due) emit({ type: 'costsCovered', amount: till.due });
   }
   for (const c of shift.customers) {
-    if ((c.stage !== 'leaving' && c.stage !== 'gone') || till.rated.includes(c.id)) continue;
+    const tasted = c.stage === 'seated' && c.stageTime > FIRST_SIPS && c.servedQuality !== null;
+    if ((!tasted && c.stage !== 'leaving' && c.stage !== 'gone') || till.rated.includes(c.id)) continue;
     till.rated.push(c.id);
     const visit = shift.experiences.find((e) => e.customerId === c.id);
     if (!visit) continue;
@@ -64,10 +68,13 @@ export function runTill(b: BusinessState, shift: ShiftState, emit: Emit): void {
   }
   offerChance(b, shift.time);
   const others = b.branches.filter((x) => x.id !== shift.setup.branchId && x.status === 'open' && expected(b, x) > 0), sum = others.reduce((n, x) => n + expected(b, x), 0);
-  const visits = Math.min(VISITS.most, others.length * VISITS.perBranch, Math.max(1, Math.floor(till.others / VISITS.smallest)));
-  if (sum > 0 && till.others > 0 && till.visits < visits && shift.time > ((till.visits + 1) * SHIFT.seconds) / (visits + 1)) {
+  // Cafes bought since the doors opened trade for the whole week, so they join the pool at once.
+  const pool = till.others + Math.max(0, sum - till.known) * KEEP.others;
+  const visits = Math.min(VISITS.most, others.length * VISITS.perBranch, Math.max(1, Math.floor(pool / VISITS.smallest)));
+  if (sum > 0 && pool > till.handed && till.visits < visits && shift.time > ((till.visits + 0.25) * SHIFT.seconds) / visits) {
     const i = till.visits++, n = others.length, from = visits >= n ? [others[i % n]] : others.filter((_, k) => k % visits === i), times = visits >= n ? Math.floor((visits - 1 - (i % n)) / n) + 1 : 1;
-    const amount = (from.reduce((s, x) => s + expected(b, x), 0) / times) * (till.others / sum);
+    const fair = (from.reduce((s, x) => s + expected(b, x), 0) / times) * (pool / sum), amount = till.visits >= visits ? pool - till.handed : Math.min(fair, pool - till.handed);
+    till.handed += amount;
     credit(b, amount);
     emit({ type: 'branchTill', branchId: from[0].id, amount, cafes: from.length });
     fillJar(b, 1, emit);

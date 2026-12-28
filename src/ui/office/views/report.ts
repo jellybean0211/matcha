@@ -20,14 +20,14 @@ export function reportView({ state, ui }: ViewContext): Html {
   const single = r.branches.length <= 1;
   const row = r.branches.find((x) => x.branchId === ui.reportBranch) ?? null;
   const pnl = row ? row.pnl : r.company, previous = row ? before?.branches.find((x) => x.branchId === row.branchId)?.pnl ?? null : before?.company ?? null;
-  const sold = r.soldBranch, rating = r.ratingAfter - r.ratingBefore;
+  const sold = r.soldBranch, rating = Number(r.ratingAfter.toFixed(1)) - Number(r.ratingBefore.toFixed(1));
   const opening = r.grandOpening && DISTRICTS[Number(r.shift.branchId.split('-')[1]) - 1].name;
   const t = r.shift.totals, lost = t.walkedOut + t.turnedAway, cups = r.branches.reduce((n, x) => n + x.orders, 0);
   const best = r.changes.filter((c) => c.amount > 0).sort((x, y) => y.amount - x.amount)[0], worst = r.changes.filter((c) => c.amount < 0 && c.line !== 'tax').sort((x, y) => x.amount - y.amount)[0];
-  const said = r.grandOpening === 'passed' ? `We did it! ${opening} is ours, boss!` : r.grandOpening === 'failed' ? 'So close. We try again next week.' : r.profit < 0 ? 'We spent more than we earned. Fewer costs or more guests, boss.' : lost > 1 ? `${lost * ORDERS_PER_CUSTOMER} guests left without a drink. Faster tools would help.` : t.served && r.shift.averageQuality < 0.65 ? 'My drinks were a bit off. A course would help.' : rating < -0.05 && r.profit > 0 ? 'Good money, but guests want better drinks.' : !before ? (r.profit > 0 ? 'A good first week, boss!' : 'We are still finding our feet.') : r.profit > before.profit ? 'Better than last week!' : 'A quiet one. Still in profit.';
+  const said = r.grandOpening === 'passed' ? `We did it! ${opening} is ours, boss!` : r.grandOpening === 'failed' ? 'So close. We try again next week.' : r.profit < 0 ? 'We spent more than we earned. Fewer costs or more guests, boss.' : lost > 1 ? `${lost * ORDERS_PER_CUSTOMER} guests left without a drink. Faster tools would help.` : t.served && r.shift.averageQuality < 0.65 ? 'My drinks were a bit off. A course would help.' : rating < -0.15 && r.profit > 0 ? 'Good money, but guests want better drinks.' : !before ? (r.profit > 0 ? 'A good first week, boss!' : 'We are still finding our feet.') : r.profit > before.profit ? 'Better than last week!' : 'A quiet one. Still in profit.';
   const more = before ? [Math.round((r.houseStandard - before.houseStandard) * 100), (t.served - before.shift.totals.served) * ORDERS_PER_CUSTOMER] : [0, 0];
   const has = (kind: Bought['what'][]) => ui.working.some((x) => kind.includes(x.what));
-  const gains = [more[0] > 0 && has(['course', 'upgrade']) ? `+${more[0]}% quality` : '', more[1] > 0 && has(['furniture', 'surface']) ? `+${more[1]} guests` : ''].filter(Boolean);
+  const gains = [more[0] > 0 && has(['course', 'upgrade']) ? `+${more[0]}% quality` : '', more[1] > 0 && has(['furniture', 'surface', 'perk']) ? `+${more[1]} guests` : ''].filter(Boolean);
   const card = (tone: string, c: (typeof r.changes)[number]) => h`<div class="o-why ${tone}">${glyph(LINE_GLYPHS[c.line])}<b class="num">${signed(c.amount)}</b><small>${c.text}</small></div>`;
   const news = SYSTEM_UNLOCKS.filter((u) => u.week === b.week && NEWS[u.system]), details = !!ui.open.report;
   return h`<div class="o-report panel ${details ? 'wide' : ''}" data-testid="report">
@@ -61,7 +61,7 @@ export function reportView({ state, ui }: ViewContext): Html {
     return r?.branches.find((x) => x.branchId === id)?.name ?? `${DISTRICTS[d - 1]?.name ?? 'a branch'} ${s + 1}`;
   }
 }
-const close = ({ auto }: Readonly<GameState>, details = false) => h`<footer>${button(details ? 'Hide details' : 'Details', { type: 'ui/reportDetails' }, { kind: 'ghost', id: 'report-details' })}${button(auto.held ? 'Held open' : `Keep open (${Math.max(1, Math.ceil(auto.left))} s)`, { type: 'shell/setAuto', held: !auto.held }, { kind: 'ghost', id: 'hold-report' })}${button('Next week', { type: 'office/closeReport' }, { kind: 'primary', id: 'close-report' })}</footer>`;
+const close = ({ auto }: Readonly<GameState>, details = false) => h`<footer>${button(details ? 'Hide details' : 'Details', { type: 'ui/reportDetails' }, { kind: 'ghost', id: 'report-details' })}${auto.held ? '' : button( `Keep open (${Math.max(1, Math.ceil(auto.left))} s)`, { type: 'shell/setAuto', held: !auto.held }, { kind: 'ghost', id: 'hold-report' })}${button('Next week', { type: 'office/closeReport' }, { kind: 'primary', id: 'close-report' })}</footer>`;
 const guests = (n: number): string => (n * ORDERS_PER_CUSTOMER).toLocaleString('en-US');
 function shift(r: WeeklyReport): Html {
   const t = r.shift.totals, lost = t.walkedOut + t.turnedAway;

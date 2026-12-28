@@ -254,3 +254,47 @@ test('a hint never hides the card it belongs to', async ({ page }) => {
   const [t, c] = [await tip.boundingBox(), await page.getByTestId('run-card').boundingBox()];
   expect(t!.x + t!.width).toBeLessThanOrEqual(c!.x);
 });
+
+test('a district upgrade competes with the next cafe and brings guests to all cafes there', async ({ page }) => {
+  await prepare(page, "s = g.fixture('district-full'); s.business.inbox = []");
+  const cash = (await state(page)).business.cash;
+  await page.getByTestId('perk-buy').click();
+  const b = (await state(page)).business;
+  expect(b.districts[0].perks).toBe(1);
+  expect(b.cash).toBeLessThan(cash);
+  await expect(page.locator('.o-pop').filter({ hasText: 'Delivery bikes' })).toBeVisible();
+  await page.getByTestId('tab-city').click();
+  await expect(page.getByTestId('perks-1')).toHaveAttribute('data-have', '1');
+});
+
+test('something new is shown where it is, not below the fold', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await prepare(page, 'g.edit.atWeek(s, 2)');
+  await completeShift(page, 0.8);
+  await page.getByTestId('close-report').click();
+  await page.getByTestId('tab-staff').click();
+  await expect(page.getByTestId('policy-roster-full')).toBeInViewport();
+});
+
+test('every new cafe looks different, and a visit goes there at once', async ({ page }) => {
+  await prepare(page, "g.edit.growTo(s, 3); g.edit.atWeek(s, 9)");
+  const before = (await state(page)).business.layout.wall;
+  await page.getByTestId('tab-city').click();
+  await page.getByTestId('site-1-1').click();
+  await page.getByTestId('visit-branch').click();
+  await expect(page.getByTestId('close-panel')).toHaveCount(0);
+  await expect(page.getByTestId('cafe-name')).toHaveText('Maple Row 2');
+  expect((await state(page)).business.layout.wall).not.toBe(before);
+});
+
+test('an offer and the whole card fit on a small screen, even at a grand opening', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await prepare(page, "s = g.fixture('district-full'); s.business.inbox = []", { chances: true });
+  await dispatch(page, { type: 'office/buyBranch', district: 2, site: 0 });
+  await dispatch(page, { type: 'office/startShift' });
+  await until(page, 's.business.chance');
+  await expect(page.getByTestId('chance')).toBeVisible();
+  const [chance, card] = [await page.getByTestId('chance').boundingBox(), await page.getByTestId('run-card').boundingBox()];
+  expect(chance!.y).toBeGreaterThanOrEqual(72);
+  expect(card!.y + card!.height).toBeLessThanOrEqual(720);
+});

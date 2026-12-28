@@ -1,8 +1,8 @@
 import type { FloorId, GameEvent, GameState, UpgradeId, WallId } from '../../contract';
-import { BARISTA, DISTRICTS, RECIPES, STOCK, UPGRADES } from '../../data';
+import { BARISTA, DISTRICTS, PERKS, RECIPES, STOCK, UPGRADES } from '../../data';
 import { FURNITURE } from '../../floor';
 import { findBranch, homeBranch } from '../../selectors';
-import { billArt, courseArt, districtArt, furnitureArt, jarArt, optionArt, stockArt, surfaceArt, upgradeArt } from './art';
+import { billArt, courseArt, districtArt, furnitureArt, jarArt, optionArt, perkArt, stockArt, surfaceArt, upgradeArt } from './art';
 import { h, type Html } from './html';
 import { drinkQuality, money, percent } from './model';
 import { confetti, drinkArt } from './parts';
@@ -30,6 +30,7 @@ export function toastFor(event: GameEvent, state: Readonly<GameState>): Toast | 
         return f ? { title: f.name, text: `${f.seats.length ? `+${f.seats.length} seats` : `+${f.ambience} ambience`}${state.phase === 'shift' ? '. Moves in tonight' : ''}`, art: furnitureArt(kind) } : null;
       }
       case 'surface': return { title: 'Fresh look', text: state.phase === 'shift' ? 'The builders come tonight' : 'More guests, longer patience', art: surfaceArt(event.id as FloorId | WallId) };
+      case 'perk': { const [d, n] = event.id.split(':').map(Number); return { title: PERKS[n - 1].name, text: `More guests in all of ${DISTRICTS[d - 1].name}`, art: perkArt(n - 1) }; }
       case 'help': return { title: 'Help is there', text: `${findBranch(b, event.id)?.name}: staffed, cleaned and happier`, art: optionArt('roster', 'full') };
       case 'recipe': return { title: RECIPES[event.id as DrinkId].name, text: later || 'On the menu now', art: drinkArt(event.id as DrinkId) };
       case 'upgrade': return { title: UPGRADES[event.id as UpgradeId].name, text: later || UPGRADES[event.id as UpgradeId].effect, art: upgradeArt(event.id as UpgradeId) };

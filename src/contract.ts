@@ -27,7 +27,7 @@ export type SupplierId = 'morning-leaf' | 'dockside' | 'green-hollow';
 export type SystemId =
   | 'core' | 'difficult-customers' | 'review-replies' | 'hiring' | 'suppliers' | 'contracts' | 'equipment'
   | 'policies' | 'district-managers' | 'inspections' | 'warehouse' | 'bulk-contracts' | 'rival';
-export type ChanceKind = 'tour' | 'film' | 'meeting' | 'music' | 'birthday' | 'break';
+export type ChanceKind = 'tour' | 'film' | 'meeting' | 'music' | 'birthday' | 'break' | 'wedding' | 'school' | 'painter' | 'market' | 'runner' | 'chef' | 'gran' | 'dog';
 export type StaffRole = 'till' | 'floor' | 'wash';
 export type EquipmentKind = 'fridge' | 'kettle' | 'dishwasher';
 export type PayLevel = 'below' | 'market' | 'above';
@@ -45,8 +45,8 @@ export type StationId = 'sink' | 'shelf' | 'powder' | 'kettle' | 'whisk' | 'pour
 export type FurnitureKind =
   | 'table-one' | 'table-two' | 'booth-four' | 'bamboo-pot' | 'bonsai' | 'stone-lantern' | 'paper-lamp' | 'tea-shelf'
   | 'zen-garden' | 'koi-tank' | 'record-player' | 'cat-tree';
-export type FloorId = 'charcoal' | 'dark-oak' | 'checker' | 'tatami';
-export type WallId = 'black-brick' | 'slat-wood' | 'matcha-tile' | 'moss-wall';
+export type FloorId = 'charcoal' | 'sage' | 'sand' | 'dark-oak' | 'checker' | 'tatami';
+export type WallId = 'black-brick' | 'navy-brick' | 'plum-brick' | 'forest-brick' | 'slat-wood' | 'matcha-tile' | 'moss-wall';
 export interface GridCell { col: number; row: number }
 /** col and row are the smallest cell of the turned footprint. rot is in quarter turns. */
 export interface PlacedItem { id: string; kind: FurnitureKind; col: number; row: number; rot: 0 | 1 | 2 | 3 }
@@ -342,9 +342,11 @@ export interface BusinessState {
   /** The player's own figure. */
   avatar: MinifigLook;
   contracts: SupplyContract[];
+  /** Bills that came on top of the week's costs. They join the next week, so cash only falls when the boss buys something. */
+  owed?: number;
   /** Open week only. `paid` is already in `cash` before the week closes, `due` is what the week will cost, `share` the part of each sale that is kept,
    * `covered` what the costs already got, `kept` the rest, `others` what the other cafes hand over. */
-  till: { paid: number; sales: number; rated: number[]; visits: number; due: number; share: number; covered: number; kept: number; others: number; chances: number } | null;
+  till: { paid: number; sales: number; rated: number[]; visits: number; due: number; share: number; covered: number; kept: number; others: number; chances: number; handed: number; known: number } | null;
   /** Somebody at the door with an offer. Gone when the shift clock reaches `until`. */
   chance?: { kind: ChanceKind; until: number } | null;
   /** Stars from guests. A full jar pays out. */
@@ -400,6 +402,8 @@ export interface Branch {
   health: 'green' | 'amber' | 'red';
   healthReason: string;
   helpedWeek?: number;
+  /** How this cafe was decorated when it was last on screen. */
+  style?: { floor: FloorId; wall: WallId };
   lastProfit: number;
   /** Rival chain cafe nearby. */
   rivalNearby: boolean;
@@ -412,6 +416,8 @@ export interface DistrictState {
   attempts: number;
   manager: string | null;
   policyOverride: Partial<Policies> | null;
+  /** Upgrades for the whole district, bought in order. */
+  perks?: number;
 }
 export interface Staff {
   id: string; name: string; look: MinifigLook; role: StaffRole;
@@ -596,6 +602,7 @@ export type BusinessAction =
   /** The team visits a struggling cafe: cover, practice and a clean-up. */
   | { type: 'office/helpBranch'; branchId: string }
   | { type: 'office/takeChance'; choice: number }
+  | { type: 'office/buyPerk'; district: number }
   | { type: 'office/sellBranch'; branchId: string }
   | { type: 'office/takeLoan'; amount: number }
   | { type: 'office/repayLoan' }
@@ -662,7 +669,7 @@ export type GameEvent =
   | { type: 'shiftClosing' }
   | { type: 'shiftDone' }
   // business sim
-  | { type: 'purchase'; what: 'upgrade' | 'course' | 'furniture' | 'surface' | 'recipe' | 'branch' | 'stock' | 'service' | 'manager' | 'help'; id: string; cost: number }
+  | { type: 'purchase'; what: 'upgrade' | 'course' | 'furniture' | 'surface' | 'recipe' | 'branch' | 'stock' | 'service' | 'manager' | 'help' | 'perk'; id: string; cost: number }
   /** The sales of this week have paid for all its costs. */
   | { type: 'costsCovered'; amount: number }
   | { type: 'guestRated'; customerId: number; stars: number }

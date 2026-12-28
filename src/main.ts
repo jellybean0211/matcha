@@ -101,7 +101,7 @@ function boot(pipeline: Pipeline): void {
     if (state.phase === from) return;
     // The 100th cafe can be bought in the middle of a week. That week starts again after the ending.
     if (state.phase !== 'shift') { state.shift = null; businessSim.closeTill(state.business); }
-    state.auto = { left: state.phase === 'report' ? AUTO.reportSeconds : AUTO.officeSeconds, held: state.phase === 'office' && state.business.week === 1 && !state.business.history.length };
+    state.auto = { left: state.phase !== 'report' ? AUTO.officeSeconds : state.business.history.length <= AUTO.slowReports ? AUTO.slowSeconds : AUTO.reportSeconds, held: state.phase === 'office' && state.business.week === 1 && !state.business.history.length };
     emit({ type: 'phaseChanged', from, to: state.phase });
     setCamera(state.phase === 'ending' ? 'flyover' : 'counter');
   }

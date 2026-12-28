@@ -19,7 +19,7 @@ export class Parcels {
     return { box, y, age: 0 };
   });
   update({ shift, business: b }: Readonly<GameState>, dt: number, still: boolean): void {
-    const s = shift?.setup, waiting = s ? b.layout.items.filter((i) => !s.layout.items.some((x) => x.id === i.id)).length + b.upgrades.filter((u) => !s.upgrades.includes(u)).length + Number(s.layout.floor !== b.layout.floor) + Number(s.layout.wall !== b.layout.wall) : 0;
+    const s = shift?.setup, waiting = s ? b.layout.items.filter((i) => !s.layout.items.some((x) => x.id === i.id)).length + b.upgrades.filter((u) => !s.upgrades.includes(u)).length + (s.branchId === b.homeBranchId ? Number(s.layout.floor !== b.layout.floor) + Number(s.layout.wall !== b.layout.wall) : 0) : 0;
     this.boxes.forEach((p, i) => {
       if (i >= waiting) { p.box.visible = false; p.age = 0; return; }
       p.box.visible = true;

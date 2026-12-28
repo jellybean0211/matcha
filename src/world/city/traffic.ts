@@ -91,7 +91,8 @@ export class Traffic {
   clearToCross(): boolean {
     return this.lanes.every((lane) => lane.cars.every((c) => {
       const d = (CROSSING_X - c.x) * lane.dir;
-      return d < -9 || d > 12 + c.speed * 1.6;
+      // A car that stopped for you is clear too, or both sides wait forever.
+      return d < -9 || d > 12 + c.speed * 1.6 || (c.speed < 0.5 && d > VEHICLES[c.kind].length / 2 + 2);
     }));
   }
   update(dt: number, night: number, glow: GlowLayer): void {

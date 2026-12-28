@@ -15,6 +15,14 @@ const EFFECTS: Record<ChanceKind, [ChanceEffect, ChanceEffect]> = {
   music: [{ cash: -100, jar: 8 }, { stars: 0.03 }],
   birthday: [{ cash: -90, stars: 0.05 }, { jar: 5 }],
   break: [{ cash: -150, morale: 0.15 }, { cash: 140 }],
+  wedding: [{ cash: 340, morale: -0.05 }, { stars: 0.05 }],
+  school: [{ cash: -70, jar: 8 }, { cash: 190 }],
+  painter: [{ cash: -110, stars: 0.06 }, { jar: 4 }],
+  market: [{ cash: 260 }, { cash: 90, stars: 0.03 }],
+  runner: [{ cash: -60, jar: 7 }, { cash: 170 }],
+  chef: [{ cash: -130, stars: 0.07 }, { cash: 200 }],
+  gran: [{ jar: 6 }, { cash: 120, morale: 0.03 }],
+  dog: [{ cash: -40, jar: 6 }, { morale: 0.08 }],
 };
 const KINDS = Object.keys(EFFECTS) as ChanceKind[];
 /** A bigger company gets bigger offers. */

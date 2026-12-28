@@ -1,9 +1,9 @@
 /** The one thing worth saving for next. Shown with its price, so there is always something to fill. */
 import type { Action, BusinessState, FloorId, WallId } from '../../contract';
-import { COURSES, DISTRICTS, DRINK_IDS, EMPIRE, MONEY, RECIPES, UPGRADES, UPGRADE_IDS } from '../../data';
+import { COURSES, DISTRICTS, DRINK_IDS, EMPIRE, MONEY, PERK, PERKS, RECIPES, UPGRADES, UPGRADE_IDS } from '../../data';
 import { ambienceOf, DECOR, FLOORS, FURNITURE, FURNITURE_KINDS, seatsOf, WALLS } from '../../floor';
-import { branchCost, branchesIn, canBuySite } from '../../selectors';
-import { courseArt, districtArt, furnitureArt, surfaceArt, upgradeArt } from './art';
+import { branchCost, branchesIn, canBuySite, perkCost } from '../../selectors';
+import { courseArt, districtArt, furnitureArt, perkArt, surfaceArt, upgradeArt } from './art';
 import type { Html } from './html';
 import { bestSite, money } from './model';
 import { drinkArt } from './parts';
@@ -37,16 +37,22 @@ function cafe(b: BusinessState): Step | null {
     command: { type: 'office/buyBranch', ...site }, wait: opening ? { have: 0, need: 1, why: 'The other sites open after a good grand opening', label: 'Grand opening first' } : proof ? { have: b.profitableWeeks, need: MONEY.profitableWeeksForSecondBranch, why: 'The landlord wants two weeks with a profit', label: `${MONEY.profitableWeeksForSecondBranch} weeks with a profit` } : undefined,
   };
 }
-/** Costs at most this share of the big step, so it never sets the plan back by much. */
+/** Costs at most this share of the big step, so it never sets the plan back by much. It stays the same until it is bought. */
 const TREAT_SHARE = 0.45, MOST_SEATS = 14;
 export function smallStep(b: BusinessState, step: Step): Step | null {
-  const limit = Math.min(b.cash - (step.wait ? step.cost : 0), step.cost * TREAT_SHARE), has = (k: string) => b.layout.items.some((i) => i.kind === k), seats = seatsOf(b.layout).length;
+  const limit = step.cost * TREAT_SHARE, has = (k: string) => b.layout.items.some((i) => i.kind === k), seats = seatsOf(b.layout).length;
   const pieces = FURNITURE_KINDS.filter((k) => (FURNITURE[k].seats.length ? k !== 'table-one' && seats < MOST_SEATS : !has(k))).map((kind): Step => ({ id: `piece-${kind}`, name: FURNITURE[kind].name, why: FURNITURE[kind].seats.length ? `+${FURNITURE[kind].seats.length} seats` : 'A nicer room', art: furnitureArt(kind), cost: FURNITURE[kind].cost, command: { type: 'ui/buyPiece', kind }, tab: FURNITURE[kind].seats.length ? 'equipment' : 'decorate' }));
   const floors = (Object.keys(FLOORS) as FloorId[]).filter((id) => FLOORS[id].ambience > FLOORS[b.layout.floor].ambience).map((id): Step => ({ id, name: FLOORS[id].name, why: 'New floor', art: surfaceArt(id), cost: FLOORS[id].cost, command: { type: 'office/setFloor', floor: id }, tab: 'decorate' }));
   const walls = (Object.keys(WALLS) as WallId[]).filter((id) => WALLS[id].ambience > WALLS[b.layout.wall].ambience).map((id): Step => ({ id, name: WALLS[id].name, why: 'New walls', art: surfaceArt(id), cost: WALLS[id].cost, command: { type: 'office/setWall', wall: id }, tab: 'decorate' }));
   const all = ambienceOf(b.layout) >= DECOR.maxAmbience ? pieces.filter((s) => s.tab === 'equipment') : [...pieces, ...floors, ...walls];
   // Seats earn the most, so they come first.
-  return all.filter((s) => s.cost <= limit).sort((x, y) => Number(y.tab === 'equipment') - Number(x.tab === 'equipment') || y.cost - x.cost)[0] ?? null;
+  return all.filter((s) => s.cost <= limit).sort((x, y) => Number(y.tab === 'equipment') - Number(x.tab === 'equipment') || x.cost - y.cost)[0] ?? null;
+}
+/** The other way to grow: more guests for the cafes you have. */
+export function perkStep(b: BusinessState): Step | null {
+  const options = b.districts.filter((d) => (d.perks ?? 0) < PERKS.length && branchesIn(b, d.id).length >= PERK.minCafes).sort((x, y) => perkCost(b, x.id) / branchesIn(b, x.id).length - perkCost(b, y.id) / branchesIn(b, y.id).length);
+  const d = options[0];
+  return d ? { id: `perk-${d.id}-${(d.perks ?? 0) + 1}`, name: PERKS[d.perks ?? 0].name, why: `+${Math.round(PERK.guests * 100)}% guests, ${DISTRICTS[d.id - 1].name}`, art: perkArt(d.perks ?? 0), cost: perkCost(b, d.id), command: { type: 'office/buyPerk', district: d.id }, tab: 'city' } : null;
 }
 /** Every extra cafe can have a bad week, so the card only lights up with something left in the till. */
 export const reserve = (b: BusinessState, step: Step): number => (step.tab === 'city' && b.branches.length > 1 ? 300 * b.branches.length : 0);

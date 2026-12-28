@@ -38,8 +38,10 @@ export const FURNITURE: Record<FurnitureKind, FurnitureSpec> = {
   'cat-tree': { name: 'Cafe cat', group: 'decor', cost: 3000, ambience: 20, w: 1, d: 1, seats: [] },
 };
 export const FURNITURE_KINDS = Object.keys(FURNITURE) as FurnitureKind[];
-export const FLOORS = { charcoal: { name: 'Charcoal tile', cost: 0, ambience: 0 }, 'dark-oak': { name: 'Dark oak', cost: 1200, ambience: 6 }, checker: { name: 'Black and cream checks', cost: 1500, ambience: 8 }, tatami: { name: 'Tatami', cost: 2200, ambience: 12 } } as const;
-export const WALLS = { 'black-brick': { name: 'Black brick', cost: 0, ambience: 0 }, 'slat-wood': { name: 'Slatted wood', cost: 1400, ambience: 7 }, 'matcha-tile': { name: 'Matcha tile', cost: 1800, ambience: 10 }, 'moss-wall': { name: 'Moss wall', cost: 3200, ambience: 16 } } as const;
+export const FLOORS = { charcoal: { name: 'Charcoal tile', cost: 0, ambience: 0 }, sage: { name: 'Sage tile', cost: 0, ambience: 0 }, sand: { name: 'Sand tile', cost: 0, ambience: 0 }, 'dark-oak': { name: 'Dark oak', cost: 1200, ambience: 6 }, checker: { name: 'Black and cream checks', cost: 1500, ambience: 8 }, tatami: { name: 'Tatami', cost: 2200, ambience: 12 } } as const;
+export const WALLS = { 'black-brick': { name: 'Black brick', cost: 0, ambience: 0 }, 'navy-brick': { name: 'Navy brick', cost: 0, ambience: 0 }, 'plum-brick': { name: 'Plum brick', cost: 0, ambience: 0 }, 'forest-brick': { name: 'Forest brick', cost: 0, ambience: 0 }, 'slat-wood': { name: 'Slatted wood', cost: 1400, ambience: 7 }, 'matcha-tile': { name: 'Matcha tile', cost: 1800, ambience: 10 }, 'moss-wall': { name: 'Moss wall', cost: 3200, ambience: 16 } } as const;
+/** Each new cafe opens in the next of these, until the boss buys something nicer. */
+export const STYLES = [{ floor: 'charcoal', wall: 'black-brick' }, { floor: 'sand', wall: 'navy-brick' }, { floor: 'sage', wall: 'plum-brick' }, { floor: 'charcoal', wall: 'forest-brick' }, { floor: 'sage', wall: 'navy-brick' }, { floor: 'sand', wall: 'plum-brick' }, { floor: 'sand', wall: 'forest-brick' }] as const;
 export const DECOR = { maxAmbience: 100, patienceBonus: 0.15, ratingBonus: 0.1, resale: 0.5 } as const;
 
 export const cellCenter = (c: GridCell): { x: number; z: number } => ({ x: GRID.originX + c.col * GRID.cell, z: GRID.originZ + c.row * GRID.cell });

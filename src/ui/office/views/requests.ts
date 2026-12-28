@@ -8,24 +8,26 @@ import { face, stranger, talk } from '../parts';
 import { LINES } from '../words';
 
 /** What an answer moves and which way. '?' = it may go either way. */
-const EFFECTS: Partial<Record<EventKind, Record<string, [GlyphId, '▲▲' | '▲' | '?' | '▼' | '▼▼']>>> = {
+const EFFECTS: Partial<Record<EventKind, Record<string, [GlyphId, '▲▲' | '▲' | '=' | '?' | '▼' | '▼▼']>>> = {
   'raise-request': { agree: ['smile', '▲▲'], bonus: ['smile', '▲'], refuse: ['frown', '▼▼'] },
   poaching: { match: ['smile', '▲▲'], talk: ['guest', '?'], 'let-go': ['guest', '▼'] },
   'staff-conflict': { mediate: ['smile', '▲'], ignore: ['frown', '▼'] },
   'star-employee': { promote: ['skill', '▲▲'], thank: ['frown', '▼'] },
   'no-show': { agency: ['guest', '▲'], manage: ['speed', '▼'] },
-  'bad-batch': { accept: ['cup', '▼'], 'send-back': ['box', '▼'] },
+  'bad-batch': { accept: ['coin', '▲'], 'send-back': ['cup', '▲'] },
   'fridge-failure': { repair: ['wrench', '▲▲'], patch: ['wrench', '?'], wait: ['cup', '▼'] },
   'equipment-failure': { repair: ['wrench', '▲▲'], patch: ['wrench', '?'], wait: ['cup', '▼'] },
   'late-shipment': { emergency: ['box', '▲'], wait: ['box', '▼'] },
-  'street-festival': { join: ['guest', '▲▲'], skip: ['guest', '▲'] },
-  'office-opening': { flyers: ['guest', '▲▲'], wait: ['guest', '▲'] },
+  'street-festival': { join: ['guest', '▲▲'], skip: ['guest', '='] },
+  'office-opening': { flyers: ['guest', '▲▲'], wait: ['guest', '='] },
   'food-critic': { prepare: ['cup', '▲'], 'act-normal': ['cup', '?'] },
   'viral-review': { respond: ['guest', '▼'], 'stay-quiet': ['guest', '▼▼'], celebrate: ['guest', '▲▲'], enjoy: ['guest', '▲'] },
   'rival-opens': { loyalty: ['guest', '▲'], ignore: ['guest', '▼'] },
   'rival-price-cut': { vouchers: ['guest', '▼'], hold: ['guest', '▼▼'] },
   'review-dispute': { compensate: ['star', '▲'], decline: ['star', '▼'] },
 };
+/** What a free answer really means. */
+const NOTES: Record<string, string> = { 'bad-batch:accept': 'Saves 30%, duller drinks', 'bad-batch:send-back': 'Good drinks only', 'street-festival:skip': 'Nothing changes', 'office-opening:wait': 'Nothing changes' };
 /** These answers raise a wage for good, so the price is per week. */
 const WEEKLY = ['agree', 'match', 'promote'];
 
@@ -45,6 +47,6 @@ export function requestCard(b: BusinessState): Html | '' {
     <div class="o-choices">${item.choices.map((c) => {
       const effect = EFFECTS[item.kind]?.[c.id], tone = effect?.[1].startsWith('▲') ? 'good' : effect?.[1].startsWith('▼') ? 'bad' : 'plain', detail = `${c.detail}${c.id === item.defaultChoiceId ? '. This happens if you do not answer' : ''}`;
       return h`<button type="button" class="o-choice" data-testid="inbox-choice-${c.id}" data-tip="${detail}" aria-description="${detail}" ${off(c.cost > 0 && c.cost > b.cash)} ${on({ type: 'office/resolveInbox', itemId: item.id, choiceId: c.id })}>
-        ${effect ? h`<span class="o-effect ${tone}" aria-hidden="true">${glyph(effect[0])}<i>${effect[1]}</i></span>` : ''}<b>${c.label}</b><span class="num">${c.cost > 0 ? `${money(c.cost)}${WEEKLY.includes(c.id) ? '/wk' : ''}` : 'Free'}</span></button>`;
+        ${effect ? h`<span class="o-effect ${tone}" aria-hidden="true">${glyph(effect[0])}<i>${effect[1]}</i></span>` : ''}<b>${c.label}</b><span class="num">${c.cost > 0 ? `${money(c.cost)}${WEEKLY.includes(c.id) ? '/wk' : ''}` : NOTES[`${item.kind}:${c.id}`] ?? 'Free'}</span></button>`;
     })}</div></article>`;
 }

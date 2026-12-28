@@ -2,11 +2,11 @@
 import type { ActionResult, BusinessAction, BusinessState, Emit, GameState, Policies } from '../../contract';
 import { BARISTA, COURSES, HELP, RECIPES, SUPPLIERS, UPGRADES } from '../../data';
 import { DECOR } from '../../floor';
-import { arrivalWeek, canBuyCourse, canBuyRecipe, canBuyUpgrade, canHelpBranch, clamp, fail, findBranch, formatMoney, hasSystem, helpCost, matchaStockId, OK, policiesFor, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
+import { arrivalWeek, canBuyCourse, canBuyPerk, canBuyRecipe, canBuyUpgrade, canHelpBranch, clamp, fail, findBranch, formatMoney, hasSystem, helpCost, matchaStockId, OK, perkCost, policiesFor, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
 import { charge, spendCapital } from './books';
 import { takeChance } from './chances';
 import { resolveInbox } from './decisions';
-import { buyBranch, fireManager, hireManager, sellBranch } from './empire';
+import { buyBranch, goHome, fireManager, hireManager, sellBranch } from './empire';
 import { repairEquipment, serviceEquipment } from './equipment';
 import { repayLoan, takeLoan } from './finance';
 import { moveItem, placeItem, sellItem, setAvatar, setFloor, setWall } from './room';
@@ -91,7 +91,7 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
     case 'office/setAvatar': return setAvatar(b, action.look);
     case 'office/chooseBranch':
       if (branch!.status === 'closed') return fail('This branch is closed this week.');
-      b.homeBranchId = action.branchId;
+      goHome(b, action.branchId);
       return OK;
     case 'office/buyUpgrade': {
       const allowed = canBuyUpgrade(b, action.upgrade);
@@ -127,6 +127,14 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
       return OK;
     }
     case 'office/buyBranch': return buyBranch(state, action.district, action.site, emit);
+    case 'office/buyPerk': {
+      const allowed = canBuyPerk(b, action.district), d = b.districts[action.district - 1], cost = perkCost(b, action.district);
+      if (!allowed.ok) return allowed;
+      spendCapital(b, cost);
+      d.perks = (d.perks ?? 0) + 1;
+      emit({ type: 'purchase', what: 'perk', id: `${d.id}:${d.perks}`, cost });
+      return OK;
+    }
     case 'office/takeChance': return takeChance(b, action.choice, emit);
     case 'office/helpBranch': {
       const allowed = canHelpBranch(b, branch!);

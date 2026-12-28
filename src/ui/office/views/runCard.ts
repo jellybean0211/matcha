@@ -1,13 +1,13 @@
 /** The card in the corner: how the open cafe is doing, or when the next week starts. It is drawn on its own, several times a second. */
 import type { GameState } from '../../../contract';
 import { EMPIRE, MONEY, ORDERS_PER_CUSTOMER, SHIFT, SPEEDS } from '../../../data';
-import { clamp, homeBranch } from '../../../selectors';
+import { clamp, findBranch, homeBranch } from '../../../selectors';
 import { jarCash, jarSize } from '../../../sim/business/till';
 import { billArt, glyph, jarArt } from '../art';
 import { h, type Html, off, on } from '../html';
 import { expectedCustomers, money, percent } from '../model';
 import { button, fact, segmented } from '../parts';
-import { nextStep, reserve, smallStep, type Step } from '../steps';
+import { nextStep, perkStep, reserve, smallStep, type Step } from '../steps';
 
 export const inDanger = ({ business: b }: Readonly<GameState>): boolean => b.negativeWeeks > 0 || b.cash < 0;
 /** Picture, bar and one button. The bar is your cash against the price. */
@@ -19,12 +19,11 @@ export function stepCard(b: GameState['business']): Html | '' {
     <span class="o-art">${s.art}</span><div><b>${s.name}</b><small>${keep && !ready && !s.wait ? `+ ${money(keep)} kept in the till` : s.why}</small></div>
     <button type="button" class="btn ${ready ? 'btn-primary' : ''} o-small num" data-testid="step-buy" ${off(!ready)} ${on(s.command)} ${keep && !ready && !s.wait ? h`data-tip="${money(s.cost + keep - b.cash)} to go. ${money(keep)} stays in the till for a bad week"` : ''}>${money(s.cost)}</button>
     ${s.wait ? h`<span class="o-pips" data-testid="step-wait" data-have="${s.wait.have}" data-tip="${s.wait.why}">${Array.from({ length: s.wait.need }, (_, i) => h`<i class="${i < s.wait!.have ? 'on' : ''}">${glyph(i < s.wait!.have ? 'check' : 'chart')}</i>`)}<small>${s.wait.label}</small></span>`
-      : h`<span class="o-track"><u style="width:${(share * 100).toFixed(1)}%"></u>${keep ? h`<i style="left:${((s.cost / (s.cost + keep)) * 100).toFixed(1)}%"></i>` : ''}</span>`}</div>${ready ? '' : treat(b, s)}`;
+      : h`<span class="o-track"><u style="width:${(share * 100).toFixed(1)}%"></u>${keep ? h`<i style="left:${((s.cost / (s.cost + keep)) * 100).toFixed(1)}%"></i>` : ''}</span>`}</div>${row(perkStep(b), 'perk', b)}${ready ? '' : row(smallStep(b, s), 'treat', b)}`;
 }
-/** Something small to buy now, while the next big step is still out of reach. */
-function treat(b: GameState['business'], step: Step): Html | '' {
-  const t = smallStep(b, step);
-  return t ? h`<div class="o-treat" data-testid="treat" data-key="treat"><span class="o-art">${t.art}</span><div><b>${t.name}</b><small>${t.why}</small></div><button type="button" class="btn o-small num" data-testid="treat-buy" ${on(t.command)}>${money(t.cost)}</button></div>` : '';
+/** A second choice under the big one: a district upgrade, or something small while the big step is out of reach. */
+function row(t: Step | null, id: 'treat' | 'perk', b: GameState['business']): Html | '' {
+  return t ? h`<div class="o-treat ${id}" data-testid="${id}" data-key="${id}"><span class="o-art">${t.art}</span><div><b>${t.name}</b><small>${t.why}</small></div><button type="button" class="btn o-small num" data-testid="${id}-buy" ${off(t.cost > b.cash)} ${on(t.command)}>${money(t.cost)}</button></div>` : '';
 }
 function jar(b: GameState['business']): Html {
   const size = jarSize(b);
@@ -35,13 +34,21 @@ function costs(b: GameState['business']): Html | '' {
   const { till } = b;
   if (!till?.due) return '';
   const done = till.covered >= till.due;
-  return h`<div class="o-meter costs ${done ? 'done' : ''}" data-testid="costs" data-have="${Math.round(till.covered)}" data-tip="${done ? 'Wages, rent, stock and tax are paid. The rest of the week is profit' : `Wages, rent, stock and tax: ${money(till.due)} this week. Each sale pays a part, the rest is yours`}">${billArt}<span class="o-track"><u style="width:${((till.covered / till.due) * 100).toFixed(1)}%"></u></span><small>Costs</small><b class="num">${done ? 'Paid' : h`${money(till.covered)}<small> / ${money(till.due)}</small>`}</b></div>`;
+  return h`<div class="o-meter costs ${done ? 'done' : ''}" data-testid="costs" data-have="${Math.round(till.covered)}" data-tip="${done ? 'Wages, rent, stock and tax are paid. The rest of the week is profit' : `Wages, rent, stock and tax: ${money(till.due)} this week. Each sale pays a part, the rest is yours`}">${billArt}<span class="o-track"><u style="width:${((till.covered / till.due) * 100).toFixed(1)}%"></u></span><small>Bills</small><b class="num">${done ? 'Paid' : h`${money(till.covered)}<small> / ${money(till.due)}</small>`}</b></div>`;
+}
+/** The most common reason to leave, and what helps against it. */
+function lostWhy(s: NonNullable<GameState['shift']>): { word: string; tip: string } {
+  const gone = s.experiences.filter((e) => e.outcome !== 'served'), n = (o: string) => gone.filter((e) => e.outcome === o).length;
+  if (gone.some((e) => e.causes.includes('out-of-stock'))) return { word: 'sold out', tip: 'Their drink was sold out. A deeper stock budget helps' };
+  if (n('turned-away') >= Math.max(1, gone.length / 2)) return { word: 'no seat', tip: 'Every seat was taken. More tables help' };
+  if (n('walked-out') >= gone.length / 2) return { word: 'waited', tip: 'They waited too long. Faster tools or a nicer room help' };
+  return { word: 'unhappy', tip: 'The drink was wrong. Courses and a fine sieve help' };
 }
 /** What is going on in town, and what it does to the number of guests. */
 function news(b: GameState['business']): Html[] {
   const home = homeBranch(b);
   return b.events.filter((e) => e.demand !== 1 && e.startWeek <= b.week && e.endWeek >= b.week && (e.branchId === null || e.branchId === home.id) && (e.district === null || e.district === home.district)).slice(0, 2)
-    .map((e) => fact(e.demand > 1 ? 'smile' : 'frown', `${e.title}. ${e.detail}`, `${e.demand > 1 ? '+' : '−'}${Math.round(Math.abs(e.demand - 1) * 100)}%`, e.demand > 1 ? 'good' : 'bad'));
+    .map((e) => fact(e.demand > 1 ? 'smile' : 'frown', `${e.title}. ${e.detail}`, `${e.demand > 1 ? '+' : '−'}${Math.round(Math.abs(e.demand - 1) * 100)}% guests`, e.demand > 1 ? 'good' : 'bad'));
 }
 export function runCard(state: Readonly<GameState>): Html {
   const s = state.shift, b = state.business, home = homeBranch(b), danger = inDanger(state);
@@ -52,16 +59,16 @@ export function runCard(state: Readonly<GameState>): Html {
     const minutes = Math.floor((s.hour * 60) / 5) * 5, t = s.totals, lost = t.walkedOut + t.turnedAway;
     const taken = (t.sales + t.tips - t.refunds - t.compensation) * ORDERS_PER_CUSTOMER;
     return h`<aside class="o-start panel ${danger ? 'danger' : ''}" data-testid="run-card">${low}
-      <div class="o-run-day"><span class="num" data-testid="clock">${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}</span><span class="o-track"><u style="width:${(clamp(s.time / SHIFT.seconds) * 100).toFixed(1)}%"></u></span></div>
-      <div class="o-factbar">${fact('coin', 'Taken this week', h`<span data-testid="till">${money(taken)}</span>`)}${fact('guest', `Guests served. Each one you see stands for ${ORDERS_PER_CUSTOMER}`, (t.served * ORDERS_PER_CUSTOMER).toLocaleString('en-US'))}${news(b)}${lost ? fact('frown', 'Guests who left without a drink', (lost * ORDERS_PER_CUSTOMER).toLocaleString('en-US'), 'bad') : ''}</div>
+      <small class="o-here" data-testid="cafe-name">${findBranch(b, s.setup.branchId)?.name ?? ''}</small><div class="o-run-day"><span class="num" data-testid="clock">${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}</span><span class="o-track"><u style="width:${(clamp(s.time / SHIFT.seconds) * 100).toFixed(1)}%"></u></span></div>
+      <div class="o-factbar">${fact('coin', 'Taken this week', h`<span data-testid="till">${money(taken)}</span>`)}${fact('guest', `Guests served. Each one you see stands for ${ORDERS_PER_CUSTOMER}`, (t.served * ORDERS_PER_CUSTOMER).toLocaleString('en-US'))}${news(b)}${lost ? fact('frown', `${lostWhy(s).tip}`, h`${(lost * ORDERS_PER_CUSTOMER).toLocaleString('en-US')} <small>${lostWhy(s).word}</small>`, 'bad') : ''}</div>
       ${s.setup.grandOpening ? h`<p><strong>Grand opening.</strong> Needs ${percent(EMPIRE.grandOpeningQuality)} quality.</p>` : ''}
       <div class="o-meters">${costs(b)}${jar(b)}</div>${stepCard(b)}${controls}</aside>`;
   }
   const view = state.view.camera, first = b.week === 1 && !b.history.length, open = b.inbox.length, closed = b.branches.every((x) => x.status === 'closed'), guests = expectedCustomers(b, home);
   return h`<aside class="o-start panel ${danger ? 'danger' : ''}" data-testid="run-card">${low}
-    <div class="o-start-where"><strong data-testid="run-status">${open ? h`Your answer?${view === 'map' ? h` ${button('Look', { type: 'ui/close' }, { small: true, kind: 'primary', id: 'go-request' })}` : ''}` : first ? 'Ready to open' : state.auto.held ? 'On hold' : `Opens in ${Math.max(1, Math.ceil(state.auto.left))} s`}</strong>${closed ? h`<span class="o-bad">Closed this week</span>` : h`<span class="o-crowd" data-testid="expected-guests" data-value="${guests}" data-tip="About ${guests * ORDERS_PER_CUSTOMER} guests this week. Seats, ambience and stars bring more"><b class="num">${(guests * ORDERS_PER_CUSTOMER).toLocaleString('en-US')}</b>${Array.from({ length: guests }, () => glyph('guest'))}</span>`}</div>
+    <div class="o-start-where"><span><small data-testid="cafe-name">${home.name}</small><strong data-testid="run-status">${open ? h`Your answer?` : first ? 'Ready to open' : state.auto.held ? 'On hold' : `Opens in ${Math.max(1, Math.ceil(state.auto.left))} s`}</strong></span>${closed ? h`<span class="o-bad">Closed this week</span>` : h`<span class="o-crowd" data-testid="expected-guests" data-value="${guests}" data-tip="About ${guests * ORDERS_PER_CUSTOMER} guests this week. Seats, ambience and stars bring more"><b class="num">${(guests * ORDERS_PER_CUSTOMER).toLocaleString('en-US')}</b>${Array.from({ length: Math.min(10, guests) }, () => glyph('guest'))}</span>`}</div>
     ${news(b).length ? h`<div class="o-factbar">${news(b)}</div>` : ''}
     ${home.status === 'pending' ? h`<p><strong>Grand opening.</strong> Needs ${percent(EMPIRE.grandOpeningQuality)} quality.</p>` : ''}
     ${open ? '' : stepCard(b)}
-    <div class="o-run-row">${button(open ? 'Skip and open' : 'Open now', { type: 'office/startShift' }, { kind: open ? 'ghost' : 'primary', id: 'start-shift' })}${first || open ? '' : button(state.auto.held ? 'Release' : 'Hold', { type: 'shell/setAuto', held: !state.auto.held }, { small: true, id: 'hold-week' })}</div>${first || open ? '' : controls}</aside>`;
+    <div class="o-run-row">${open && view === 'map' ? button('Hear them out', { type: 'ui/close' }, { kind: 'primary', id: 'go-request' }) : ''}${button(open ? 'Skip and open' : 'Open now', { type: 'office/startShift' }, { kind: open ? 'ghost' : 'primary', id: 'start-shift' })}${first || open ? '' : button(state.auto.held ? 'Release' : 'Hold', { type: 'shell/setAuto', held: !state.auto.held }, { small: true, id: 'hold-week' })}</div>${first || open ? '' : controls}</aside>`;
 }
