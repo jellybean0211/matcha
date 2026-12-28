@@ -548,9 +548,15 @@ button.o-site:hover { filter: brightness(1.2); }
 .o-here { margin-bottom: -8px; } .o-start .o-fact small { display: inline; font-size: 12px; } .o-crowd .o-glyph { width: 15px; margin-left: -4px; } .o-crowd b { margin-right: 6px; }
 .o-treat.perk { border: 1px solid var(--matcha-dim); }
 .o-treat + .o-treat { margin-top: -6px; }
+.o-opening { display: grid; grid-template-columns: 1fr auto; gap: 5px; } .o-opening small { display: inline; } .o-opening .o-track { grid-column: 1 / -1; position: relative; height: 12px; border-radius: 6px; } .o-opening .o-track u { background: var(--amber); } .o-opening.good .o-track u { background: var(--matcha); } .o-opening .o-track i { position: absolute; top: 0; bottom: 0; width: 3px; background: var(--text); }
+.o-root:has(.o-panel.city) .o-pop.big { left: calc(50% + 190px); }
 .o-perks { display: flex; gap: 3px; margin-top: 2px; } .o-perks i { width: 14px; height: 5px; border-radius: 2px; background: var(--panel-3); } .o-perks i.on { background: #e6c25a; }
 .o-meter { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 2px 8px; } .o-meter > svg { grid-row: 1 / 3; } .o-meter > small { grid-area: 1 / 2; } .o-meter > b { grid-area: 1 / 3; } .o-meter > .o-track { grid-area: 2 / 2 / 3 / 4; height: 9px; }
 @media (max-height: 800px) {
   .o-corner:has(.o-chance) :is(.o-treat, .o-step) { display: none; }
   .o-report-hero > strong { font-size: 46px; } .o-report-hero { gap: 8px; padding-top: 12px; } .o-report .o-speaker .o-face { width: 64px; height: 70px; } .o-banner.won .o-art { height: 60px; } .o-report footer { padding: 10px 24px; }
 }
+.o-hello { padding: 7px 12px; border-radius: 14px; background: var(--text); color: var(--bg); font-size: 14px; font-weight: 650; white-space: nowrap; box-shadow: 0 4px 14px rgb(0 0 0 / .4); }
+.o-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .o-sum > div { display: grid; grid-template-columns: 26px 1fr; gap: 0 8px; align-items: center; padding: 9px 10px; border-radius: 10px; background: var(--panel-2); } .o-sum .o-glyph { width: 24px; height: 24px; grid-row: 1 / 3; color: var(--matcha); } .o-sum .bad .o-glyph { color: var(--text-2); } .o-sum b { font-size: 18px; }
+.o-moved { display: grid; gap: 4px; padding: 8px 12px; border-radius: 10px; background: var(--panel-2); font-size: 14px; } .o-moved span { display: flex; align-items: center; gap: 7px; } .o-moved .good b, .o-moved .good .o-glyph { color: var(--matcha-strong); } .o-moved .bad b, .o-moved .bad .o-glyph { color: var(--red); }
+.o-seg .o-chips { position: static; justify-content: center; }

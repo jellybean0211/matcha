@@ -174,8 +174,10 @@ export class Sites {
     this.paintLot(i);
   }
   /** Returns true while a cafe moves, so the shadow map must refresh. */
-  update(selected: { district: number; site: number } | null, time: number, dt: number): boolean {
+  update(selected: { district: number; site: number; closeUp?: boolean } | null, time: number, dt: number): boolean {
     let moving = false;
+    this.beacons.visible = !selected?.closeUp;
+    this.marker.visible = this.markerIndex >= 0 && !selected?.closeUp;
     for (let i = 0; i < N; i++) {
       const s = this.sites[i];
       if (s.motion !== 'still') {

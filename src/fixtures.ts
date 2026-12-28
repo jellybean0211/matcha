@@ -201,7 +201,14 @@ export function makeFixture(name: FixtureName, seed = 1): GameState {
       state.shift = busyShift(state, name === 'shift-dialogue');
       if (name === 'shift-night') Object.assign(state.shift, { time: 165, hour: 19 });
       break;
-    case 'district-full': empire(10, 16, 60_000); b.reports = [sampleReport(state)]; break;
+    case 'district-full':
+      empire(10, 16, 60_000);
+      // What a player really owns by now.
+      Object.assign(b, { courses: 2, upgrades: ['sieve', 'whisk'] });
+      if (!b.recipes.includes('hojicha-latte')) b.recipes.push('hojicha-latte');
+      b.layout = { floor: 'dark-oak', wall: 'black-brick', items: [...b.layout.items, { id: 'f-20', kind: 'table-two', col: 8, row: 7, rot: 0 }, { id: 'f-21', kind: 'booth-four', col: 5, row: 5, rot: 0 }, { id: 'f-22', kind: 'paper-lamp', col: 12, row: 6, rot: 0 }, { id: 'f-23', kind: 'bonsai', col: 0, row: 5, rot: 0 }] };
+      restock(state);
+      b.reports = [sampleReport(state)]; break;
     case 'empire-12': empire(12, 22, 48_000); break;
     case 'empire-99': empire(99, 60, 850_000); break;
     case 'empire-100': case 'ending':

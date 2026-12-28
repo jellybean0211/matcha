@@ -23,6 +23,8 @@ function guestMix(b: BusinessState, grandOpening: boolean): Record<CustomerType,
   return w;
 }
 
+/** The first month is for finding your feet. */
+export const CALM_WEEKS = 5;
 export function prepareShift(state: GameState, emit: Emit): ShiftSetup {
   const b = state.business;
   for (const item of b.inbox) resolveDefault(b, item, emit);
@@ -34,9 +36,9 @@ export function prepareShift(state: GameState, emit: Emit): ShiftSetup {
   shareStock(b);
   refreshHealth(b);
   const setup = createSetup(state);
-  // A shift has whole customers, so the fraction becomes a chance. Over many weeks demand still counts in full.
+  // The same rounding as the forecast on screen, so it comes true.
   const guests = expectedGuests(b, branch);
-  const whole = Math.floor(guests) + (roll(b) < guests % 1 ? 1 : 0) + (b.upgrades.includes('neon') ? UPGRADE_EFFECTS.neonCustomers : 0);
+  const whole = Math.round(guests) + (b.upgrades.includes('neon') ? UPGRADE_EFFECTS.neonCustomers : 0);
   const repeats = Object.values(b.repeatSituations).reduce((s, n) => s + n, 0);
   const { roster } = policiesFor(b, branch.district);
   return {
@@ -44,7 +46,7 @@ export function prepareShift(state: GameState, emit: Emit): ShiftSetup {
     customerCount: branch.status === 'closed' ? 0 : clamp(whole, SHIFT.minCustomers, SHIFT.maxCustomers),
     typeWeights: guestMix(b, setup.grandOpening),
     qualityBonus: leafBonus(b, branch, policiesFor(b, branch.district)),
-    difficultRate: hasSystem(b, 'difficult-customers') ? Math.min(TUNING.maxDifficultRate, REVIEWS.difficultRate + repeats * TUNING.repeatDifficult) : 0,
+    difficultRate: hasSystem(b, 'difficult-customers') ? (b.week < CALM_WEEKS ? 0.4 : 1) * Math.min(TUNING.maxDifficultRate, REVIEWS.difficultRate + repeats * TUNING.repeatDifficult) : 0,
     staff: setup.staff.map((s) => ({ ...s, speed: clamp(s.speed * (roster === 'lean' ? 0.7 : roster === 'full' ? 1.2 : 1), 0.1, 1) })),
   };
 }

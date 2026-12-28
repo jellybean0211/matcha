@@ -1,7 +1,7 @@
 /** Plain-language reasons for the weekly report. */
 import type { BranchReport, BusinessState, ChangeReason, PnL, PnLLine, ShiftResult } from '../../contract';
-import { SEASONS, WEATHER } from '../../data';
-import { calendar, clamp, seasonOf } from '../../selectors';
+import { ORDERS_PER_CUSTOMER, SEASONS, WEATHER } from '../../data';
+import { calendar, clamp, pnlTotal, seasonOf } from '../../selectors';
 import type { DemandFactors } from './books';
 import type { BranchWeek } from './week';
 
@@ -67,23 +67,26 @@ export function explainCompany(b: BusinessState, company: PnL, before: PnL | und
     return moved ? salesReason(b, moved, factors[moved.branchId], old[moved.branchId], up, first ? NORMAL_ORDERS : rowsBefore?.find((x) => x.branchId === moved.branchId)?.orders) : 'Sales changed.';
   };
   const list = differences(company, before ?? BASE, sales).filter((c) => !first || !['rent', 'overheads', 'wages'].includes(c.line));
-  const [ingredients, rest] = [list.filter((c) => c.line === 'ingredients'), list.filter((c) => c.line !== 'ingredients')];
+  const [ingredients, others] = [list.filter((c) => c.line === 'ingredients'), list.filter((c) => c.line !== 'ingredients')];
   const isNew = (r: BranchReport) => !rowsBefore?.some((x) => x.branchId === r.branchId), added = first ? [] : rows.filter(isNew);
-  if (added.length) return [{ line: 'sales' as const, amount: Math.round(added.reduce((s, r) => s + r.profit, 0)), text: added.length === 1 ? `Profit of ${added[0].name}.` : `Profit of ${added.length} new cafes.` }, ...rest.filter((c) => !['sales', 'tips', 'wages', 'rent', 'overheads'].includes(c.line)), ...ingredients].slice(0, 5);
-  if (first) return [{ line: 'sales' as const, amount: Math.round(company.sales + company.tips), text: 'Sales and tips.' }, { line: 'wages' as const, amount: Math.round(company.wages + company.rent + company.overheads), text: 'Wages and rent.' }, ...ingredients.map((c) => ({ ...c, amount: Math.round(company.ingredients + company.waste), text: 'Ingredients.' }))];
-  return [...rest, ...ingredients].slice(0, 5);
+  if (added.length) {
+    const fresh = Math.round(added.reduce((n, r) => n + r.profit, 0)), tax = Math.round(company.tax - before!.tax), rest = Math.round(pnlTotal(company) - pnlTotal(before!)) - fresh - tax;
+    return [{ line: 'sales' as const, amount: fresh, text: added.length === 1 ? `Profit of ${added[0].name}.` : `Profit of ${added.length} new cafes.` }, { line: 'overheads' as const, amount: rest, text: `Your other cafes. ${sales(rest > 0).startsWith('A new branch') || sales(rest > 0).includes('new branches') ? '' : sales(rest > 0)}`.trim() }, { line: 'tax' as const, amount: tax, text: tax < 0 ? 'More profit means more tax.' : 'Less tax.' }].filter((c) => c.amount !== 0);
+  }
+  if (first) return [{ line: 'sales' as const, amount: Math.round(company.sales + company.tips), text: 'Everything your guests paid.' }, { line: 'wages' as const, amount: Math.round(company.wages + company.rent + company.overheads), text: 'The team and the room.' }, ...ingredients.map((c) => ({ ...c, amount: Math.round(company.ingredients + company.waste), text: 'Milk, leaf and cups.' }))];
+  return [...others, ...ingredients].slice(0, 5);
 }
 
 /** Worst first. */
 export function writeNotes(b: BusinessState, result: ShiftResult, weeks: BranchWeek[], staffNotes: string[]): string[] {
   const bad: string[] = [], good: string[] = [];
   const { totals } = result;
-  const people = (n: number) => (n === 1 ? 'One person' : `${n} people`);
+  const people = (n: number) => `${(n * ORDERS_PER_CUSTOMER).toLocaleString('en-US')} guests`;
   const outOf = result.experiences.filter((e) => e.causes.includes('out-of-stock')).length;
-  if (totals.walkedOut > 0) bad.push(`${people(totals.walkedOut)} left your cafe without a drink. That is ${totals.walkedOut * 100} orders.`);
+  if (totals.walkedOut > 0) bad.push(`${people(totals.walkedOut)} left your cafe without a drink.`);
   if (totals.turnedAway > 0) bad.push(`${people(totals.turnedAway)} found every seat taken and walked on.`);
   if (outOf > 0) bad.push(`${people(outOf)} wanted something you had run out of.`);
-  if (totals.sentBack > 0) bad.push(totals.sentBack === 1 ? 'One drink was sent back.' : `${totals.sentBack} drinks were sent back.`);
+  if (totals.sentBack > 0) bad.push(`${(totals.sentBack * ORDERS_PER_CUSTOMER).toLocaleString('en-US')} drinks were sent back.`);
   const flaws = new Map<string, number>();
   for (const d of result.drinks) for (const f of d.flaws) flaws.set(f, (flaws.get(f) ?? 0) + 1);
   const worst = [...flaws].sort((x, y) => y[1] - x[1])[0];

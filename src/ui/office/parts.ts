@@ -14,10 +14,10 @@ export const stars = (value: number): Html =>
   h`<span class="o-stars" role="img" aria-label="${value.toFixed(1)} of 5 stars"><i style="width:${(value / 5) * 100}%">★★★★★</i>★★★★★</span>`;
 export const bar = (value: number, label: string, low = 0.4, icon?: GlyphId): Html =>
   h`<span class="o-bar ${value < low ? 'low' : ''}" role="img" aria-label="${label} ${percent(value)}" data-tip="${label} ${percent(value)}"><b>${icon ? glyph(icon) : label}</b><i><u style="width:${percent(Math.min(1, Math.max(0, value)))}"></u></i><em class="num">${Math.round(value * 100)}</em></span>`;
-export interface Choice { label: string; command: Command; active: boolean; id?: string; detail?: string; disabled?: boolean; art?: Html }
+export interface Choice { label: string; command: Command; active: boolean; id?: string; detail?: string; disabled?: boolean; art?: Html; chips?: Html | '' }
 export const segmented = (name: string, choices: Choice[]): Html =>
   h`<div class="o-seg ${choices.some((c) => c.art) ? 'art' : ''}" role="group" aria-label="${name}">${choices.map((c) =>
-    h`<button type="button" aria-pressed="${c.active ? 'true' : 'false'}" ${c.id ? h`data-testid="${c.id}"` : ''} ${c.detail ? h`data-tip="${c.detail}" aria-description="${c.detail}"` : ''} ${off(!!c.disabled)} ${on(c.command)}>${c.art ? h`<span class="o-art">${c.art}</span>` : ''}${c.label}</button>`)}</div>`;
+    h`<button type="button" aria-pressed="${c.active ? 'true' : 'false'}" ${c.id ? h`data-testid="${c.id}"` : ''} ${c.detail ? h`data-tip="${c.detail}" aria-description="${c.detail}"` : ''} ${off(!!c.disabled)} ${on(c.command)}>${c.art ? h`<span class="o-art">${c.art}</span>` : ''}${c.label}${c.chips ? h`<span class="o-chips">${c.chips}</span>` : ''}</button>`)}</div>`;
 export interface ButtonOptions { kind?: 'primary' | 'ghost' | 'plain'; id?: string; disabled?: boolean; small?: boolean; title?: string }
 export const button = (label: Part, command: Command, o: ButtonOptions = {}): Html =>
   h`<button type="button" class="btn ${o.kind === 'primary' ? 'btn-primary' : o.kind === 'ghost' ? 'btn-ghost' : ''} ${o.small ? 'o-small' : ''}" ${o.id ? h`data-testid="${o.id}"` : ''} ${o.title ? h`title="${o.title}"` : ''} ${off(!!o.disabled)} ${on(command)}>${label}</button>`;

@@ -346,7 +346,7 @@ export interface BusinessState {
   owed?: number;
   /** Open week only. `paid` is already in `cash` before the week closes, `due` is what the week will cost, `share` the part of each sale that is kept,
    * `covered` what the costs already got, `kept` the rest, `others` what the other cafes hand over. */
-  till: { paid: number; sales: number; rated: number[]; visits: number; due: number; share: number; covered: number; kept: number; others: number; chances: number; handed: number; known: number } | null;
+  till: { paid: number; sales: number; rated: number[]; visits: number; due: number; share: number; covered: number; kept: number; others: number; chances: number; greeted: number[]; handed: number; known: number } | null;
   /** Somebody at the door with an offer. Gone when the shift clock reaches `until`. */
   chance?: { kind: ChanceKind; until: number } | null;
   /** Stars from guests. A full jar pays out. */
@@ -603,6 +603,9 @@ export type BusinessAction =
   | { type: 'office/helpBranch'; branchId: string }
   | { type: 'office/takeChance'; choice: number }
   | { type: 'office/buyPerk'; district: number }
+  | { type: 'office/raise'; branchId: string; staffId: string }
+  /** The boss waves at a guest. One star each. */
+  | { type: 'office/greet'; customerId: number }
   | { type: 'office/sellBranch'; branchId: string }
   | { type: 'office/takeLoan'; amount: number }
   | { type: 'office/repayLoan' }
@@ -669,12 +672,13 @@ export type GameEvent =
   | { type: 'shiftClosing' }
   | { type: 'shiftDone' }
   // business sim
-  | { type: 'purchase'; what: 'upgrade' | 'course' | 'furniture' | 'surface' | 'recipe' | 'branch' | 'stock' | 'service' | 'manager' | 'help' | 'perk'; id: string; cost: number }
+  | { type: 'purchase'; what: 'upgrade' | 'course' | 'furniture' | 'surface' | 'recipe' | 'branch' | 'stock' | 'service' | 'manager' | 'help' | 'perk' | 'raise'; id: string; cost: number }
   /** The sales of this week have paid for all its costs. */
   | { type: 'costsCovered'; amount: number }
   | { type: 'guestRated'; customerId: number; stars: number }
   /** `cafes`: how many cafes sent this together. */
   | { type: 'branchTill'; branchId: string; amount: number; cafes: number }
+  | { type: 'greeted'; customerId: number }
   | { type: 'chanceTaken'; kind: ChanceKind; choice: number }
   | { type: 'tipJar'; cash: number }
   | { type: 'branchOpened'; branchId: string; count: number }

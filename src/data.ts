@@ -143,12 +143,14 @@ export const UPGRADES: Record<UpgradeId, { name: string; effect: string; cost: n
   insulated: { name: 'Insulated kettle', effect: 'Less waiting for hot water', cost: 2000 },
   'second-tray': { name: 'Second tray', effect: 'Almost no pause between drinks', cost: 4500 },
   terrace: { name: 'Terrace seats', effect: 'Patience +15%', cost: 4000 },
-  neon: { name: 'Neon sign', effect: 'One extra customer per shift, plus a rooftop sign', cost: 4000 },
+  neon: { name: 'Neon sign', effect: '100 more guests a week, plus a rooftop sign', cost: 4000 },
 };
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
 /** gooseneck widens both water and pour bands. */
 export const UPGRADE_EFFECTS = { whiskSpeed: 1.3, sieveBand: 1.4, gooseneckBand: 1.3, insulatedCooling: 0.5, terracePatience: 1.15, neonCustomers: 1 } as const;
 
+/** The measured gain in drink quality of the tools that improve the drink itself. */
+export const TOOL_LIFT: Partial<Record<UpgradeId, number>> = { sieve: 0.02, gooseneck: 0.02 };
 /** Taken in order. The barista trains every branch, so the house standard follows. */
 export const COURSES: { name: string; detail: string; cost: number }[] = [
   { name: 'Whisking basics', detail: 'Steadier hands on every pour', cost: 1200 },
@@ -164,6 +166,8 @@ export const BARISTA = { baseSkill: 0.35, perCourse: 0.09, lift: 0.045 } as cons
 /** Bought in order for one district. Each brings guests to every cafe there. `price` is in cafes of that district. */
 export const PERKS = [{ name: 'Delivery bikes', price: 1.8 }, { name: 'Loyalty cards', price: 2.6 }, { name: 'Lantern square', price: 3.6 }] as const;
 export const PERK = { guests: 0.08, minCafes: 5 } as const;
+/** A raise for somebody who thinks of leaving. */
+export const RAISE = { wage: 40, morale: 0.35 } as const;
 /** One paid visit a week gets a struggling cafe back on its feet. */
 export const HELP = { cost: 500, skill: 0.05, morale: 0.2, stars: 0.2 } as const;
 

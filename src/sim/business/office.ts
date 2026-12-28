@@ -1,8 +1,8 @@
 /** Every action the boss can take. Work already under way in the cafe keeps this morning's setup. */
 import type { ActionResult, BusinessAction, BusinessState, Emit, GameState, Policies } from '../../contract';
-import { BARISTA, COURSES, HELP, RECIPES, SUPPLIERS, UPGRADES } from '../../data';
+import { BARISTA, COURSES, HELP, RAISE, RECIPES, SUPPLIERS, TOOL_LIFT, UPGRADES } from '../../data';
 import { DECOR } from '../../floor';
-import { arrivalWeek, canBuyCourse, canBuyPerk, canBuyRecipe, canBuyUpgrade, canHelpBranch, clamp, fail, findBranch, formatMoney, hasSystem, helpCost, matchaStockId, OK, perkCost, policiesFor, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
+import { arrivalWeek, canBuyCourse, canBuyPerk, canBuyRecipe, canBuyUpgrade, canHelpBranch, clamp, districtMultiplier, fail, findBranch, formatMoney, hasSystem, helpCost, matchaStockId, OK, perkCost, policiesFor, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
 import { charge, spendCapital } from './books';
 import { takeChance } from './chances';
 import { resolveInbox } from './decisions';
@@ -14,6 +14,7 @@ import { refreshHealth } from './health';
 import { applyPay, fire, hire } from './labor';
 import { replyReview } from './reviews';
 import { gradeSwapCost, placeOrder, signContract, starterPack, swapGrade } from './supply';
+import { fillJar } from './till';
 import { TUNING } from './tuning';
 
 type OfficeAction = Exclude<BusinessAction, { type: 'office/startShift' }>;
@@ -47,6 +48,11 @@ function setPolicy(b: BusinessState, district: number | null, patch: Partial<Pol
   for (const x of swaps) swapGrade(b, x, matchaStockId(policiesFor(b, x.district)));
   applyPay(b, before);
   return OK;
+}
+/** What was bought shows at once. The next shifts confirm it. */
+function liftQuality(b: BusinessState, by: number): void {
+  b.qualityHistory = b.qualityHistory.map((q) => Math.min(1, q + by));
+  b.houseStandard = Math.min(1, b.houseStandard + by);
 }
 function orderStock(b: BusinessState, a: Extract<OfficeAction, { type: 'office/orderStock' }>, emit: Emit): ActionResult {
   const branch = findBranch(b, a.branchId);
@@ -98,6 +104,7 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
       if (!allowed.ok) return allowed;
       spendCapital(b, UPGRADES[action.upgrade].cost);
       b.upgrades.push(action.upgrade);
+      liftQuality(b, TOOL_LIFT[action.upgrade] ?? 0);
       emit({ type: 'purchase', what: 'upgrade', id: action.upgrade, cost: UPGRADES[action.upgrade].cost });
       return OK;
     }
@@ -121,12 +128,28 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
       const { cost } = COURSES[b.courses];
       spendCapital(b, cost);
       b.courses++;
-      b.qualityHistory = b.qualityHistory.map((q) => Math.min(1, q + BARISTA.lift));
-      b.houseStandard = Math.min(1, b.houseStandard + BARISTA.lift);
+      liftQuality(b, BARISTA.lift);
       emit({ type: 'purchase', what: 'course', id: `course-${b.courses}`, cost });
       return OK;
     }
     case 'office/buyBranch': return buyBranch(state, action.district, action.site, emit);
+    case 'office/greet': {
+      const { till } = b;
+      if (!till || !state.shift?.customers.some((c) => c.id === action.customerId && c.stage !== 'gone')) return fail('They already left.');
+      if (till.greeted.includes(action.customerId)) return fail('You already said hi.');
+      till.greeted.push(action.customerId);
+      emit({ type: 'greeted', customerId: action.customerId });
+      fillJar(b, 1, emit);
+      return OK;
+    }
+    case 'office/raise': {
+      const s = branch!.staff.find((x) => x.id === action.staffId);
+      if (!s) return fail('They do not work here.');
+      s.wage += Math.round(RAISE.wage * districtMultiplier(branch!.district));
+      s.morale = clamp(s.morale + RAISE.morale);
+      emit({ type: 'purchase', what: 'raise', id: s.name, cost: 0 });
+      return OK;
+    }
     case 'office/buyPerk': {
       const allowed = canBuyPerk(b, action.district), d = b.districts[action.district - 1], cost = perkCost(b, action.district);
       if (!allowed.ok) return allowed;

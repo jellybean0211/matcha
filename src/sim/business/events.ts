@@ -1,4 +1,5 @@
 /** News and decisions for the week that starts now. */
+import { CALM_WEEKS } from './prepare';
 import type { ActiveEvent, Branch, BusinessState, Emit, EquipmentKind, EventKind, InboxChoice, InboxItem, PurchaseOrder, Staff, StockId } from '../../contract';
 import { content } from '../../content';
 import { EMPIRE, RIVAL_NAME } from '../../data';
@@ -51,7 +52,6 @@ const anyStaff = (b: BusinessState, branch: Branch, good = false): Staff | undef
   const list = [...branch.staff].filter((s) => !s.absent).sort((x, y) => y.skill - x.skill);
   return good ? list[0] : list.length ? pick(list, roll(b)) : undefined;
 };
-const CALM_WEEKS = 5;
 const NASTY: EventKind[] = ['roadworks', 'transport-strike', 'viral-review', 'review-dispute', 'staff-conflict', 'no-show', 'bad-batch'];
 const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessState) => boolean; make: Maker }>> = {
   'street-festival': {

@@ -1,7 +1,8 @@
 import type { BusinessState, Policies } from '../../../contract';
 import { MONEY, PAY, ROSTER } from '../../../data';
 import { TUNING } from '../../../sim/business/tuning';
-import { optionArt } from '../art';
+import { districtMultiplier, marketWage } from '../../../selectors';
+import { effectChip, optionArt } from '../art';
 import { h, type Html } from '../html';
 import { money, policyAction } from '../model';
 import { segmented } from '../parts';
@@ -13,11 +14,11 @@ const field = <K extends Key>(key: K, name: string, options: Field<K>['options']
 const onOff = (on: string, offText: string) => [{ value: true, label: 'On', effect: on }, { value: false, label: 'Off', effect: offText }];
 export const STAFF_FIELDS = [
   field('pay', 'Pay', [
-    { value: 'below', label: PAY.below.name, effect: '15% less in wages. Morale drops and people quit.' },
-    { value: 'market', label: PAY.market.name, effect: 'Fair pay. Morale holds steady.' },
+    { value: 'below', label: PAY.below.name, effect: '15% less in wages. Mood drops and people quit.' },
+    { value: 'market', label: PAY.market.name, effect: 'Fair pay. Mood holds steady.' },
     { value: 'above', label: PAY.above.name, effect: '15% more in wages. Better applicants, fewer exits.' }]),
   field('roster', 'Roster', [
-    { value: 'lean', label: ROSTER.lean.name, effect: 'Saves a third of wages. Hurts service and morale.' },
+    { value: 'lean', label: ROSTER.lean.name, effect: 'Saves a third of wages. Hurts service and mood.' },
     { value: 'normal', label: ROSTER.normal.name, effect: 'Enough hands for a normal week.' },
     { value: 'full', label: ROSTER.full.name, effect: '20% more in wages. Faster service, happier staff.' }]),
   field('training', 'Training', onOff(`${money(MONEY.trainingPerPerson)} per person per week. Skill rises over time.`, 'Skill stays where it is.')),
@@ -29,8 +30,24 @@ export const STOCK_FIELD = field('stockLevel', 'Stock level', [
 export const CARE_FIELDS = [
   field('reviewReply', 'Bad reviews', (['ignore', 'apologise', 'refund'] as const).map((id) => ({ value: id, label: id === 'refund' ? `${REPLIES[id].name} ${money(TUNING.refundReply)}` : REPLIES[id].name, effect: `${REPLIES[id].effect}.` }))),
 ];
+/** The price per week and what it moves, for every cafe together. */
+function effects(b: BusinessState, key: Key, value: unknown): Html | '' {
+  const people = b.branches.flatMap((x) => x.staff), wages = b.branches.reduce((s, x) => s + marketWage(x.district) * x.staff.length, 0);
+  const cost = (v: number) => effectChip('coin', `${v > 0 ? '−' : '+'}${money(Math.abs(v))}/wk`, v > 0 ? 'bad' : 'good');
+  switch (`${key}-${String(value)}`) {
+    case 'pay-below': return h`${cost(-wages * 0.15)}${effectChip('frown', 'Mood', 'bad')}`;
+    case 'pay-above': return h`${cost(wages * 0.15)}${effectChip('smile', 'Mood', 'good')}`;
+    case 'roster-lean': return h`${cost(-wages / 3)}${effectChip('speed', 'Slower', 'bad')}`;
+    case 'roster-full': return h`${cost(wages * 0.2)}${effectChip('speed', 'Faster', 'good')}`;
+    case 'training-true': return h`${cost(b.branches.reduce((s, x) => s + MONEY.trainingPerPerson * districtMultiplier(x.district) * x.staff.length, 0))}${effectChip('skill', people.length ? 'Skill' : '', 'good')}`;
+    case 'reviewReply-ignore': return effectChip('frown', 'Trust', 'bad');
+    case 'reviewReply-apologise': return effectChip('star', 'Maybe', 'good');
+    case 'reviewReply-refund': return effectChip('star', 'Likely', 'good');
+    default: return '';
+  }
+}
 export function policyFields(b: BusinessState, fields: Field<Key>[]): Html {
   const now = b.policies;
   return h`<div class="o-fields">${fields.map((f) => h`<div class="o-field"><span>${f.name}</span>
-    ${segmented(f.name, f.options.map((o) => ({ label: o.label, detail: o.effect, art: optionArt(f.key, String(o.value)), active: now[f.key] === o.value, id: `policy-${f.key}-${String(o.value)}`, command: policyAction({ [f.key]: o.value }) })))}</div>`)}</div>`;
+    ${segmented(f.name, f.options.map((o) => ({ label: o.label, detail: o.effect, art: optionArt(f.key, String(o.value)), chips: effects(b, f.key, o.value), active: now[f.key] === o.value, id: `policy-${f.key}-${String(o.value)}`, command: policyAction({ [f.key]: o.value }) })))}</div>`)}</div>`;
 }

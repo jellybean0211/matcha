@@ -17,7 +17,7 @@ export function stepCard(b: GameState['business']): Html | '' {
   const keep = reserve(b, s), ready = b.cash >= s.cost + keep && !s.wait, share = clamp(b.cash / (s.cost + keep));
   return h`<div class="o-step ${ready ? 'ready' : ''}" data-testid="next-step" data-step="${s.id}" data-key="${s.id}">
     <span class="o-art">${s.art}</span><div><b>${s.name}</b><small>${keep && !ready && !s.wait ? `+ ${money(keep)} kept in the till` : s.why}</small></div>
-    <button type="button" class="btn ${ready ? 'btn-primary' : ''} o-small num" data-testid="step-buy" ${off(!ready)} ${on(s.command)} ${keep && !ready && !s.wait ? h`data-tip="${money(s.cost + keep - b.cash)} to go. ${money(keep)} stays in the till for a bad week"` : ''}>${money(s.cost)}</button>
+    <button type="button" class="btn ${ready ? 'btn-primary' : ''} o-small num" data-testid="step-buy" ${off(!ready)} ${on(s.command)} ${keep && !ready && !s.wait ? h`data-tip="${money(s.cost + keep - b.cash)} to go. ${money(keep)} stays in the till for a bad week"` : ''}>${!ready && !s.wait && b.cash >= s.cost ? `${money(s.cost + keep - b.cash)} to go` : money(s.cost)}</button>
     ${s.wait ? h`<span class="o-pips" data-testid="step-wait" data-have="${s.wait.have}" data-tip="${s.wait.why}">${Array.from({ length: s.wait.need }, (_, i) => h`<i class="${i < s.wait!.have ? 'on' : ''}">${glyph(i < s.wait!.have ? 'check' : 'chart')}</i>`)}<small>${s.wait.label}</small></span>`
       : h`<span class="o-track"><u style="width:${(share * 100).toFixed(1)}%"></u>${keep ? h`<i style="left:${((s.cost / (s.cost + keep)) * 100).toFixed(1)}%"></i>` : ''}</span>`}</div>${row(perkStep(b), 'perk', b)}${ready ? '' : row(smallStep(b, s), 'treat', b)}`;
 }
@@ -44,11 +44,16 @@ function lostWhy(s: NonNullable<GameState['shift']>): { word: string; tip: strin
   if (n('walked-out') >= gone.length / 2) return { word: 'waited', tip: 'They waited too long. Faster tools or a nicer room help' };
   return { word: 'unhappy', tip: 'The drink was wrong. Courses and a fine sieve help' };
 }
+/** The drinks of this week against the bar for a new district. */
+function opening(s: NonNullable<GameState['shift']>): Html {
+  const now = s.drinks.length ? s.drinks.reduce((n, d) => n + d.quality, 0) / s.drinks.length : 0, need = EMPIRE.grandOpeningQuality, good = now >= need;
+  return h`<div class="o-opening ${good ? 'good' : ''}" data-testid="opening" data-value="${Math.round(now * 100)}"><b>Grand opening</b><span class="num">${now ? percent(now) : '…'}<small> / ${percent(need)}</small></span><span class="o-track"><u style="width:${(now * 100).toFixed(1)}%"></u><i style="left:${need * 100}%"></i></span></div>`;
+}
 /** What is going on in town, and what it does to the number of guests. */
 function news(b: GameState['business']): Html[] {
   const home = homeBranch(b);
   return b.events.filter((e) => e.demand !== 1 && e.startWeek <= b.week && e.endWeek >= b.week && (e.branchId === null || e.branchId === home.id) && (e.district === null || e.district === home.district)).slice(0, 2)
-    .map((e) => fact(e.demand > 1 ? 'smile' : 'frown', `${e.title}. ${e.detail}`, `${e.demand > 1 ? '+' : '−'}${Math.round(Math.abs(e.demand - 1) * 100)}% guests`, e.demand > 1 ? 'good' : 'bad'));
+    .map((e) => fact(e.demand > 1 ? 'smile' : 'frown', `${e.title}. ${e.detail}`, h`<small>${e.title.split(/ on | in | at |[,.:]/)[0]}</small> ${e.demand > 1 ? '+' : '−'}${Math.round(Math.abs(e.demand - 1) * 100)}%`, e.demand > 1 ? 'good' : 'bad'));
 }
 export function runCard(state: Readonly<GameState>): Html {
   const s = state.shift, b = state.business, home = homeBranch(b), danger = inDanger(state);
@@ -61,7 +66,7 @@ export function runCard(state: Readonly<GameState>): Html {
     return h`<aside class="o-start panel ${danger ? 'danger' : ''}" data-testid="run-card">${low}
       <small class="o-here" data-testid="cafe-name">${findBranch(b, s.setup.branchId)?.name ?? ''}</small><div class="o-run-day"><span class="num" data-testid="clock">${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}</span><span class="o-track"><u style="width:${(clamp(s.time / SHIFT.seconds) * 100).toFixed(1)}%"></u></span></div>
       <div class="o-factbar">${fact('coin', 'Taken this week', h`<span data-testid="till">${money(taken)}</span>`)}${fact('guest', `Guests served. Each one you see stands for ${ORDERS_PER_CUSTOMER}`, (t.served * ORDERS_PER_CUSTOMER).toLocaleString('en-US'))}${news(b)}${lost ? fact('frown', `${lostWhy(s).tip}`, h`${(lost * ORDERS_PER_CUSTOMER).toLocaleString('en-US')} <small>${lostWhy(s).word}</small>`, 'bad') : ''}</div>
-      ${s.setup.grandOpening ? h`<p><strong>Grand opening.</strong> Needs ${percent(EMPIRE.grandOpeningQuality)} quality.</p>` : ''}
+      ${s.setup.grandOpening ? opening(s) : ''}
       <div class="o-meters">${costs(b)}${jar(b)}</div>${stepCard(b)}${controls}</aside>`;
   }
   const view = state.view.camera, first = b.week === 1 && !b.history.length, open = b.inbox.length, closed = b.branches.every((x) => x.status === 'closed'), guests = expectedCustomers(b, home);

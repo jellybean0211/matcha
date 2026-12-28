@@ -14,12 +14,12 @@ const VISITS = { perBranch: 4, most: 20, smallest: 180 } as const;
 const credit = (b: BusinessState, amount: number): void => { b.cash += amount; b.till!.paid += amount; };
 
 /** Every sale keeps a small part, so cash climbs from the first cup. Once the costs are covered all of it is kept. */
-const KEEP = { least: 0.15, most: 0.6, doubt: 1.0, others: 0.9, mostCosts: 0.78 } as const;
+const KEEP = { least: 0.1, most: 0.6, doubt: 0.88, others: 0.9, mostCosts: 0.78, sharedCosts: 0.7 } as const;
 /** What another branch should hand over this week, its costs already taken off. */
 const expected = (b: BusinessState, branch: Branch): number => b.reports.at(-1)?.branches.find((r) => r.branchId === branch.id)?.profit ?? likelyProfit(b, branch);
 export function openTill(b: BusinessState, homeId: string, advance = 0): void {
   const home = findBranch(b, homeId), others = b.branches.filter((x) => x.id !== homeId).reduce((s, x) => s + expected(b, x), 0);
-  b.till = { paid: 0, sales: 0, rated: [], visits: 0, due: 0, share: 0, covered: 0, others: Math.max(0, others), kept: 0, chances: 0, handed: 0, known: b.branches.filter((x) => x.id !== homeId).reduce((s, x) => s + Math.max(0, expected(b, x)), 0) };
+  b.till = { paid: 0, sales: 0, rated: [], visits: 0, due: 0, share: 0, covered: 0, others: Math.max(0, others), kept: 0, chances: 0, greeted: [], handed: 0, known: b.branches.filter((x) => x.id !== homeId).reduce((s, x) => s + Math.max(0, expected(b, x)), 0) };
   b.chance = null;
   if (!home || home.status === 'closed') return;
   // Shown as before the delivery; the bill is part of this week's costs.
@@ -29,7 +29,7 @@ export function openTill(b: BusinessState, homeId: string, advance = 0): void {
   const costs = fixedBills(b, home) + weeklyGoods(b, home, orders) + (b.loan?.weeklyPayment ?? 0) + (b.owed ?? 0) + Math.max(0, -others);
   const all = costs + Math.max(0, income - costs + Math.max(0, others)) * MONEY.taxRate;
   // What this cafe cannot carry alone comes off the takings of the others.
-  b.till.due = Math.round(Math.min(all, income * KEEP.mostCosts));
+  b.till.due = Math.round(Math.min(all, income * (others > 0 ? KEEP.sharedCosts : KEEP.mostCosts)));
   b.till.others = Math.max(0, b.till.others - (all - b.till.due)) * KEEP.others;
   b.till.share = clamp(1 - b.till.due / (income * KEEP.doubt), KEEP.least, KEEP.most);
 }
@@ -52,8 +52,10 @@ export function runTill(b: BusinessState, shift: ShiftState, emit: Emit): void {
     till.sales = sales;
     const before = till.covered;
     till.covered = clamp(sales * (1 - till.share), 0, till.due);
-    credit(b, sales - till.covered - till.kept);
-    till.kept = sales - till.covered;
+    // A refund waits for the next sale, so cash never runs backwards.
+    const more = Math.max(0, sales - till.covered - till.kept);
+    credit(b, more);
+    till.kept += more;
     if (till.covered >= till.due && before < till.due) emit({ type: 'costsCovered', amount: till.due });
   }
   for (const c of shift.customers) {

@@ -47,6 +47,8 @@ export interface UiState {
   tool: Tool | null;
   /** A new cafe shows itself on the map for a moment. */
   trip: number;
+  /** The same moment for many cafes at once: the whole map. */
+  wide: boolean;
   /** Bought since the doors last opened, and what is at work this week. */
   bought: Bought[];
   working: Bought[];
@@ -55,6 +57,6 @@ export interface UiState {
 }
 export const createUiState = (): UiState => ({
   tab: 'supply', closed: true, branchId: null, site: null, buyCount: 1, confirm: null, open: {}, trend: 'profit',
-  reportBranch: null, loan: 5000, fresh: [], decorate: 'room', tool: null, refusal: null, trip: 0, bought: [], working: [],
+  reportBranch: null, loan: 5000, fresh: [], decorate: 'room', tool: null, refusal: null, trip: 0, wide: false, bought: [], working: [],
 });
 export interface ViewContext { state: Readonly<GameState>; ui: UiState }

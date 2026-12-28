@@ -1,10 +1,10 @@
 import type { StaffRole } from '../../../contract';
-import { BARISTA, COURSES, QUIT_MORALE, ROLES, ROLE_NAMES, ROSTER } from '../../../data';
-import { averageSkill, baristaSkill, canBuyCourse, hasSystem, policiesFor } from '../../../selectors';
+import { BARISTA, COURSES, QUIT_MORALE, RAISE, ROLES, ROLE_NAMES, ROSTER } from '../../../data';
+import { averageSkill, baristaSkill, canBuyCourse, districtMultiplier, hasSystem, policiesFor } from '../../../selectors';
 import { courseArt, effectChip, glyph } from '../art';
 import { h, type Html } from '../html';
 import { count, money, percent, shownBranch } from '../model';
-import { about, bar, branchPicker, face, type Mood, priceButton, section, tile } from '../parts';
+import { about, bar, branchPicker, button, face, type Mood, priceButton, section, tile } from '../parts';
 import type { ViewContext } from '../uiState';
 import { policyFields, STAFF_FIELDS } from './policyControls';
 
@@ -18,7 +18,7 @@ export function staffView({ state, ui }: ViewContext): Html {
     const note = s.absent ? 'Off sick' : quits ? 'May quit' : s.settledWeek > b.week ? 'New' : '';
     return h`<div class="o-mate ${s.absent ? 'absent' : ''}" data-key="${s.id}" ${about(s.name, `${ROLE_NAMES[role]}, ${money(s.wage)} a week${s.settledWeek > b.week ? `. Settling in, ${count(s.settledWeek - b.week, 'week')} left` : ''}`)}>
       ${face(s.look, mood)}${note ? h`<span class="o-note-tag ${note === 'New' ? '' : 'warn'}">${note}</span>` : ''}<strong>${s.name}</strong><small>${ROLE_NAMES[role]}</small>
-      <div class="o-bars">${bar(s.skill, 'Skill', 0.4, 'skill')}${bar(s.speed, 'Speed', 0.4, 'speed')}${bar(s.morale, 'Morale', QUIT_MORALE, quits ? 'frown' : 'smile')}</div></div>`;
+      <div class="o-bars">${bar(s.skill, 'Skill', 0.4, 'skill')}${bar(s.speed, 'Speed', 0.4, 'speed')}${bar(s.morale, 'Mood', QUIT_MORALE, quits ? 'frown' : 'smile')}</div>${quits && !s.absent ? button(`Raise ${money(RAISE.wage * districtMultiplier(branch.district))}/wk`, { type: 'office/raise', branchId: branch.id, staffId: s.id }, { small: true, kind: 'primary', id: 'raise-staff' }) : ''}</div>`;
   };
   return h`
     ${section('Head barista', h`<div class="o-master" ${about('Your head barista', 'Makes the drinks and trains every branch. More skill means better drinks everywhere')}>${face(b.avatar)}<div class="o-bars">${bar(baristaSkill(b) / (BARISTA.baseSkill + BARISTA.perCourse * COURSES.length), 'Skill', 0.5, 'skill')}</div></div>

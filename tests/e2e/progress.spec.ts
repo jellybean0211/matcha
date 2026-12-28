@@ -298,3 +298,85 @@ test('an offer and the whole card fit on a small screen, even at a grand opening
   expect(chance!.y).toBeGreaterThanOrEqual(72);
   expect(card!.y + card!.height).toBeLessThanOrEqual(720);
 });
+
+test('the report tiles add up to the profit', async ({ page }) => {
+  await prepare(page, 'g.edit.growTo(s, 3); g.edit.atWeek(s, 6)');
+  for (let week = 0; week < 2; week++) {
+    await completeShift(page, 0.8);
+    const parts = await page.getByTestId('report-part').evaluateAll((els) => els.map((e) => Number(e.getAttribute('data-value'))));
+    const { profit } = (await state(page)).business.reports.at(-1)!;
+    expect(parts).toHaveLength(3);
+    expect(Math.abs(parts.reduce((s, v) => s + v, 0) - profit)).toBeLessThan(3);
+    if (!week) await page.getByTestId('close-report').click();
+  }
+});
+
+test('saying hi to a guest adds one star, once', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3)');
+  await dispatch(page, { type: 'office/startShift' });
+  await until(page, "s.shift.customers.some((c) => c.stage === 'waiting')");
+  const at = await page.evaluate(() => { const g = window.__game!, c = g.state().shift!.customers.find((x) => x.stage === 'waiting')!; return g.clickPoint(`customer:${c.id}`) ?? g.clickPoint(`table:${c.tableId ?? 0}`); });
+  const jar = async () => (await state(page)).business.jar.have;
+  const before = await jar();
+  await page.mouse.click(at!.x, at!.y - 20);
+  await expect.poll(jar).toBe(before + 1);
+  await page.mouse.click(at!.x, at!.y - 20);
+  expect(await jar()).toBe(before + 1);
+  await expect(page.locator('.o-hello')).toBeVisible();
+});
+
+test('a sieve raises the drink quality on screen, and choices show their price', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 4); s.business.cash = 9000');
+  const quality = async () => parseInt(await page.getByTestId('quality').innerText());
+  const before = await quality();
+  await page.getByTestId('tab-equipment').click();
+  await page.getByTestId('buy-upgrade-sieve').click();
+  await expect.poll(quality).toBeGreaterThan(before);
+  await page.getByTestId('tab-staff').click();
+  await expect(page.getByTestId('policy-training-true')).toContainText('$450');
+});
+
+test('almost enough for a cafe says how much is missing', async ({ page }) => {
+  await prepare(page, "g.edit.growTo(s, 3); g.edit.atWeek(s, 6); s.business.courses = 2; s.business.recipes.push('hojicha-latte'); s.business.cash = 4500");
+  await expect(page.getByTestId('step-buy')).toContainText('$400 to go');
+});
+
+test('somebody who may quit is one click away from staying', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await prepare(page, 'g.edit.atWeek(s, 4); s.business.branches[0].staff[1].morale = 0.2');
+  await page.getByTestId('tab-staff').click();
+  const raise = page.getByTestId('raise-staff');
+  await expect(raise).toBeInViewport();
+  await raise.click();
+  await expect(raise).toHaveCount(0);
+  expect((await state(page)).business.branches[0].staff[1].morale).toBeGreaterThan(0.45);
+});
+
+test('a grand opening shows live how close it is', async ({ page }) => {
+  await prepare(page, "s = g.fixture('district-full'); s.business.inbox = []");
+  await dispatch(page, { type: 'office/buyBranch', district: 2, site: 0 });
+  await dispatch(page, { type: 'office/startShift' });
+  await until(page, 's.shift.drinks.length > 1');
+  await expect(page.getByTestId('opening')).not.toHaveAttribute('data-value', '0');
+});
+
+test('reasons against last week add up when cafes were added', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 6); s.business.cash = 30000');
+  await completeShift(page, 0.8);
+  await page.getByTestId('close-report').click();
+  await dispatch(page, { type: 'office/buyBranch', district: 1, site: 1 });
+  await dispatch(page, { type: 'office/buyBranch', district: 1, site: 2 });
+  await completeShift(page, 0.8);
+  const [before, now] = (await state(page)).business.reports.slice(-2);
+  expect(Math.abs(now.changes.reduce((s, c) => s + c.amount, 0) - (now.profit - before.profit))).toBeLessThan(5);
+});
+
+test('Esc closes the open panel first and pauses after that', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3)');
+  await page.getByTestId('tab-books').click();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('close-panel')).toHaveCount(0);
+  await expect(page.getByTestId('pause-overlay')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('pause-overlay')).toBeVisible();
+});

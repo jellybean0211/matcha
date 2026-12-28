@@ -20,7 +20,7 @@ import { TUNING } from './tuning';
 import { turnWeather } from './weather';
 import { type BranchWeek, closedWeek, handMadeWeek, staffRunWeek } from './week';
 
-const SLIP = 0.01, MOST_OWED = 0.3;
+const MOST_OWED = 0.3;
 /** Cash never drops at closing without a purchase, unless the week really was that bad. */
 function postpone(b: BusinessState, shown: number): void {
   const most = MOST_OWED * fixedBills(b, homeBranch(b)), extra = clamp(shown - b.cash, 0, Math.max(0, most - (b.owed ?? 0)));
@@ -31,9 +31,9 @@ function learnStandard(b: BusinessState, result: ShiftResult): void {
   const quality = shiftStandard(result);
   if (quality === null) return;
   b.qualityHistory = [...b.qualityHistory, quality].slice(-EMPIRE.standardShifts);
-  // What the team learned sticks: a clumsy week costs a point at most.
+  // What the team learned sticks: only a week that ignores its guests costs quality.
   const served = result.drinks.length >= result.experiences.length * EMPIRE.fullShiftServed;
-  b.houseStandard = Math.max(served ? b.houseStandard - SLIP : 0, b.qualityHistory.reduce((s, v) => s + v, 0) / b.qualityHistory.length);
+  b.houseStandard = Math.max(served ? b.houseStandard : 0, b.qualityHistory.reduce((s, v) => s + v, 0) / b.qualityHistory.length);
 }
 function rateBranch(b: BusinessState, w: BranchWeek, posted: { stars: number }[]): void {
   if (w.score !== null) {

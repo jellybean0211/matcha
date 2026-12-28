@@ -9,8 +9,8 @@ import type { ViewContext } from '../uiState';
 import { furnitureTile, roomPanel, sellButton } from './catalogue';
 
 const EFFECTS: Record<UpgradeId, Html> = {
-  whisk: effectChip('speed', 'Faster', 'good'), sieve: effectChip('star', 'Better', 'good'), gooseneck: effectChip('star', 'Better', 'good'), insulated: effectChip('speed', 'Faster', 'good'),
-  'second-tray': effectChip('speed', '2 at once', 'good'), terrace: effectChip('smile', 'Patient', 'good'), neon: effectChip('guest', '+1 guest', 'good'),
+  whisk: effectChip('speed', 'Faster', 'good'), sieve: effectChip('cup', '+2%', 'good'), gooseneck: effectChip('cup', '+2%', 'good'), insulated: effectChip('speed', 'Faster', 'good'),
+  'second-tray': effectChip('speed', '2 at once', 'good'), terrace: effectChip('smile', 'Patient', 'good'), neon: effectChip('guest', '+100 guests', 'good'),
 };
 export function equipmentView(view: ViewContext): Html {
   const { state, ui } = view, b = state.business;
