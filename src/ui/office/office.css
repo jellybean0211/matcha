@@ -744,3 +744,4 @@ button.o-stamp { cursor: pointer; padding: 8px 18px; font-size: 16px; } button.o
 .o-shares { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 14px; align-items: center; } .o-shares > svg { width: 110px; height: 110px; } .o-shares dl > div { display: grid; padding: 4px 0; } .o-shares dt { font-size: var(--fs-s); } .o-shares dd { font-size: 19px; font-weight: 800; }
 .o-investor footer { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; }
 @media (max-width: 1320px) { .o-counter { grid-template-columns: 110px minmax(0, 1fr); } .o-notes-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.o-investor p, .o-root .o-investor small, .o-investor dt { color: #fbe3ef; }

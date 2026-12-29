@@ -61,7 +61,7 @@ function news(b: GameState['business']): Html[] {
   return b.events.filter((e) => e.demand !== 1 && e.startWeek <= b.week && e.endWeek >= b.week && (e.branchId === null || e.branchId === home.id) && (e.district === null || e.district === home.district)).slice(0, 2)
     .map((e) => fact(e.demand > 1 ? 'smile' : 'frown', `${e.title}. ${e.detail}`, h`<small>${NEWS_NAMES[e.kind] ?? e.title.split(/ on | in | at |[,.:]/)[0]}</small> ${e.demand > 1 ? '+' : '−'}${Math.round(Math.abs(e.demand - 1) * 100)}%`, e.demand > 1 ? 'good' : 'bad'));
 }
-export function runCard(state: Readonly<GameState>): Html {
+export function runCard(state: Readonly<GameState>, folded: boolean): Html {
   const s = state.shift, b = state.business, home = homeBranch(b), danger = inDanger(state);
   const low = danger ? h`<div class="o-low"><strong>${b.cash < 0 ? 'Below zero. ' : ''}${b.negativeWeeks >= MONEY.negativeWeeksAllowed - 1 ? 'Finish this week above zero' : 'You have until next week to fix it'}</strong>${button('Bank', { type: 'ui/tab', tab: 'bank' }, { small: true, id: 'go-loan' })}</div>` : '';
   const controls = h`<div class="o-run-row">${segmented('Speed', SPEEDS.map((v) => ({ label: `${v}×`, id: `speed-${v}`, active: state.settings.speed === v, command: { type: 'shell/setSpeed', speed: v } })))}
@@ -75,11 +75,11 @@ export function runCard(state: Readonly<GameState>): Html {
       ${s.setup.grandOpening ? opening(s) : ''}
       <div class="o-meters">${costs(b)}${jar(b)}</div>${stepCard(b)}${controls}</aside>`;
   }
-  const view = state.view.camera, first = b.week === 1 && !b.history.length, open = b.inbox.length, closed = b.branches.every((x) => x.status === 'closed'), guests = expectedCustomers(b, home);
+  const first = b.week === 1 && !b.history.length, open = b.inbox.length, closed = b.branches.every((x) => x.status === 'closed'), guests = expectedCustomers(b, home);
   return h`<aside class="o-start panel ${danger ? 'danger' : ''}" data-testid="run-card">${low}
     <div class="o-start-where"><span><small data-testid="cafe-name">${home.name}</small><strong data-testid="run-status">${open ? h`Your answer?` : first ? 'Ready to open' : state.auto.held ? 'On hold' : `Opens in ${Math.max(1, Math.ceil(state.auto.left))} s`}</strong></span>${closed ? h`<span class="o-bad">Closed this week</span>` : h`<span class="o-crowd" data-testid="expected-guests" data-value="${guests}" data-tip="About ${guests * ORDERS_PER_CUSTOMER} guests this week. Seats, ambience and stars bring more"><b class="num">${(guests * ORDERS_PER_CUSTOMER).toLocaleString('en-US')}</b>${Array.from({ length: Math.min(10, guests) }, () => glyph('guest'))}</span>`}</div>
     ${news(b).length ? h`<div class="o-factbar">${news(b)}</div>` : ''}
     ${home.status === 'pending' ? h`<p><strong>Grand opening.</strong> Needs ${percent(EMPIRE.grandOpeningQuality)} quality.</p>` : ''}
     ${open ? '' : stepCard(b)}
-    <div class="o-run-row">${open && view === 'map' ? button('Hear them out', { type: 'ui/close' }, { kind: 'primary', id: 'go-request' }) : ''}${button(open ? 'Skip and open' : 'Open now', { type: 'office/startShift' }, { kind: open ? 'ghost' : 'primary', id: 'start-shift' })}${first || open ? '' : button(state.auto.held ? 'Release' : 'Hold', { type: 'shell/setAuto', held: !state.auto.held }, { small: true, id: 'hold-week' })}</div>${first || open ? '' : controls}</aside>`;
+    <div class="o-run-row">${open && folded ? button('Hear them out', { type: 'ui/close' }, { kind: 'primary', id: 'go-request' }) : ''}${button(open ? 'Skip and open' : 'Open now', { type: 'office/startShift' }, { kind: open ? 'ghost' : 'primary', id: 'start-shift' })}${first || open ? '' : button(state.auto.held ? 'Release' : 'Hold', { type: 'shell/setAuto', held: !state.auto.held }, { small: true, id: 'hold-week' })}</div>${first || open ? '' : controls}</aside>`;
 }

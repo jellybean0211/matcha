@@ -104,7 +104,7 @@ export function createOfficeUi(): UiModule {
     if (command.type !== 'ui/confirm') ui.confirm = null;
     switch (command.type) {
       case 'ui/tab': return openTab(command.tab, command.branchId);
-      case 'ui/close': ui.closed = true; ui.tool = null; return;
+      case 'ui/close': ui.closed = true; ui.tool = ui.pick = null; return;
       case 'ui/branch': ui.branchId = command.branchId; return;
       case 'ui/site': ui.site = { district: command.district, site: command.site }; ui.buyCount = 1; if (ui.tab !== 'city') openTab('city'); return;
       case 'ui/buyCount': ui.buyCount = command.count; return;
@@ -278,6 +278,8 @@ export function createOfficeUi(): UiModule {
 
   /** The room can be clicked whenever it shows, before opening and during the day. */
   const inOffice = () => state?.phase === 'office' || state?.phase === 'shift';
+  /** A menu or a choice in the room is open, so a visitor waits as a button on the card. */
+  const busy = () => !ui.closed || !!ui.pick || !!ui.tool;
   const inRoom = () => inOffice() && !onMap();
   function turn(): void {
     const { tool } = ui;
@@ -447,7 +449,7 @@ export function createOfficeUi(): UiModule {
       if (next.phase === 'office' && ui.tool && !document.hidden && document.hasFocus() && !next.auto.held && next.auto.left < AUTO.officeSeconds / 2) send({ type: 'shell/setAuto', held: false });
       if ((cardIn -= dt) <= 0) {
         cardIn = CARD_SECONDS;
-        patch(card, next.phase === 'office' || next.phase === 'shift' ? h`<div class="o-corner">${next.phase === 'office' && !onMap() ? requestCard(next.business) : ''}${next.phase === 'shift' ? chanceCard(next) : ''}${runCard(next)}</div>` : h``);
+        patch(card, next.phase === 'office' || next.phase === 'shift' ? h`<div class="o-corner">${next.phase === 'office' && !busy() ? requestCard(next.business) : ''}${next.phase === 'shift' ? chanceCard(next) : ''}${runCard(next, busy())}</div>` : h``);
         if (next.phase === 'report') dirty = true;
       }
       if (dirty) draw();
