@@ -83,7 +83,7 @@ export function receiveOrders(b: BusinessState, emit: Emit): BusinessState['orde
     const branch = findBranch(b, o.branchId);
     if (!branch) continue;
     if (o.arrivesWeek > b.week) { waiting.push(o); continue; }
-    const chance = b.overrides.lateChance ?? 1 - SUPPLIERS[o.supplier].reliability + (b.weather === 'snow' ? TUNING.snowLateChance : 0);
+    const chance = b.overrides.lateChance ?? 1 - SUPPLIERS[o.supplier].reliability + (b.weather === 'storm' ? TUNING.stormLateChance : 0);
     // The crate in the starting state is paid for and promised, so the first weeks stay fair.
     const promised = o.unitCost === 0 && b.week <= 2 && b.overrides.lateChance === undefined;
     if (!o.late && !o.emergency && !promised && roll(b) < chance) {

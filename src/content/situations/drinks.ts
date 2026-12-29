@@ -18,9 +18,9 @@ export const DRINK_CASES: Partial<Record<SituationId, readonly CaseDef[]>> = {
     {
       id: 'sent-back-hurry',
       when: (c) => c.customerType === 'commuter' || c.customerType === 'tourist',
-      line: () => 'This is not right, and my tram goes in four minutes.',
+      line: () => 'This is not right, and my LRT leaves in four minutes.',
       facts: (c) => [drinkFact(c), ...flawFacts(c), 'They keep looking at the clock'],
-      labels: { remake: 'Two minutes. I will remake it', refund: 'Take your money and catch your tram', argue: 'It looks fine to me' },
+      labels: { remake: 'Two minutes. I will remake it', refund: 'Take your money and catch your train', argue: 'It looks fine to me' },
       outcomes: () => ({
         remake: { line: 'Two minutes. I am counting.', effect: 'remake', patienceSelf: 0.1 },
         refund: { line: 'You just saved my morning. Thanks.', refundPaid: true, effect: 'leave', stars: 1.4 },
@@ -184,7 +184,7 @@ export const DRINK_CASES: Partial<Record<SituationId, readonly CaseDef[]>> = {
 function allergyOutcomes(danger: boolean, alternative: DrinkId | null): ReturnType<CaseDef['outcomes']> {
   return {
     safe: danger
-      ? { line: 'Wait. My lips are tingling. You said it was SAFE.', effect: 'leave', money: -30, stars: -4, reviewCause: 'allergy-scare', reviewReach: 6, patienceOthers: -0.15, morale: -0.04 }
+      ? { line: 'Wait. My lips are tingling. You said it was SAFE.', effect: 'leave', money: -50, stars: -4, reviewCause: 'allergy-scare', reviewReach: 6, patienceOthers: -0.15, morale: -0.04 }
       : { line: 'Thank you for checking the card. Most people just say yes.', patienceSelf: 0.15, stars: 0.7 },
     'not-safe': danger
       ? alternative

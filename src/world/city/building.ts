@@ -97,7 +97,6 @@ function front({ b, s, t, h, trim, rand }: Ctx): void {
       if (s.body === 'hall') b.at(0, 0, 0, 0, () => stoop(b, { w: w * 0.7, steps: 2, color: trim, rail: null }));
       if (s.body === 'house') {
         b.block(o.x, o.y + o.h + 0.2, 0.8, 3.8, 0.35, 1.8, { color: trim });
-        b.mark('snow', o.x, o.y + o.h + 0.57, 0.8, 3.7, 1.7);
       }
       return;
     }
@@ -125,7 +124,6 @@ function shopFront({ b, s, t, h, rand }: Ctx, doorX: number): void {
     const text = pick(['TONIGHT', 'SOLD OUT', 'ACT TWO', 'ENCORE'], rand());
     brickSign(b, text, 0, 7.65, 4, { height: Math.min(1.3, (1.3 * (w - 3)) / signWidth(text, 1.3)), color: 0x1f1b26, depth: 0.14 });
     for (let i = 0; i <= (w - 1) / 1.1; i++) for (const y of [7, 9.5]) b.sphere(-w / 2 + 0.6 + i * 1.1, y, 4, 0.2, { color: 0xffd27a, finish: 'neon' });
-    b.mark('snow', 0, 9.62, 1.9, w - 1, 3.9);
     b.mark('pool', 0, 0.05, 4, w, 7);
     if (s.floors > 2) {
       const word = t.signs[s.seed % t.signs.length].replace(/ .*/, '').slice(0, 6), unit = Math.min(2.1, (h - 12) / word.length);
@@ -138,7 +136,6 @@ function shopFront({ b, s, t, h, rand }: Ctx, doorX: number): void {
   }
   const colors = pick(t.awnings, rand());
   awning(b, { x: 0, y: 7.7, w: w - 1, out: 2.8, drop: 1.4, colors });
-  b.mark('snow', 0, 7.2, 0.7, w - 1.2, 1.1);
   b.mark('pool', 0, 0.05, 2.5, w, 6);
   if (!s.sign) {
     const name = t.signs[(s.seed * 5 + 3) % t.signs.length], height = Math.min(0.95, (0.95 * (w - 3)) / signWidth(name, 0.95));

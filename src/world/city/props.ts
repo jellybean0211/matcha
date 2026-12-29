@@ -47,7 +47,6 @@ export function stall(b: CityBatch, rand: Rand, colors: [number, number]): void 
     b.block(x, 6, 0.1, 0.9, 0.16, 4.6, { color: colors[i % 2], rot: [0.2, 0, 0] });
     b.block(x, 5.05, 2.36, 0.9, 0.6, 0.12, { color: colors[i % 2] });
   }
-  b.mark('snow', 0, 6.62, -0.6, 6.6, 1.6);
 }
 function kiosk(b: CityBatch, color: number, sign: string): void {
   b.block(0, 0, 0, 4.4, 2.2, 3, { color });
@@ -58,7 +57,6 @@ function kiosk(b: CityBatch, color: number, sign: string): void {
   b.block(0, 5.5, 0, 4, 0.5, 2.8, { color });
   b.block(0, 4.9, 0.6, 3.8, 0.12, 1.4, { color: PALETTE.lampLight, finish: 'lamp' });
   brickSign(b, sign, 0, 5.6, 1.5, { height: 0.9, color: PALETTE.cream });
-  b.mark('snow', 0, 6.02, 0, 3.8, 2.6);
 }
 export function stoneLantern(b: CityBatch): void {
   const c = 0x9a968c;
@@ -103,11 +101,10 @@ export function furniture(b: CityBatch, kind: FurnitureKind, t: Theme, rand: Ran
       b.at(-2.2, 0, 0, Math.PI / 2, () => chair(b)); b.at(2.2, 0, 0, -Math.PI / 2, () => chair(b));
       return;
     case 'news-stand': return kiosk(b, t.accent, 'NEWS');
-    case 'tram-stop':
+    case 'lrt-stop':
       for (const x of [-3, 3]) b.block(x, 0, -0.8, 0.3, 6, 0.3, { color: IRON });
       b.block(0, 1, -0.8, 5.8, 4, 0.1, { color: 0xbfe0e8, finish: 'glass' }); b.block(0, 6, 0, 7, 0.35, 3, { color: t.accent }); b.block(0, 5.9, 0.2, 5, 0.12, 0.6, { color: PALETTE.lampLight, finish: 'lamp' });
-      b.block(0, 1.2, -0.2, 5, 0.2, 1, { color: PALETTE.wood }); b.block(3.6, 0, 1, 0.2, 7.4, 0.2, { color: IRON }); b.block(3.6, 6.4, 1, 1.4, 1.4, 0.2, { color: t.accent }); brickSign(b, 'T', 3.6, 6.6, 1.1, { height: 0.9, color: PALETTE.white });
-      b.mark('snow', 0, 6.37, 0, 6.8, 2.8);
+      b.block(0, 1.2, -0.2, 5, 0.2, 1, { color: PALETTE.wood }); b.block(3.6, 0, 1, 0.2, 7.4, 0.2, { color: IRON }); b.block(3.6, 6.4, 1, 1.4, 1.4, 0.2, { color: t.accent }); brickSign(b, 'LRT', 3.6, 6.87, 1.1, { height: 0.46, color: PALETTE.white });
       return;
     case 'flower-cart':
       b.block(0, 1.1, 0, 4, 0.5, 2, { color: 0x3f7a74 });

@@ -199,18 +199,17 @@ export function lampPost(b: BrickBatch, o: { h?: number; color?: number; arms?: 
   }
 }
 export function leafColors(season: Season, blossom = false): readonly number[] {
-  if (season === 'spring') return blossom ? PALETTE.blossom : PALETTE.leafSpring;
-  return season === 'summer' ? PALETTE.leafSummer : season === 'autumn' ? PALETTE.leafAutumn : PALETTE.leafWinter;
+  if (season === 'bloom') return blossom ? PALETTE.blossom : PALETTE.leafSpring;
+  return season === 'dry' ? PALETTE.leafDry : PALETTE.leafRain;
 }
 /** Tree with a crown of faceted leaf plates. About 130 leaves at the default size. */
 export function leafTree(b: BrickBatch, o: { h?: number; r?: number; season?: Season; blossom?: boolean; colors?: readonly number[]; seed?: number; density?: number } = {}): void {
   const h = o.h ?? 11, r = o.r ?? 3.4, rand = makeRandom(o.seed ?? 1);
-  const season = o.season ?? 'spring', colors = o.colors ?? leafColors(season, o.blossom);
+  const season = o.season ?? 'bloom', colors = o.colors ?? leafColors(season, o.blossom);
   const bark = 0x5b4030, crown = h - r;
   for (let i = 0; i < 5; i++) b.round((rand() - 0.5) * 0.12, (i * crown) / 5, (rand() - 0.5) * 0.12, 0.5 - i * 0.05, crown / 5 + 0.02, { color: shade(bark, (i % 2) * 0.03), segments: 8, flat: true });
   for (let i = 0; i < 5; i++) b.block(0, crown - 1.4 + i * 0.3, 0, 0.24, r * 0.95, 0.24, { color: bark, rot: [0.8, (i * 6.28) / 5, 0] });
-  const bare = season === 'winter' ? 0.55 : 1;
-  const n = Math.round(130 * (r / 3.4) ** 2 * (o.density ?? 1) * bare);
+  const n = Math.round(130 * (r / 3.4) ** 2 * (o.density ?? 1));
   for (let i = 0; i < n; i++) {
     const v = 1 - (2 * (i + 0.5)) / n, a = i * 2.39996 + rand() * 0.4, ring = Math.sqrt(1 - v * v), shell = r * (0.62 + rand() * 0.38);
     b.leaf(Math.cos(a) * ring * shell * 0.8, crown + r * 0.15 + v * shell * 0.75, Math.sin(a) * ring * shell * 0.8, 1.2 + rand() * 0.9, {
@@ -219,14 +218,13 @@ export function leafTree(b: BrickBatch, o: { h?: number; r?: number; season?: Se
   }
 }
 /** Tall stepped cypress. */
-export function cypress(b: BrickBatch, o: { h?: number; r?: number; colors?: readonly number[]; snow?: boolean } = {}): void {
+export function cypress(b: BrickBatch, o: { h?: number; r?: number; colors?: readonly number[] } = {}): void {
   const h = o.h ?? 14, r = o.r ?? 1.7, colors = o.colors ?? PALETTE.cypress;
   b.round(0, 0, 0, 0.4, 1, { color: 0x5b4030, segments: 8 });
   const tiers = Math.round(h / 1.1);
   for (let i = 0; i < tiers; i++) {
     const t = i / (tiers - 1), radius = r * (t < 0.2 ? 0.75 + t * 1.25 : 1 - ((t - 0.2) / 0.8) ** 1.5 * 0.88), y = 0.8 + (i * (h - 1)) / tiers;
     b.round(0, y, 0, radius, (h - 1) / tiers, { color: colors[i % colors.length], rTop: radius * 0.74, segments: 8, flat: true, rot: [0, i * 0.39, 0] });
-    if (o.snow && i % 2 === 0) b.round(0, y + (h - 1) / tiers - 0.04, 0, radius * 0.72, 0.1, { color: 0xf0f4f5, segments: 8 });
   }
 }
 /** Square paving with joints and a few studs. Top is y = 0. */

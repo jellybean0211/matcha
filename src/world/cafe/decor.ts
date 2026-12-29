@@ -1,6 +1,6 @@
 /** The furniture the player placed: models, click boxes, floor cells and the preview while decorating. */
 import * as THREE from 'three';
-import type { DecorGhost, FurnitureKind, GameState, PickId, PlacedItem, WorldView } from '../../contract';
+import type { DecorGhost, FurnitureKind, GameState, GridCell, PickId, PlacedItem, WorldView } from '../../contract';
 import { buildParts, disposeGroup, PALETTE } from '../../bricks';
 import { cellCenter, FURNITURE, GRID, itemCells } from '../../floor';
 import { MODELS } from './furnitureModels';
@@ -151,15 +151,21 @@ export class Decor {
   private preview(ghost: DecorGhost | null, view: WorldView): void {
     for (const g of this.ghosts.values()) g.visible = false;
     this.grid.visible = this.marks.visible = ghost !== null;
-    if (!ghost || !(ghost.kind in MODELS)) return;
-    const g = this.ghost(ghost.kind), color = ghost.valid ? 0x86d04a : 0xe0452f, { x, z } = centre(ghost);
+    if (!ghost) return;
+    const { kind } = ghost;
+    if (!kind) { this.mark([ghost], 0x86d04a); return; }
+    if (!(kind in MODELS)) return;
+    const piece = { ...ghost, kind }, g = this.ghost(kind), color = ghost.valid ? 0x86d04a : 0xe0452f, { x, z } = centre(piece);
     g.visible = true;
     g.position.set(x, 0.12 + Math.sin(view.time * 4) * 0.05, z);
     g.rotation.y = (ghost.rot * Math.PI) / 2;
     this.ghostMaterial.color.setHex(color);
     this.ghostMaterial.emissive.setHex(color).multiplyScalar(0.25);
+    this.mark(itemCells({ ...piece, id: '' }), color);
+  }
+  private mark(cells: GridCell[], color: number): void {
+    const m = new THREE.Matrix4();
     this.markMaterial.color.setHex(color);
-    const cells = itemCells({ ...ghost, id: '' }), m = new THREE.Matrix4();
     this.marks.count = cells.length;
     cells.forEach((c, i) => { const p = cellCenter(c); this.marks.setMatrixAt(i, m.makeTranslation(p.x, 0.07, p.z)); });
     this.marks.instanceMatrix.needsUpdate = true;

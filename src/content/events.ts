@@ -31,12 +31,12 @@ export const EVENT_TEXTS: Record<EventKind, readonly { title: string; body: stri
     { title: '{staff} did not turn up', body: 'No call, no message, one photo of a beach. {branch} is a pair of hands down this week.' },
   ],
   'raise-request': [
-    { title: '{staff} wants a raise', body: '{staff} made a slide deck. It has a pie chart. They want about ${amount} more a week at {branch}, and slide six is a list of cafes that are hiring.' },
-    { title: 'A quiet word from {staff}', body: '"Do you have a minute?" Rent went up. {staff} is asking for ${amount} a week more, and is one of the better people at {branch}.' },
+    { title: '{staff} wants a raise', body: '{staff} made a slide deck. It has a pie chart. They want about RM{amount} more a week at {branch}, and slide six is a list of cafes that are hiring.' },
+    { title: 'A quiet word from {staff}', body: '"Do you have a minute?" Rent went up. {staff} is asking for RM{amount} a week more, and is one of the better people at {branch}.' },
   ],
   poaching: [
-    { title: '{rival} wants {staff}', body: 'They offered more money and a free scooter. {staff} told you to your face, which is decent. ${amount} a week would keep them at {branch}.' },
-    { title: 'A recruiter at table two', body: 'She ordered nothing and left three business cards. {staff} kept one. Match the offer, about ${amount} a week, or say goodbye.' },
+    { title: '{rival} wants {staff}', body: 'They offered more money and a free scooter. {staff} told you to your face, which is decent. RM{amount} a week would keep them at {branch}.' },
+    { title: 'A recruiter at table two', body: 'She ordered nothing and left three business cards. {staff} kept one. Match the offer, about RM{amount} a week, or say goodbye.' },
   ],
   'staff-conflict': [
     { title: 'A war over the playlist at {branch}', body: '{staff} played the same whale-song album for six days. Somebody hid the speaker. They now talk only through sticky notes.' },
@@ -52,15 +52,15 @@ export const EVENT_TEXTS: Record<EventKind, readonly { title: string; body: stri
   ],
   'street-festival': [
     { title: 'Street festival this week', body: 'Bunting, a brass band and one man on stilts. The committee sells stall permits: with one, the crowd stops at your door. Without one, it mostly walks by.' },
-    { title: 'The street is closed for a festival', body: 'Eleven food stalls, a dunk tank and a mayor. A permit for ${amount} puts your stall between them.' },
+    { title: 'The street is closed for a festival', body: 'Eleven food stalls, a dunk tank and a mayor. A permit for RM{amount} puts your stall between them.' },
   ],
   roadworks: [
     { title: 'Roadworks outside', body: 'A hole appeared on Monday. By Wednesday it had a fence, four cones and nobody in it. Fewer people walk past.' },
     { title: 'They are digging up the street again', body: 'New pipes, same street, third time. The drill starts at eight sharp and your walk-ins cross the road to avoid it.' },
   ],
   'transport-strike': [
-    { title: 'Transport strike', body: 'No trams, no buses, a lot of angry walking. Commuters are staying home, and so is their coffee money.' },
-    { title: 'The trams have stopped', body: 'The drivers want longer breaks. Fair enough. Your morning rush is sitting at home in slippers.' },
+    { title: 'Transport strike', body: 'No LRT, no buses, a lot of angry walking. Commuters are staying home, and so is their coffee money.' },
+    { title: 'The LRT has stopped', body: 'The drivers want longer breaks. Fair enough. Your morning rush is sitting at home in slippers.' },
   ],
   'office-opening': [
     { title: 'New offices around the corner', body: 'Three hundred people, one sad vending machine. They have not picked a favourite cafe yet. Flyers on their desks would help.' },
@@ -70,12 +70,12 @@ export const EVENT_TEXTS: Record<EventKind, readonly { title: string; body: stri
     { title: 'Heatwave', body: 'The pavement is soft. Everyone wants ice, and every fridge is working overtime. A tired one may not survive.' },
     { title: 'Too hot to think', body: 'Iced drinks will fly. So will the warranty on your fridges. Check the old ones.' },
   ],
-  'snow-delay': [
-    { title: 'Snow on the roads', body: 'The delivery vans are where the snowploughs should be. Shipments may slip a week.' },
-    { title: 'The city has stopped for snow', body: 'Pretty from the inside. Suppliers are quoting "when it melts" as a delivery date.' },
+  'flood-delay': [
+    { title: 'Flash floods', body: 'The underpass is a swimming pool and the delivery vans are on the wrong side of it. Shipments may slip a week.' },
+    { title: 'The storm drains gave up', body: 'Federal Highway is not moving. Suppliers are quoting "when the water goes down" as a delivery date.' },
   ],
   'holiday-rush': [
-    { title: 'Holiday rush', body: 'Shopping bags, cold hands, short tempers. Everybody wants something warm at the same time. January will be quiet, so earn it now.' },
+    { title: 'Holiday rush', body: 'Shopping bags, wet umbrellas, short tempers. Everybody wants a drink at the same time. January will be quiet, so earn it now.' },
     { title: 'The holidays are here', body: 'Queues for everything, including you. One child has already been sick by the door. Festive.' },
   ],
   'viral-review': [
@@ -107,7 +107,7 @@ export const EVENT_TEXTS: Record<EventKind, readonly { title: string; body: stri
     { title: 'A price war near {branch}', body: 'There is a man outside in a bean costume shouting "HALF OFF". He is very good at it.' },
   ],
   'review-dispute': [
-    { title: 'An unhappy email about {branch}', body: 'Subject line: "Disappointed (part 3)". They want ${amount} for the visit and the dry cleaning. They have attached a photo of the trousers.' },
-    { title: 'A customer of {branch} wants to talk', body: 'Two pages, single-spaced, and honestly some of it is fair. ${amount} would settle it. Silence would not.' },
+    { title: 'An unhappy email about {branch}', body: 'Subject line: "Disappointed (part 3)". They want RM{amount} for the visit and the dry cleaning. They have attached a photo of the trousers.' },
+    { title: 'A customer of {branch} wants to talk', body: 'Two pages, single-spaced, and honestly some of it is fair. RM{amount} would settle it. Silence would not.' },
   ],
 };

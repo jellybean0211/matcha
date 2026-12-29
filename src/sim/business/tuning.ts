@@ -1,9 +1,9 @@
 /** Balance numbers the spec leaves open. Checked by `npm run balance`. */
 export const TUNING = {
-  /** Milk aside, a $7 drink also uses sugar, ice, napkins, syrups and tasters. Brings ingredients to the $2 per order in the spec. */
-  sundriesPerOrder: 0.5,
-  /** Demand falls as the average ticket rises above $7, so dear recipes add profit but do not print it. */
-  baseTicket: 7, ticketElasticity: 0.6,
+  /** Milk aside, an RM12 drink also uses sugar, ice, napkins, syrups and tasters. Brings ingredients to the RM3.50 per order in the spec. */
+  sundriesPerOrder: 0.85,
+  /** Demand falls as the average ticket rises above RM12, so dear recipes add profit but do not print it. */
+  baseTicket: 12, ticketElasticity: 0.6,
   demandNoise: 0.05,
   /** Share of people who take something else when their drink is sold out. */
   switchDrink: 0.55,
@@ -25,13 +25,13 @@ export const TUNING = {
   sickBase: 0.012, sickPerLowMorale: 0.2,
   skill: { practice: 0.004, practiceCap: 0.72, training: 0.05, cap: 0.97, unsettled: 0.82 },
   /** Advert, trial shift and a new apron. District multiplier applies. */
-  hireCost: 180,
-  agencyCost: 300,
+  hireCost: 300,
+  agencyCost: 500,
 
   equipment: { wear: 0.03, heatwaveFridge: 0.06, serviceAt: 0.5, serviceTo: 0.95, repairTo: 0.9, patchTo: 0.42, breakBelow: 0.38, breakScale: 0.9, kettleQuality: 0.08, spoil: 0.75, spoilWeekly: 0.5 },
   /** Opening stock included in the price of a branch, in weeks of normal use. */
   openingStock: { long: 3.2, packaging: 2.2, short: 1.15 },
-  snowLateChance: 0.2,
+  stormLateChance: 0.2,
   forecastRight: 0.75,
   market: { pull: 0.18, noise: 0.05, low: 0.7, high: 2 },
 
@@ -39,6 +39,6 @@ export const TUNING = {
   inspectionChance: 0.045, maxInspections: 3,
   rivalOpenChance: 0.3, rivalMaxCafes: 15, rivalDemand: 0.94,
   repeatDifficult: 0.02, maxDifficultRate: 0.35,
-  refundReply: 50,
+  refundReply: 85,
   maxReviews: 60, maxBranchReviews: 6,
 } as const;

@@ -12,9 +12,9 @@ test('1. a perfect usucha is paid with a tip', async ({ page }) => {
   const { shift } = await state(page);
   expect(shift!.totals.served).toBe(1);
   expect(shift!.drinks[0].quality).toBeGreaterThan(0.97);
-  expect(shift!.totals.sales).toBeCloseTo(6, 2);
+  expect(shift!.totals.sales).toBeCloseTo(10, 2);
   const visit = shift!.experiences.find((e) => e.customerId === id)!;
-  expect(shift!.totals.tips).toBeCloseTo(6 * 0.2 * visit.quality! * visit.patienceLeft, 1);
+  expect(shift!.totals.tips).toBeCloseTo(10 * 0.2 * visit.quality! * visit.patienceLeft, 1);
   expect(shift!.totals.tips).toBeGreaterThan(0);
 });
 
@@ -162,7 +162,7 @@ test.describe('14. the choice made with a difficult customer has consequences', 
   });
 });
 
-test('15. summer raises the share of iced orders', async ({ page }) => {
+test('15. the dry season raises the share of iced orders', async ({ page }) => {
   const share = (week: number) => page.evaluate((w) => {
     const g = window.__game!;
     let iced = 0, total = 0;
@@ -176,9 +176,9 @@ test('15. summer raises the share of iced orders', async ({ page }) => {
     }
     return total ? iced / total : 0;
   }, week);
-  const spring = await share(6), summer = await share(18);
-  expect(spring).toBeGreaterThan(0);
-  expect(summer).toBeGreaterThan(spring * 1.4);
+  const bloom = await share(6), dry = await share(18);
+  expect(bloom).toBeGreaterThan(0);
+  expect(dry).toBeGreaterThan(bloom * 1.4);
 });
 
 test('17. a finished drink serves itself, pays at once and frees the bar for the next guest', async ({ page }) => {
@@ -189,7 +189,7 @@ test('17. a finished drink serves itself, pays at once and frees the bar for the
   await makeDrink(page, first.id);
   const after = (await state(page)).shift!;
   expect(after.totals.served).toBe(1);
-  expect(after.totals.sales).toBeCloseTo(6, 2);
+  expect(after.totals.sales).toBeCloseTo(10, 2);
   expect(after.customers.find((c) => c.id === first.id)!.stage).toBe('seated');
   expect(after.trays[0].drink).toBeNull();
   expect(after.player.station, 'the player stays at the bar').toBe('whisk');

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { type BrickBatch, brickSign, buildParts, disposeGroup, PALETTE, shade } from '../../bricks';
 import { BOWL_TOWER } from './districts';
-import { AVENUE, districtCenter, PARK } from './layout';
+import { AVENUE, districtCenter, LRT_TOP, PARK } from './layout';
 import type { Sparks } from './sparks';
 
 const { black, blackSoft, blackEdge, matcha, matchaDeep, gold, cream, steel } = PALETTE;
@@ -68,11 +68,19 @@ const BUILD: Record<number, { position: THREE.Vector3; make: (b: BrickBatch) => 
   50: {
     position: new THREE.Vector3((AVENUE.x[1] + AVENUE.x[2]) / 2, 0.06, (AVENUE.z[1] + AVENUE.z[2]) / 2),
     make(b) {
-      const w = AVENUE.x[2] - AVENUE.x[1] - 1.7, d = AVENUE.z[2] - AVENUE.z[1] - 1.7;
-      for (const e of [-0.42, 0.42]) for (const s of [-1, 1]) {
-        b.block(0, 0, s * (d / 2 + e), w + e * 2, 0.05, 0.12, { color: steel, finish: 'metal', bevel: 0.001 });
-        b.block(s * (w / 2 + e), 0, 0, 0.12, 0.05, d + e * 2, { color: steel, finish: 'metal', bevel: 0.001 });
+      const w = AVENUE.x[2] - AVENUE.x[1] - 1.7, d = AVENUE.z[2] - AVENUE.z[1] - 1.7, rail = LRT_TOP - 0.14, deck = rail - 0.3, concrete = 0xb9bcb8;
+      const pillar = (x: number, z: number) => { b.block(x, 0, z, 0.5, deck - 0.3, 0.5, { color: concrete }); b.block(x, deck - 0.3, z, 1.3, 0.3, 1.3, { color: concrete }); };
+      for (const s of [-1, 1]) {
+        b.block(0, deck, (s * d) / 2, w + 1.7, 0.3, 1.7, { color: concrete });
+        b.block((s * w) / 2, deck, 0, 1.7, 0.3, d - 1.7, { color: concrete });
+        for (let i = 0; i <= 5; i++) pillar((i / 5 - 0.5) * w, (s * d) / 2);
+        for (let i = 1; i < 4; i++) pillar((s * w) / 2, (i / 4 - 0.5) * d);
+        for (const e of [-0.42, 0.42]) {
+          b.block(0, rail, s * (d / 2 + e), w + e * 2, 0.05, 0.12, { color: steel, finish: 'metal', bevel: 0.001 });
+          b.block(s * (w / 2 + e), rail, 0, 0.12, 0.05, d + e * 2, { color: steel, finish: 'metal', bevel: 0.001 });
+        }
       }
+      brickSign(b, 'LRT', 0, deck - 0.95, d / 2 + 0.95, { height: 0.9, color: matcha, finish: 'neon', depth: 0.12, board: { color: black, pad: 0.16, depth: 0.12 } });
     },
   },
   75: {

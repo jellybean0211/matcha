@@ -24,6 +24,15 @@ export function freeSpot(b: BusinessState, kind: FurnitureKind): (GridCell & { r
   }
   return null;
 }
+/** Turns and shifts a new piece until it covers this tile and blocks nobody. */
+export function spotAt(b: BusinessState, kind: FurnitureKind, cell: GridCell): (GridCell & { rot: Rot }) | null {
+  const reach = Math.max(FURNITURE[kind].w, FURNITURE[kind].d) - 1;
+  for (const rot of [0, 1, 2, 3] as const) for (let row = cell.row; row >= cell.row - reach; row--) for (let col = cell.col; col >= cell.col - reach; col--) {
+    const piece: PlacedItem = { id: 'new', kind, col, row, rot };
+    if (itemCells(piece).some((c) => sameCell(c, cell)) && !layoutProblem({ ...b.layout, items: [...b.layout.items, piece] })) return { col, row, rot };
+  }
+  return null;
+}
 export const without = (layout: CafeLayout, id: string): CafeLayout => ({ ...layout, items: layout.items.filter((i) => i.id !== id) });
 export function problemAt(b: BusinessState, tool: Tool, cell: GridCell): string | null {
   if (!tool.itemId && b.cash < FURNITURE[tool.kind].cost) return 'Not enough cash.';

@@ -1,6 +1,7 @@
 import type { BusinessState, GameState } from './contract';
-import { AUTO, PAY, SAVE_KEY, SAVE_VERSION } from './data';
+import { AUTO, CURRENCY, DISTRICTS, PAY, SAVE_KEY, SAVE_VERSION } from './data';
 import { SKINS } from './looks';
+import { branchCost, districtMultiplier, emptyCapex, emptyPnL, marketWage, ownedCapex } from './selectors';
 
 export type LoadResult = { kind: 'none' } | { kind: 'ok'; state: GameState } | { kind: 'bad' } | { kind: 'blocked' };
 
@@ -24,6 +25,47 @@ function foldDistrictRules(b: BusinessState): void {
     d.manager = null;
   }
 }
+/** The dollar game, before it moved to Kuala Lumpur. */
+const OLD = {
+  places: ['Maple Row', 'Canal Steps', 'Lantern Lane', 'Campus Hill', 'Market Cross', 'Harbour Side', 'Theatre Mile', 'Garden Terrace', 'Station Quarter', 'Skyline Point'],
+  wage: 2200 / 3, prices: 12 / 7,
+  multiplier: (district: number) => 1 + 0.5 * (district - 1),
+  branchCost: (district: number) => Math.round(4000 * 1.55 ** (district - 1)),
+};
+/** The four-season year with snow, by id. */
+const OLD_IDS = { spring: 'bloom', summer: 'dry', autumn: 'rainy', winter: 'monsoon', snow: 'storm', 'snow-delay': 'flood-delay' };
+const LEDGER_KEYS = new Set([...Object.keys(emptyPnL()), 'compensation', 'profit', 'cash', 'cashBefore', 'cashAfter', 'loanPayment', 'capitalSpend', 'amount']);
+function scaleLedger(node: unknown, by: number): void {
+  if (!node || typeof node !== 'object') return;
+  const o = node as Record<string, unknown>;
+  for (const [key, value] of Object.entries(o)) {
+    if (typeof value === 'number') { if (LEDGER_KEYS.has(key)) o[key] = value * by; } else scaleLedger(value, by);
+  }
+}
+/** Later districts became much cheaper, so cash keeps what it can buy there and not its face value. */
+function convertToRinggit(b: BusinessState): void {
+  const frontier = Math.max(1, ...b.districts.filter((d) => d.status !== 'locked').map((d) => d.id));
+  const worth = branchCost(frontier) / OLD.branchCost(frontier);
+  const local = (district: number) => (OLD.prices * districtMultiplier(district)) / OLD.multiplier(district);
+  const pay = (district: number) => marketWage(district) / (OLD.wage * OLD.multiplier(district));
+  const districtOf = (id: string) => b.branches.find((x) => x.id === id)?.district ?? 1;
+  b.cash = Math.round(b.cash * worth);
+  if (b.loan) for (const key of ['principal', 'balance', 'weeklyPayment'] as const) b.loan[key] *= worth;
+  for (const x of b.branches) {
+    x.cost = branchCost(x.district);
+    x.lastProfit *= local(x.district);
+    for (const s of x.staff) s.wage = Math.round(s.wage * pay(x.district));
+    for (const lot of Object.values(x.stock).flat()) lot.unitCost *= local(x.district);
+  }
+  for (const a of b.applicants) a.wage = Math.round(a.wage * pay(districtOf(b.homeBranchId)));
+  for (const o of b.orders) o.unitCost *= local(districtOf(o.branchId));
+  for (const c of b.contracts) c.unitPrice *= OLD.prices;
+  scaleLedger(b.reports, worth);
+  scaleLedger(b.history, worth);
+  // Open requests quote dollar amounts in their text.
+  b.inbox = [];
+  b.currency = CURRENCY;
+}
 export function readSave(): LoadResult {
   let raw: string | null;
   try {
@@ -34,6 +76,8 @@ export function readSave(): LoadResult {
   if (raw === null) return { kind: 'none' };
   try {
     let people = 1;
+    OLD.places.forEach((name, i) => { raw = raw!.replaceAll(name, DISTRICTS[i].name); });
+    for (const [from, to] of Object.entries(OLD_IDS)) raw = raw.replaceAll(`"${from}"`, `"${to}"`);
     const state = JSON.parse(raw, (key, value) => (key === 'skin' && value === TOY_YELLOW ? SKINS[people++ % SKINS.length] : value)) as GameState;
     const b = state?.business;
     const valid = state?.version === SAVE_VERSION && Number.isInteger(b?.week) && Number.isFinite(b?.cash)
@@ -45,6 +89,11 @@ export function readSave(): LoadResult {
       b.courses ??= b.houseStandard >= 0.9 ? 4 : b.houseStandard >= 0.8 ? 3 : b.houseStandard >= 0.72 ? 2 : 1;
       b.policies = { ...b.policies, autoOrder: true, autoHire: true, autoService: true };
       foldDistrictRules(b);
+      if (!b.currency) convertToRinggit(b);
+      if (!b.capex) {
+        b.capex = { total: ownedCapex(b), week: emptyCapex() };
+        for (const w of b.history) w.capex = b.reports.find((r) => r.week === w.week)?.capitalSpend;
+      }
       b.jar ??= { have: 0, filled: 0 };
       b.till = null;
       state.settings.speed ??= 2;

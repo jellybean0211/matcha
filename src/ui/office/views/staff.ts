@@ -1,15 +1,15 @@
 import type { StaffRole } from '../../../contract';
-import { BARISTA, COURSES, QUIT_MORALE, ROLES, ROLE_NAMES, ROSTER } from '../../../data';
-import { averageSkill, baristaSkill, canBuyCourse, hasSystem, policiesFor } from '../../../selectors';
-import { courseArt, effectChip, glyph } from '../art';
+import { QUIT_MORALE, ROLES, ROLE_NAMES, ROSTER } from '../../../data';
+import { averageSkill, hasSystem, policiesFor } from '../../../selectors';
+import { glyph } from '../art';
 import { h, type Html } from '../html';
 import { count, money, percent, shownBranch } from '../model';
-import { about, bar, branchPicker, face, type Mood, priceButton, section, tile } from '../parts';
+import { about, bar, branchPicker, face, type Mood, section } from '../parts';
 import type { ViewContext } from '../uiState';
 import { policyFields, STAFF_FIELDS } from './policyControls';
 
 export function staffView({ state, ui }: ViewContext): Html {
-  const b = state.business, branch = shownBranch(b, ui), next = COURSES[b.courses];
+  const b = state.business, branch = shownBranch(b, ui);
   const wages = branch.staff.reduce((s, x) => s + x.wage, 0) * ROSTER[policiesFor(b, branch.district).roster].wageFactor;
   const person = (role: StaffRole) => {
     const s = branch.staff.find((x) => x.role === role);
@@ -21,9 +21,6 @@ export function staffView({ state, ui }: ViewContext): Html {
       <div class="o-bars">${bar(s.skill, 'Skill', 0.4, 'skill')}${bar(s.speed, 'Speed', 0.4, 'speed')}${bar(s.morale, 'Morale', QUIT_MORALE, quits ? 'frown' : 'smile')}</div></div>`;
   };
   return h`
-    ${section('Head barista', h`<div class="o-master" ${about('Your head barista', 'Makes the drinks and trains every branch. More skill means better drinks everywhere')}>${face(b.avatar)}<div class="o-bars">${bar(baristaSkill(b) / (BARISTA.baseSkill + BARISTA.perCourse * COURSES.length), 'Skill', 0.5, 'skill')}</div></div>
-      <div class="o-tiles">${COURSES.map((c, i) => tile({ id: `course-${i}`, name: c.name, detail: c.detail, art: courseArt(i), chips: i < b.courses ? '' : effectChip('cup', `+${Math.round(BARISTA.perCourse * 100)}`, 'good'), state: i < b.courses ? 'owned' : c === next ? undefined : 'later',
-        end: i < b.courses ? '' : c === next ? priceButton(c.cost, b.cash, { type: 'office/buyCourse' }, { kind: 'primary', id: 'buy-course', disabled: !canBuyCourse(b).ok }) : h`<span class="muted num">${money(c.cost)}</span>` }))}</div>`)}
     ${section(h`Team at ${branchPicker(b, branch.id, 'Branch', 'staff-branch')}`, h`<div class="o-tiles">${ROLES.map(person)}</div>`, h`<span class="num" data-tip="Wages per week. Average skill ${percent(averageSkill(branch))}">${money(wages)}/wk</span>`)}
     ${hasSystem(b, 'hiring') ? section(b.branches.length > 1 ? 'Every branch' : 'Budget', policyFields(b, STAFF_FIELDS)) : ''}`;
 }

@@ -65,7 +65,7 @@ function pavements(b: CityBatch, t: Theme, rand: () => number): void {
   b.block(0, -1.9, 70, 260, 0.3, 92, { color: 0x4f5a4a, finish: 'matte' });
   for (const x of [-60, 60]) b.block(x + Math.sign(x) * 6, -0.5, 62, 68, 0.4, 60, { color: 0x6d7174, finish: 'matte' });
   b.block(8, -0.5, 58, 66, 0.4, 8, { color: 0x7a7e81, finish: 'matte' });
-  for (const [x, z, w, d] of [[8, 72, 100, 20], [47.5, 43, 14, 22]]) b.at(x, 0, z, 0, () => { studdedPlate(b, { w, d, color: shade(PALETTE.grass, -0.03), density: 0.5 }); b.mark('snow', 0, 0.03, 0, w - 1, d - 1); });
+  for (const [x, z, w, d] of [[8, 72, 100, 20], [47.5, 43, 14, 22]]) b.at(x, 0, z, 0, () => { studdedPlate(b, { w, d, color: shade(PALETTE.grass, -0.03), density: 0.5 }); });
   if (t.id !== 9) for (let x = -22; x < 56; x += 13) b.mark('tree', x, 0, 57.5 + (x % 2), 10, 3.2);
   for (const [x, z] of [[45, 37], [50, 43], [45, 50]]) b.mark('tree', x, 0, z, 11, 3.2);
   for (let i = 0; i < 9; i++) b.at(-76 + i * 17, -0.55, -27.6, 0, () => { b.block(0, 0, 0, 3, 1.8, 1.8, { color: i % 2 ? 0x2f5a41 : 0x34566f }); b.block(0, 1.8, 0, 3.2, 0.3, 2, { color: 0x2a2e33 }); });
@@ -125,7 +125,6 @@ function fixtures(b: CityBatch, t: Theme, rand: () => number): void {
       lampPost(b, { color: t.lamp, arms: t.lampArms });
       b.mark('pool', 0, -0.33, 3, 17, 15);
       if (t.lampArms === 2) b.mark('pool', 0, 0.05, -3, 13, 9);
-      b.mark('snow', 0, 13.46, 2.4, 0.9, 1.9);
       if (t.lampArms === 1) return;
       b.block(0, 8.4, 0, 0.2, 0.2, 2.6, { color: t.lamp });
       b.block(0, 5.4, 0.9, 0.1, 3, 1.1, { color: t.accent });
@@ -159,7 +158,6 @@ function fixtures(b: CityBatch, t: Theme, rand: () => number): void {
     b.block(0, 1.2, -0.5, 4.6, 0.2, 0.9, { color: PALETTE.wood });
     b.block(4.4, 0, 1.4, 0.2, 6.2, 0.2, { color: 0x2a2e33 });
     b.block(4.4, 5.2, 1.4, 1.3, 1.3, 0.2, { color: t.accent });
-    b.mark('snow', 0, 5.92, 0, 6.8, 2.8);
   });
   for (const x of [-50, -40, 35, 48]) span(b, t.spans, x, 1, 31, 15.5, t.accent);
   if (t.id === 3) span(b, t.spans, -20, 1, 31, 16.5, t.accent);

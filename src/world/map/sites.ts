@@ -82,7 +82,7 @@ export class Sites {
     this.buildMarker();
   }
   private buildMarker(): void {
-    // White on a dark edge reads on grass, snow and grey plots alike.
+    // White on a dark edge reads on grass and grey plots alike.
     const frame = (size: number, t: number, y: number, material: THREE.Material) => {
       for (const s of [-1, 1]) for (const turned of [false, true]) {
         const mesh = new THREE.Mesh(blockGeometry(turned ? t : size, 0.3, turned ? size - t * 2 : t, 0.02), material), off = (s * (size - t)) / 2;

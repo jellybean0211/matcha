@@ -63,7 +63,7 @@ export function bestSite(b: BusinessState): Site {
 }
 export function expectedSiteProfit(b: BusinessState, district: number): number {
   const known = b.branches.filter((x) => x.id !== b.homeBranchId && x.lastProfit !== 0).map((x) => x.lastProfit / districtMultiplier(x.district));
-  const base = known.length ? known.reduce((s, v) => s + v, 0) / known.length : 1000;
+  const base = known.length ? known.reduce((s, v) => s + v, 0) / known.length : 1700;
   return base * districtMultiplier(district);
 }
 

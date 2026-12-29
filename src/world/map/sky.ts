@@ -2,8 +2,8 @@ import * as THREE from 'three';
 import type { Season, WeatherKind, WorldView } from '../../contract';
 import { makeRandom } from '../../rng';
 
-const DIM: Record<WeatherKind, number> = { clear: 0, heatwave: 0, cloudy: 0.4, rain: 0.6, snow: 0.45 };
-const HORIZON: Record<Season, number> = { spring: 0xdbe9ea, summer: 0xf1e3c2, autumn: 0xefd9bb, winter: 0xdde6ee };
+const DIM: Record<WeatherKind, number> = { clear: 0, heatwave: 0, cloudy: 0.4, rain: 0.6, storm: 0.75 };
+const HORIZON: Record<Season, number> = { bloom: 0xdbe9ea, dry: 0xf1e3c2, rainy: 0xefd9bb, monsoon: 0xdde6ee };
 /** Light, sky and falling weather of the map scene. The shadow map is redrawn only when something with a shadow moved. */
 export class MapSky {
   readonly group = new THREE.Group();
@@ -84,13 +84,13 @@ export class MapSky {
       this.lastSun.copy(sun.position);
       sun.shadow.needsUpdate = true;
     }
-    const u = this.fall.material.uniforms, rain = weather === 'rain', snow = weather === 'snow' || season === 'winter';
-    this.fall.visible = rain || snow || season === 'spring' || season === 'autumn';
-    this.fall.geometry.setDrawRange(0, rain || weather === 'snow' ? 1500 : snow ? 420 : 170);
+    const u = this.fall.material.uniforms, storm = weather === 'storm', rain = storm || weather === 'rain';
+    this.fall.visible = rain || season !== 'dry';
+    this.fall.geometry.setDrawRange(0, rain ? 1500 : season === 'bloom' ? 170 : 60);
     u.uRain.value = rain ? 1 : 0;
-    u.uSpeed.value = rain ? 46 : snow ? 5 : 2.4;
-    u.uSize.value = rain ? 2.2 : snow ? 0.42 : 0.5;
-    u.uTint.value.set(rain ? 0xb6cbdc : snow ? 0xffffff : season === 'spring' ? 0xf3b6c8 : 0xd9782b).multiplyScalar(1 - night * 0.55);
+    u.uSpeed.value = storm ? 60 : rain ? 46 : 2.4;
+    u.uSize.value = storm ? 2.8 : rain ? 2.2 : 0.5;
+    u.uTint.value.set(rain ? 0xb6cbdc : season === 'bloom' ? 0xf3b6c8 : 0x8fa83a).multiplyScalar(1 - night * 0.55);
   }
   dispose(): void {
     this.dome.geometry.dispose(); this.dome.material.dispose();

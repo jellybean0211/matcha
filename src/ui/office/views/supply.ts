@@ -9,12 +9,13 @@ import type { ViewContext } from '../uiState';
 import { policyFields, STOCK_FIELD } from './policyControls';
 
 const qtyText = (v: number) => Math.round(v).toLocaleString('en-US');
+/** The chalkboard: what guests can order, and the matcha in it. */
+export const menuView = (view: ViewContext): Html => h`<h2>Today</h2>${menuSection(view)}${gradeSection(view)}`;
+/** The storeroom: shelves, suppliers and fixed prices. */
 export function supplyView(view: ViewContext): Html {
   const { state, ui } = view, b = state.business, branch = shownBranch(b, ui);
   const items = STOCK_IDS.filter((id) => weeklyUse(b, branch, id) > 0 || stockOnHand(branch, id, b.week) > 0 || b.orders.some((o) => o.branchId === branch.id && o.item === id));
   return h`
-    ${menuSection(view)}
-    ${gradeSection(view)}
     ${section(h`Stock at ${branchPicker(b, branch.id, 'Branch', 'supply-branch')}`, h`<div class="o-tiles four">${items.map((item) => {
       const cover = coverOf(b, branch, item), incoming = b.orders.filter((o) => o.branchId === branch.id && o.item === item), late = incoming.some((o) => o.late);
       const coming = incoming.map((o) => `${qtyText(o.qty)} ${o.late ? 'late, ' : ''}in week ${o.arrivesWeek}`).join('; ');
@@ -35,7 +36,7 @@ export function supplyView(view: ViewContext): Html {
 }
 function menuSection({ state }: ViewContext): Html {
   const b = state.business, home = homeBranch(b), { menu } = menuFor(b, home), policies = policiesFor(b, home.district);
-  return section('Menu', h`<div class="o-tiles">${DRINK_IDS.map((id) => {
+  return section('Drinks', h`<div class="o-tiles">${DRINK_IDS.map((id) => {
     const r = RECIPES[id], owned = b.recipes.includes(id), available = menu.includes(id), check = canBuyRecipe(b, id), price = money(r.price * districtMultiplier(home.district));
     const missing = drinkStockIds(id, policies).filter((s) => stockOnHand(home, s, b.week) < ORDERS_PER_CUSTOMER), names = missing.map((s) => STOCK[s].name.toLowerCase()).join(', ');
     const out = owned && !available;
@@ -59,8 +60,8 @@ function gradeSection({ state }: ViewContext): Html {
   return section('Matcha', h`<div class="o-tiles two">${(['daily', 'premium'] as const).map((grade) => {
     const cost = grade === now ? 0 : gradeSwapCost(b, grade), premium = grade === 'premium';
     return tile({ id: `grade-${grade}`, name: premium ? 'Premium' : 'Daily', art: stockArt(premium ? 'matcha-premium' : 'matcha-daily'), state: grade === now ? 'active' : undefined,
-      detail: premium ? 'Costs $0.50 more per order and lifts drink quality by 5 points. The supplier swaps the tins you have for the difference' : 'Saves $0.50 per order and costs 5 points of quality. Swapped tins are not refunded',
-      chips: h`${effectChip('coin', premium ? '$1.20' : '$0.70', premium ? 'bad' : 'good')}${premium ? effectChip('star', '+5', 'good') : ''}`,
+      detail: premium ? `Costs ${money(STOCK['matcha-premium'].cost - STOCK['matcha-daily'].cost, true)} more per order and lifts drink quality by 5 points. The supplier swaps the tins you have for the difference` : `Saves ${money(STOCK['matcha-premium'].cost - STOCK['matcha-daily'].cost, true)} per order and costs 5 points of quality. Swapped tins are not refunded`,
+      chips: h`${effectChip('coin', money(STOCK[premium ? 'matcha-premium' : 'matcha-daily'].cost, true), premium ? 'bad' : 'good')}${premium ? effectChip('star', '+5', 'good') : ''}`,
       end: grade === now ? h`<span class="o-owned">Yours</span>` : button(h`Switch${cost ? h` <span class="num">${money(cost)}</span>` : ''}`, policyAction({ matchaGrade: grade }), { small: true, id: `grade-${grade}`, disabled: cost > b.cash }) });
   })}</div>`);
 }

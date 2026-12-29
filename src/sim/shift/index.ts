@@ -1,5 +1,6 @@
-import type { Emit, ShiftSim } from '../../contract';
+import type { Emit, PlacedItem, ShiftSim } from '../../contract';
 import { SHIFT } from '../../data';
+import { FURNITURE, layoutProblem, seatsOf } from '../../floor';
 import { fail } from '../../selectors';
 import { planArrivals } from './arrivals';
 import { tickBarista } from './barista';
@@ -32,6 +33,21 @@ export const shiftSim: ShiftSim = {
     serveFinished(shift, emit);
     openNextDialogue(shift, emit);
     return result;
+  },
+  relayout(shift, layout) {
+    const now = shift.setup.layout, seating = (i: PlacedItem) => FURNITURE[i.kind].seats.length > 0;
+    const busy = new Set(seatsOf(now).filter((x) => shift.tables[x.id]?.customerId != null || shift.tables[x.id]?.dirty).map((x) => x.itemId));
+    const kept = now.items.flatMap((i) => {
+      const next = layout.items.find((x) => x.id === i.id);
+      if (!next) return seating(i) ? [i] : [];
+      return [busy.has(i.id) ? i : { ...next }];
+    });
+    const items = [...kept, ...layout.items.filter((i) => !now.items.some((x) => x.id === i.id)).map((i) => ({ ...i }))];
+    const next = { ...layout, items };
+    if (layoutProblem(next)) return;
+    // A new setup object also drops the cached chairs.
+    shift.setup = { ...shift.setup, layout: next };
+    for (const { id } of seatsOf(next).slice(shift.tables.length)) shift.tables.push({ id, customerId: null, dirty: false });
   },
   tick(shift: SimShift, dt, emit) {
     if (shift.status === 'done') return;

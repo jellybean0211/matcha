@@ -142,7 +142,6 @@ function tower(b: MapBatch, x: number, w: number, h: number, color: number, acce
   }
   b.block(x, h, BACK, w + 0.2, 0.3, 3.8, { color: accent });
   b.studs(x, h + 0.3, BACK, Math.floor(w), 3, { color: accent });
-  b.snow(x, h + 0.3, BACK, w, 3.5);
 }
 function lantern(b: MapBatch, x: number, y: number, z: number, color: number): void {
   b.round(x, y, z, 0.24, 0.36, { color, finish: 'neon', segments: 8 });

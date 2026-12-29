@@ -12,6 +12,7 @@ import { LINE_GLYPHS, LINE_NAMES } from '../words';
 const NEWS: Partial<Record<SystemId, { name: string; art: Html }>> = {
   'review-replies': { name: 'Iced matcha, and answers to reviews', art: drinkArt('iced-matcha-latte') }, hiring: { name: 'Pay, roster and training', art: optionArt('roster', 'full') }, suppliers: { name: 'Pick your supplier', art: supplierArt('green-hollow') },
 };
+const GOALS = 'Good drinks, a profit, and hardly a guest lost: one star each';
 const districtOf = (row: BranchReport) => Number(row.branchId.split('-')[1]);
 export function reportView({ state, ui }: ViewContext): Html {
   const b = state.business, r = b.reports.at(-1);
@@ -26,9 +27,11 @@ export function reportView({ state, ui }: ViewContext): Html {
   const best = r.changes.filter((c) => c.amount > 0).sort((x, y) => y.amount - x.amount)[0], worst = r.changes.filter((c) => c.amount < 0).sort((x, y) => x.amount - y.amount)[0];
   const said = r.profit < 0 ? 'We spent more than we earned. Fewer costs or more guests, boss.' : lost > 1 ? `${lost} guests left without a drink. Faster tools would help.` : t.served && r.shift.averageQuality < 0.65 ? 'My drinks were a bit off. A course would help.' : !before ? (r.profit > 0 ? 'A good first week, boss!' : 'We are still finding our feet.') : r.profit > before.profit ? 'Better than last week!' : 'A quiet one. Still in profit.';
   const card = (tone: string, c: (typeof r.changes)[number]) => h`<div class="o-why ${tone}">${glyph(LINE_GLYPHS[c.line])}<b class="num">${signed(c.amount)}</b><small>${c.text}</small></div>`;
+  const earned = [t.served > 0 && r.shift.averageQuality >= 0.75, r.profit > 0, t.served > 0 && lost <= 1].sort((x, y) => Number(y) - Number(x));
   const news = SYSTEM_UNLOCKS.filter((u) => u.week === b.week && NEWS[u.system]), details = !!ui.open.report;
   return h`<div class="o-report panel ${details ? 'wide' : ''}" data-testid="report">
-    <header class="o-report-hero"><small>Week ${r.week}</small><strong class="num ${r.profit < 0 ? 'o-bad' : ''}" data-testid="report-profit">${signed(r.profit)}</strong>
+    <header class="o-report-hero"><h2 class="o-ribbon ${r.profit < 0 ? 'bad' : ''}">Week ${r.week} ${r.profit < 0 ? 'was rough' : 'done!'}</h2>
+      <div class="o-medal-stars" role="img" aria-label="${earned.filter(Boolean).length} of 3 stars" data-testid="week-stars" data-stars="${earned.filter(Boolean).length}">${earned.map((on) => h`<span class="${on ? 'on' : ''}" data-tip="${GOALS}">★</span>`)}</div><strong class="num ${r.profit < 0 ? 'o-bad' : ''}" data-testid="report-profit">${signed(r.profit)}</strong>
       ${talk({ look: b.avatar, name: 'Head barista', mood: r.profit < 0 ? 'sad' : lost > 1 ? 'worried' : 'happy', line: said })}
       <div class="o-factbar">${fact('star', 'Rating', h`${r.ratingAfter.toFixed(1)} <small>${rating > 0.005 ? '▲' : rating < -0.005 ? '▼' : ''}</small>`, rating > 0.005 ? 'good' : rating < -0.005 ? 'bad' : '')}${fact('cup', 'Cups sold', Math.round(cups).toLocaleString('en-US'))}${lost ? fact('frown', 'Guests who left without a drink', String(lost), 'bad') : ''}${fact('coin', 'Cash now, after next week\'s stock was paid for', money(b.cash), b.cash < 0 ? 'bad' : '')}</div></header>
     <div class="o-report-main">

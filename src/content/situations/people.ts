@@ -190,7 +190,7 @@ export const PEOPLE_CASES: Partial<Record<SituationId, readonly CaseDef[]>> = {
       labels: { 'back-staff': 'It was an accident. Lower your voice or leave', apologise: 'That is on us. We will pay for the cleaning' },
       outcomes: () => ({
         'back-staff': { line: 'I will lower my voice when you raise your standards.', effect: 'leave', morale: 0.06, stars: -1.6, reviewCause: 'rude-reply', reviewReach: 2 },
-        apologise: { line: '...Thank you. I should not have shouted. It is my dad\'s coat.', money: -5, morale: -0.01, stars: 1 },
+        apologise: { line: '...Thank you. I should not have shouted. It is my dad\'s coat.', money: -8, morale: -0.01, stars: 1 },
       }),
     },
     {

@@ -1,6 +1,6 @@
 /**
  * Runs one module alone: /dev.html?module=bricks|city|cafe|map|street|shift-ui|office-ui
- * Options: &fixture=<name> &camera=<view> &hour=19 &season=winter &weather=rain &district=4 &orbit
+ * Options: &fixture=<name> &camera=<view> &hour=19 &season=monsoon &weather=rain &district=4 &orbit
  * `street` shows city and cafe together. UI modules log their actions instead of applying them.
  */
 import * as THREE from 'three';

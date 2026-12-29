@@ -2,18 +2,17 @@ import * as THREE from 'three';
 import type { Season, WeatherKind } from '../../contract';
 import { makeRandom } from '../../rng';
 
-type Air = 'petals' | 'leaves' | 'snow' | 'rain' | 'motes';
+type Air = 'petals' | 'leaves' | 'rain' | 'storm' | 'motes';
 const LOOK: Record<Air, { size: [number, number]; fall: number; wind: number; sway: number; spin: number; colors: [number, number]; share: number; alpha: number }> = {
   petals: { size: [0.34, 0.42], fall: 2.2, wind: 1.6, sway: 1.6, spin: 1.6, colors: [0xf7cfda, 0xf3a9c0], share: 0.4, alpha: 1 },
-  leaves: { size: [0.55, 0.7], fall: 3.2, wind: 2.2, sway: 2.2, spin: 2, colors: [0xe08a30, 0xc4472a], share: 0.35, alpha: 1 },
-  snow: { size: [0.3, 0.3], fall: 4.5, wind: 1.2, sway: 1.2, spin: 0.7, colors: [0xffffff, 0xe6f0f8], share: 1, alpha: 1 },
+  leaves: { size: [0.55, 0.7], fall: 3.2, wind: 2.2, sway: 2.2, spin: 2, colors: [0x8fa83a, 0xc9b03a], share: 0.12, alpha: 1 },
   rain: { size: [0.045, 2.1], fall: 52, wind: 5, sway: 0, spin: 0, colors: [0xc6d8e6, 0xa9c0d2], share: 1, alpha: 0.42 },
+  storm: { size: [0.055, 2.6], fall: 60, wind: 15, sway: 0, spin: 0, colors: [0xc6d8e6, 0xa9c0d2], share: 1, alpha: 0.55 },
   motes: { size: [0.14, 0.14], fall: 0.3, wind: 0.7, sway: 1.8, spin: 0.5, colors: [0xfff0c0, 0xffe09a], share: 0.3, alpha: 0.75 },
 };
 export function airFor(season: Season, weather: WeatherKind): Air {
-  if (weather === 'rain') return 'rain';
-  if (weather === 'snow' || season === 'winter') return 'snow';
-  return season === 'spring' ? 'petals' : season === 'autumn' ? 'leaves' : 'motes';
+  if (weather === 'rain' || weather === 'storm') return weather;
+  return season === 'bloom' ? 'petals' : season === 'dry' ? 'motes' : 'leaves';
 }
 /** One draw call of particles that moves on the GPU. Nothing falls inside the cafe lot. */
 export class Weather {
@@ -67,7 +66,7 @@ export class Weather {
     u.uTime.value = time;
     u.uRoom.value = room;
     u.uSize.value.set(...look.size);
-    u.uFall.value = look.fall * (weather === 'snow' ? 1.5 : 1);
+    u.uFall.value = look.fall;
     u.uWind.value = look.wind;
     u.uSway.value = look.sway;
     u.uSpin.value = look.spin;
@@ -75,7 +74,7 @@ export class Weather {
     u.uB.value.set(look.colors[1]);
     u.uAlpha.value = look.alpha;
     u.uLight.value = 1.05 - night * 0.7;
-    this.mesh.count = Math.round(this.max * look.share * (season === 'winter' && weather !== 'snow' && weather !== 'rain' ? 0.3 : 1));
+    this.mesh.count = Math.round(this.max * look.share);
   }
   dispose(): void { this.mesh.geometry.dispose(); this.material.dispose(); this.mesh.dispose(); }
 }

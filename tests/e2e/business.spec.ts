@@ -1,4 +1,4 @@
-import { clickObject, completeShift, dispatch, expect, makeDrink, open, openShift, prepare, state, step, test, until, waitForTicket } from './helpers';
+import { clickObject, completeShift, dispatch, expect, makeDrink, open, openPanel, openShift, prepare, state, step, test, until, waitForTicket } from './helpers';
 
 const SAVE_KEY = 'kuro-matcha-save';
 test.beforeEach(async ({ page }) => open(page));
@@ -21,9 +21,9 @@ test('4. an upgrade is bought, changes play and survives a reload', async ({ pag
   await open(page);
   expect((await state(page)).phase).toBe('office');
   const cash = (await state(page)).business.cash;
-  await page.getByTestId('tab-equipment').click();
+  await openPanel(page, 'shop');
   await page.getByTestId('buy-upgrade-sieve').click();
-  expect((await state(page)).business.cash).toBe(cash - 1500);
+  expect((await state(page)).business.cash).toBe(cash - 2600);
   await open(page);
   expect((await state(page)).business.upgrades).toEqual(['sieve']);
   expect(await siftBand()).toBeCloseTo(plain * 1.4, 2);
@@ -67,7 +67,7 @@ test('6. a bought branch reports its P&L at the current house standard', async (
   await page.getByTestId('tab-city').click();
   await page.getByTestId('site-1-1').click();
   await page.getByTestId('buy-site').click();
-  expect((await state(page)).business.cash).toBe(16_000);
+  expect((await state(page)).business.cash).toBe(13_000);
   await completeShift(page, 0.9);
   const report = (await state(page)).business.reports.at(-1)!;
   expect(report.branches).toHaveLength(2);
@@ -75,8 +75,8 @@ test('6. a bought branch reports its P&L at the current house standard', async (
   expect(row.handMade).toBe(false);
   expect(row.orders).toBeGreaterThan(0);
   expect(row.pnl.sales).toBeGreaterThan(0);
-  expect(row.pnl.wages).toBeLessThan(0);
-  expect(row.pnl.rent).toBeCloseTo(-700, 0);
+  expect((row.pnl.wages / -3) * (52 / 12), 'one person costs about RM2,000 a month').toBeCloseTo(2000, -1);
+  expect(row.pnl.rent).toBeCloseTo(-3000, 0);
   expect(report.houseStandard).toBeGreaterThan(0.8);
   expect(row.drinkQuality).toBeCloseTo(0.6 * report.houseStandard + 0.4 * row.staffSkill, 1);
   expect(row.profit).toBeCloseTo(Object.values(row.pnl).reduce((a, b) => a + b, 0), 0);
@@ -136,7 +136,7 @@ for (const [name, save] of [['corrupt', '{"version":1,"business":{'], ['old', '{
     const s = await state(page);
     expect(s.phase).toBe('office');
     expect(s.business.week).toBe(1);
-    expect(s.business.cash).toBe(10_000);
+    expect(s.business.cash).toBe(17_000);
     await expect(page.getByTestId('notice')).toBeVisible();
   });
 }
@@ -153,7 +153,7 @@ test('10. below-market pay leads to a resignation that adds work to the next shi
 
   await prepare(page, "g.edit.atWeek(s, 4); s.business.policies.autoHire = false; for (const p of s.business.branches[0].staff) p.morale = p.role === 'till' ? 0.2 : 0.9",
     { manualBar: true, quitChance: 1, customers: [{ type: 'regular', drink: 'usucha', situation: null, at: 0 }] });
-  await page.getByTestId('tab-staff').click();
+  await openPanel(page, 'staff');
   await page.getByTestId('policy-pay-below').click();
   await completeShift(page, 0.8);
   let s = await state(page);
@@ -186,7 +186,7 @@ test('11. a late matcha shipment costs an emergency order, or takes matcha off t
     const { business } = await state(page);
     expect(business.week).toBe(6);
     expect(business.orders.find((o) => o.id === 'o-test')).toMatchObject({ late: true, arrivesWeek: 7 });
-    await page.getByTestId('tab-supply').click();
+    await page.getByTestId('tab-menu').click();
   };
   await late(20000);
   await expect(page.getByTestId('menu-usucha')).toHaveAttribute('data-available', 'true');
@@ -241,21 +241,21 @@ test('a week on the floor pays into the books', async ({ page }) => {
   expect(await until(page, "s.phase === 'report'", 400)).toBe(true);
   const row = (await state(page)).business.reports.at(-1)!.branches[0];
   expect(row.handMade).toBe(true);
-  expect(row.pnl.sales).toBeCloseTo(600, 0);
+  expect(row.pnl.sales).toBeCloseTo(1000, 0);
 });
 
 test('19. furniture is bought, placed and saved, and a layout that blocks a seat is refused', async ({ page }) => {
-  await page.getByTestId('tab-equipment').click();
+  await openPanel(page, 'shop');
   expect((await state(page)).view.camera).toBe('counter');
   const before = (await state(page)).business;
   await page.getByTestId('furniture-table-two').click();
   const placed = (await state(page)).business;
-  expect(placed.cash).toBe(before.cash - 700);
+  expect(placed.cash).toBe(before.cash - 1200);
   const piece = placed.layout.items.at(-1)!;
   expect(piece.kind).toBe('table-two');
   expect((await dispatch(page, { type: 'office/moveItem', itemId: piece.id, col: 8, row: 7, rot: piece.rot })).ok).toBe(true);
   const after = (await state(page)).business;
-  expect(after.cash).toBe(before.cash - 700);
+  expect(after.cash).toBe(before.cash - 1200);
   expect(after.layout.items).toHaveLength(before.layout.items.length + 1);
   expect(after.layout.items.at(-1)).toMatchObject({ kind: 'table-two', col: 8, row: 7 });
   await expect(page.getByTestId('seats')).toHaveText('8');
@@ -266,7 +266,6 @@ test('19. furniture is bought, placed and saved, and a layout that blocks a seat
 
   // The chair at 10:4 has one free side left.
   await prepare(page, "s.business.layout.items.push({ id: 'f-8', kind: 'bamboo-pot', col: 10, row: 3, rot: 0 }, { id: 'f-9', kind: 'bamboo-pot', col: 11, row: 4, rot: 0 }, { id: 'f-10', kind: 'bamboo-pot', col: 8, row: 7, rot: 0 })");
-  await page.getByTestId('tab-decorate').click();
   const tight = (await state(page)).business;
   await clickObject(page, 'furniture:f-10');
   await clickObject(page, 'cell:10:5');
@@ -303,7 +302,7 @@ test('22. the office quotes the price a contract fixes and the guests lost to a 
   await page.getByTestId('tab-supply').click();
   await page.getByTestId('show-contracts').click();
   const row = page.locator('tr', { hasText: 'Strawberr' }).filter({ hasText: 'Fix price' });
-  const quoted = Number((await row.locator('td.num').innerText()).replace('$', ''));
+  const quoted = Number((await row.locator('td.num').innerText()).replace('RM', ''));
   await row.getByRole('button', { name: 'Fix price' }).click();
   expect(quoted).toBeCloseTo((await state(page)).business.contracts.at(-1)!.unitPrice, 2);
 

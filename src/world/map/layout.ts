@@ -1,11 +1,11 @@
 /**
  * Plan of the city model. Units are studs, +z faces the viewer.
  *
- *   row 0   8 Garden    10 Skyline   9 Station
- *   row 1   4 Campus     5 Market    7 Theatre
- *   row 2   3 Lantern     park       6 Harbour
+ *   row 0   8 Mont Kiara 10 KLCC     9 KL Sentral
+ *   row 1   4 PJ         5 Chow Kit  7 Bukit Bintang
+ *   row 2   3 Petaling St  park      6 Port Klang
  *           ───────────── canal ──────┐
- *   row 3   1 Maple      2 Canal      │ harbour basin
+ *   row 3   1 TTDI       2 ParkCity     │ harbour basin
  */
 import * as THREE from 'three';
 import { EMPIRE } from '../../data';
@@ -15,6 +15,8 @@ export const COLS = [-31.6, 0, 31.6] as const;
 export const ROWS = [-36.9, -12.3, 12.3, 39.9] as const;
 /** Centre lines of the avenues. */
 export const AVENUE = { x: [-47.5, -15.8, 15.8, 47.4], z: [-50.3, -25.5, -0.9, 51.4], width: 3.5 } as const;
+/** Rail height of the elevated LRT line. */
+export const LRT_TOP = 3;
 export const CANAL = { near: 27.8, far: 22.6 } as const;
 export const QUAY = { x: 18.4, east: 50, south: 54.4 } as const;
 export const PARK = new THREE.Vector3(COLS[1], 0, ROWS[2]);

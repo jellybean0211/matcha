@@ -25,7 +25,7 @@ export function toastFor(event: GameEvent, state: Readonly<GameState>): Toast | 
     case 'stockLate': return event.branchId === home ? { text: `${STOCK[event.item].name} is running a week late.`, art: stockArt(event.item), bad: true } : null;
     case 'purchase': switch (event.what) {
       case 'course': return { title: 'Barista trained', text: later || 'Better drinks everywhere', art: courseArt(b.courses - 1) };
-      case 'furniture': { const f = FURNITURE[event.id as FurnitureKind]; return f ? { title: f.name, text: later || `${f.seats.length ? `+${f.seats.length} seats. ` : ''}About ${expectedCustomers(b, homeBranch(b))} guests now`, art: furnitureArt(event.id as FurnitureKind) } : null; }
+      case 'furniture': { const f = FURNITURE[event.id as FurnitureKind]; return f ? { title: f.name, text: `${f.seats.length ? `+${f.seats.length} seats. ` : ''}About ${expectedCustomers(b, homeBranch(b))} guests now`, art: furnitureArt(event.id as FurnitureKind) } : null; }
       case 'recipe': return { title: RECIPES[event.id as DrinkId].name, text: later || 'On the menu now', art: drinkArt(event.id as DrinkId) };
       case 'upgrade': return { title: UPGRADES[event.id as UpgradeId].name, text: later || UPGRADES[event.id as UpgradeId].effect, art: upgradeArt(event.id as UpgradeId) };
       default: return null;

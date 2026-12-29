@@ -16,15 +16,14 @@ const NAMES = [
 const INITIALS = 'ABCDEFGHJKLMNPRSTVW';
 
 export const randomName = (rand: () => number): string => `${pick(NAMES, rand())} ${pick([...INITIALS], rand())}.`;
-export function randomLook(rand: () => number, season: Season = 'spring'): MinifigLook {
-  const cold = season === 'winter';
+export function randomLook(rand: () => number, season: Season = 'bloom'): MinifigLook {
   const hatRoll = rand();
-  const hat: HatStyle = cold ? (hatRoll < 0.5 ? 'beanie' : 'none') : season === 'summer' ? (hatRoll < 0.2 ? 'sunhat' : hatRoll < 0.4 ? 'cap' : 'none') : hatRoll < 0.15 ? 'cap' : 'none';
+  const hat: HatStyle = season === 'dry' ? (hatRoll < 0.2 ? 'sunhat' : hatRoll < 0.4 ? 'cap' : 'none') : hatRoll < 0.15 ? 'cap' : 'none';
   return {
     skin: pick([...SKINS], (hatRoll * 7.31) % 1), top: pick(TOPS, rand()), bottom: pick(BOTTOMS, rand()),
     hair: pick(HAIR, rand()), hairColor: pick(HAIR_COLORS, rand()),
     hat, hatColor: pick(TOPS, rand()), apron: null,
-    scarf: rand() < (cold ? 0.7 : season === 'autumn' ? 0.35 : 0) ? pick(TOPS, rand()) : null,
+    scarf: null,
     bag: rand() < 0.25 ? pick(BOTTOMS, rand()) : null,
   };
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { batchMaterial, blockGeometry, BrickBatch, type BuildOptions, cached, type Finish, normalize, type PartOptions, studGeometry } from '../../bricks';
 
-export type MarkKind = 'snow' | 'pool' | 'tree' | 'cypress' | 'litter';
+export type MarkKind = 'pool' | 'tree' | 'cypress' | 'litter';
 /** A place the season or light layer decorates later. Size is along the mark's own axes. */
 export interface Mark { kind: MarkKind; matrix: THREE.Matrix4; w: number; d: number; seed: number }
 interface Bin { geometry: THREE.BufferGeometry; finish: Finish; shadow: boolean; matrices: number[]; colors: THREE.Color[] }

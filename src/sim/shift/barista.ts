@@ -18,7 +18,7 @@ const HAND = {
 const wobble = (shift: SimShift): number => ((nextRandom(shift) + nextRandom(shift) + nextRandom(shift)) * 2 - 3);
 
 function worth(o: DialogueOutcome, price: number): number {
-  return (o.stars ?? 0) * 6 + (o.money ?? 0) - (o.refundPaid ? price : 0) + (o.morale ?? 0) * 20 + (o.patienceOthers ?? 0) * 10 + (o.patienceSelf ?? 0) * 3;
+  return (o.stars ?? 0) * 6 + ((o.money ?? 0) - (o.refundPaid ? price : 0)) * 0.6 + (o.morale ?? 0) * 20 + (o.patienceOthers ?? 0) * 10 + (o.patienceSelf ?? 0) * 3;
 }
 function answer(shift: SimShift, act: (a: ShiftAction) => void): void {
   const d = shift.dialogue!;

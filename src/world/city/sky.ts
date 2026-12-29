@@ -5,9 +5,9 @@ import type { Season, WeatherKind } from '../../contract';
 export interface SkyInput { room: number; sun: number; night: number; season: Season; weather: WeatherKind; time: number }
 const mix = THREE.MathUtils.lerp;
 const SEASON_AIR: Record<Season, { horizon: number; haze: number }> = {
-  spring: { horizon: 0xdfe9ea, haze: 1 }, summer: { horizon: 0xf3e2bd, haze: 1.5 }, autumn: { horizon: 0xecd6b8, haze: 1.2 }, winter: { horizon: 0xdbe4ec, haze: 1.3 },
+  bloom: { horizon: 0xdfe9ea, haze: 1 }, dry: { horizon: 0xf3e2bd, haze: 1.5 }, rainy: { horizon: 0xecd6b8, haze: 1.2 }, monsoon: { horizon: 0xdbe4ec, haze: 1.3 },
 };
-const WEATHER_DIM: Record<WeatherKind, number> = { clear: 0, heatwave: 0, cloudy: 0.45, rain: 0.68, snow: 0.55 };
+const WEATHER_DIM: Record<WeatherKind, number> = { clear: 0, heatwave: 0, cloudy: 0.45, rain: 0.68, storm: 0.85 };
 
 /** Sun, moon, sky dome and fog. One light plays both sun and moon: it dips to zero before it changes sides. */
 export class Sky {

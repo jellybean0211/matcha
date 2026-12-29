@@ -1,9 +1,9 @@
 /** Derived rules shared by both sims and all UI. Pure reads. Use these instead of repeating a rule. */
 import type {
-  ActionResult, Branch, BusinessState, DrinkId, PnL, Policies, Season, ShiftResult, StaffRole, StockId, SupplierId, SystemId, UpgradeId,
+  ActionResult, Branch, BusinessState, Capex, CapexLine, DrinkId, PnL, Policies, Season, ShiftResult, StaffRole, StockId, SupplierId, SystemId, UpgradeId,
 } from './contract';
 import {
-  BARISTA, CONTRACT_PRICE, COURSES, DRINK_IDS, DRINK_STOCK, EMERGENCY_PRICE, EMPIRE, METERS, MONEY, ORDERS_PER_CUSTOMER, PAY, RECIPES, ROLES, SEASONS, SEASON_ORDER,
+  BARISTA, BRANCH_CAPEX, CONTRACT_PRICE, COURSES, CURRENCY, DRINK_IDS, DRINK_STOCK, EMERGENCY_PRICE, EMPIRE, METERS, MONEY, ORDERS_PER_CUSTOMER, PAY, RECIPES, ROLES, SEASONS, SEASON_ORDER,
   ROOM, SHIFT, STOCK, STOCK_COVER, STOCK_IDS, SUPPLIERS, UPGRADES, UPGRADE_EFFECTS, WAREHOUSE, WEEKS_PER_SEASON, WEEKS_PER_YEAR,
 } from './data';
 import { ambienceOf, DECOR, seatsOf } from './floor';
@@ -23,7 +23,19 @@ export function calendar(week: number): { year: number; weekOfYear: number; seas
 export const seasonOf = (week: number): Season => calendar(week).season;
 
 export const branchCost = (district: number): number => Math.round(EMPIRE.firstCost * EMPIRE.costGrowth ** (district - 1));
-export const districtMultiplier = (district: number): number => 1 + EMPIRE.multiplierStep * (district - 1);
+export const emptyCapex = (): Capex => ({ renovation: 0, deposit: 0, equipment: 0, menu: 0, decor: 0 });
+export const capexTotal = (c: Capex): number => Object.values(c).reduce((s, v) => s + v, 0);
+export const branchCapex = (cost: number): [CapexLine, number][] => (Object.keys(BRANCH_CAPEX) as (keyof typeof BRANCH_CAPEX)[]).map((line) => [line, cost * BRANCH_CAPEX[line]]);
+/** What the business owns at its price when new. Furniture is left out: nothing tells bought pieces from the ones it started with. */
+export function ownedCapex(b: Pick<BusinessState, 'branches' | 'upgrades' | 'recipes' | 'courses'>): Capex {
+  const sum = emptyCapex();
+  for (const x of b.branches) for (const [line, cost] of branchCapex(x.cost)) sum[line] += cost;
+  for (const id of b.upgrades) sum.equipment += UPGRADES[id].cost;
+  for (const id of b.recipes) sum.menu += RECIPES[id].unlockCost;
+  for (const course of COURSES.slice(0, b.courses)) sum.menu += course.cost;
+  return sum;
+}
+export const districtMultiplier = (district: number): number => Math.round((1 + EMPIRE.multiplierStep * (district - 1)) * 100) / 100;
 export const branchId = (district: number, site: number): string => `b-${district}-${site}`;
 export const findBranch = (b: BusinessState, id: string): Branch | undefined => b.branches.find((x) => x.id === id);
 export const homeBranch = (b: BusinessState): Branch => findBranch(b, b.homeBranchId) ?? b.branches[0];
@@ -164,5 +176,5 @@ export const emptyPnL = (): PnL => ({ sales: 0, tips: 0, refunds: 0, ingredients
 export const pnlTotal = (p: PnL): number => Object.values(p).reduce((s, v) => s + v, 0);
 export const zeroStock = (): Record<StockId, number> => Object.fromEntries(STOCK_IDS.map((id) => [id, 0])) as Record<StockId, number>;
 const [WHOLE, CENTS] = [0, 2].map((digits) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }));
-export const formatMoney = (v: number, cents = false): string => `${v < 0 ? '−' : ''}$${(cents ? CENTS : WHOLE).format(Math.abs(v))}`;
+export const formatMoney = (v: number, cents = false): string => `${v < 0 ? '−' : ''}${CURRENCY}${(cents ? CENTS : WHOLE).format(Math.abs(v))}`;
 export const nextMilestone = (branches: number): number | null => EMPIRE.milestones.find((m) => m > branches) ?? null;

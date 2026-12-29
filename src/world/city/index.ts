@@ -38,12 +38,12 @@ export function createCity(ctx: WorldContext): WorldModule {
       glow.setFixed(street.marks);
       traffic.setDistrict(streetId);
     }
-    const snowy = view.weather === 'snow', key = `${streetId}:${view.season}:${snowy}`;
+    const key = `${streetId}:${view.season}`;
     if (key !== seasonKey && street) {
       const seasonChanged = seasonKey.split(':')[1] !== view.season;
       seasonKey = key;
       season.forEach(disposeGroup);
-      season = [buildSeason(street.marks, view.season, snowy), buildSeason(street.fold.marks, view.season, snowy, false)];
+      season = [buildSeason(street.marks, view.season), buildSeason(street.fold.marks, view.season)];
       group.add(season[0]);
       street.fold.group.add(season[1]);
       if (newStreet || seasonChanged) people.setScene(streetId, view.season);
@@ -75,7 +75,7 @@ export function createCity(ctx: WorldContext): WorldModule {
         group.parent.background = sky.background;
         group.parent.fog = sky.fog;
       }
-      const soaked = view.weather === 'rain' ? 1 : view.weather === 'snow' ? 0.5 : 0;
+      const soaked = view.weather === 'rain' || view.weather === 'storm' ? 1 : 0;
       wet += (soaked - wet) * Math.min(1, dt * 0.8 + (view.time < 0.5 ? 1 : 0));
       if (street) {
         street.road.roughness = 0.78 - wet * 0.56;

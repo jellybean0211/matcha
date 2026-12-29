@@ -10,7 +10,7 @@ const COUNTER_TOP = COUNTER.top;
 
 /** front stays in both views. lid belongs to the shell that the room view lifts off. */
 type Place = 'front' | 'lid';
-interface Facts { upgrades: readonly UpgradeId[]; branches: number; season: Season; snow: boolean; opening: boolean }
+interface Facts { upgrades: readonly UpgradeId[]; branches: number; season: Season; opening: boolean }
 interface Item { place: Place; when(f: Facts): boolean; build(b: BrickBatch): void }
 export const TERRACE_SEATS = [{ x: -8.3, z: 3.5, heading: Math.PI / 2 }, { x: -9.8, z: 3.5, heading: -Math.PI / 2 }] as const;
 
@@ -107,14 +107,22 @@ const trophy = (b: BrickBatch, i: number, n: number) => b.at(-12.6, 4.02, -16.6 
   b.round(0, 0.2 + h * 0.5, 0, 0.14, h * 0.7, { ...metal, rTop: 0.28, segments: 14 });
   b.round(0, 0.2 + h * 1.2, 0, 0.24, 0.02, { color: PALETTE.matcha, segments: 14 });
 });
+const umbrellaStand = (b: BrickBatch, x: number, z: number) => b.at(x, 0, z, 0, () => {
+  b.round(0, 0, 0, 0.5, 1.1, { color: PALETTE.blackEdge, rTop: 0.6, segments: 14 });
+  [0xc8322b, PALETTE.matcha, 0x2b62a8].forEach((color, i) => {
+    const ux = (i - 1) * 0.3, rot: [number, number, number] = [0, 0, (1 - i) * 0.14];
+    b.round(ux, 0.7, 0, 0.09, 1.5, { color, rTop: 0.2, segments: 8, rot });
+    b.block(ux * 1.6, 2.15, 0, 0.08, 0.5, 0.08, { color: PALETTE.wood, rot });
+  });
+});
 const seasonal: Record<Season, (b: BrickBatch) => void> = {
-  spring: (b) => {
+  bloom: (b) => {
     b.round(COUNTER_X, COUNTER_TOP, COUNTER_Z, 0.3, 0.6, { color: PALETTE.blackEdge, rTop: 0.2, segments: 14 });
     for (let i = 0; i < 3; i++) b.block(COUNTER_X + (i - 1) * 0.14, COUNTER_TOP + 0.5, COUNTER_Z, 0.06, 1.1, 0.06, { color: 0x5b4030, rot: [0.1 * i, 0, (1 - i) * 0.35] });
     for (let i = 0; i < 20; i++) b.leaf(COUNTER_X + Math.sin(i * 2.1) * 0.45, COUNTER_TOP + 0.85 + (i % 7) * 0.12, COUNTER_Z + Math.cos(i * 1.7) * 0.22, 0.24, { color: PALETTE.blossom[i % 3], rot: [i, i * 2, 0] });
     for (let i = 0; i < 30; i++) b.leaf(-12 + ((i * 37) % 24), 0.03, 0.6 + ((i * 13) % 6), 0.28, { color: PALETTE.blossom[i % 3], rot: [0, i, 0] });
   },
-  summer: (b) => {
+  dry: (b) => {
     for (const x of [-4.2, 10.6]) b.at(x, 0, 1.2, 0, () => {
       b.round(0, 0, 0, 0.6, 0.9, { color: PALETTE.blackEdge, rTop: 0.7 });
       for (let i = 0; i < 3; i++) {
@@ -128,35 +136,16 @@ const seasonal: Record<Season, (b: BrickBatch) => void> = {
     b.round(COUNTER_X, COUNTER_TOP, COUNTER_Z, 0.3, 0.9, { color: 0xbfe3ea, finish: 'glass', segments: 16 });
     for (let i = 0; i < 3; i++) b.sphere(COUNTER_X + (i - 1) * 0.12, COUNTER_TOP + 0.2 + i * 0.22, COUNTER_Z, 0.15, { color: i === 1 ? 0xf2d23c : PALETTE.matcha });
   },
-  autumn: (b) => {
-    const pumpkin = (x: number, y: number, z: number, r: number, color: number) => {
-      for (let i = 0; i < 6; i++) b.sphere(x + Math.cos(i * 1.047) * r * 0.4, y + r * 0.62, z + Math.sin(i * 1.047) * r * 0.4, r * 0.66, { color });
-      b.block(x, y + r * 1.15, z, r * 0.2, r * 0.4, r * 0.2, { color: 0x4d6a2c });
-    };
-    pumpkin(9.8, 0, 1.2, 0.8, 0xd9782b); pumpkin(11.1, 0, 1, 0.5, 0xe0a936); pumpkin(-4.1, 0, 1.4, 0.7, 0xc4472a); pumpkin(COUNTER_X, COUNTER_TOP, COUNTER_Z, 0.32, 0xd9782b);
-    for (let i = 0; i < 44; i++) b.leaf(-13 + ((i * 29) % 26), 0.03, 0.4 + ((i * 17) % 7), 0.4, { color: PALETTE.leafAutumn[i % 3], rot: [0, i, 0] });
+  rainy: (b) => {
+    umbrellaStand(b, -4.1, 1.3); umbrellaStand(b, 10.2, 1.2);
+    for (let i = 0; i < 20; i++) b.leaf(-13 + ((i * 29) % 26), 0.03, 0.4 + ((i * 17) % 7), 0.4, { color: PALETTE.leafFallen[i % 3], rot: [0, i, 0] });
   },
-  winter: (b) => {
-    for (const x of [-4.2, 10.6]) b.at(x, 0, 1.2, 0, () => { b.block(0, 0, 0, 1.3, 0.9, 1.3, { color: PALETTE.blackEdge }); cypress(b, { h: 4.6, r: 0.9, snow: true }); for (let i = 0; i < 8; i++) b.sphere(Math.cos(i * 2.4) * 0.7, 1.3 + i * 0.36, Math.sin(i * 2.4) * 0.7, 0.1, { color: PALETTE.lampLight, finish: 'neon' }); });
+  monsoon: (b) => {
+    for (const x of [-4.2, 10.6]) b.at(x, 0, 1.2, 0, () => { b.block(0, 0, 0, 1.3, 0.9, 1.3, { color: PALETTE.blackEdge }); cypress(b, { h: 4.6, r: 0.9 }); for (let i = 0; i < 8; i++) b.sphere(Math.cos(i * 2.4) * 0.7, 1.3 + i * 0.36, Math.sin(i * 2.4) * 0.7, 0.1, { color: PALETTE.lampLight, finish: 'neon' }); });
+    umbrellaStand(b, -6, 1.3);
     b.round(COUNTER_X, COUNTER_TOP, COUNTER_Z, 0.24, 0.7, { color: PALETTE.cream, segments: 14 });
     b.round(COUNTER_X, COUNTER_TOP + 0.7, COUNTER_Z, 0.08, 0.2, { color: 0xffb347, rTop: 0, finish: 'neon', segments: 8 });
   },
-};
-const SNOW = 0xf0f4f7;
-const snowFront = (b: BrickBatch) => {
-  const n = 18;
-  for (let i = 0; i < n; i++) b.block(-13.5 + (i + 0.5) * 1.5, 8.3, 0.72, 1.46, 0.2 + (i % 3) * 0.06, 1.1 + (i % 4) * 0.22, { color: SNOW, rot: [0.45, 0, 0], bevel: 0.1 });
-  };
-const snowPavement = (b: BrickBatch) => {
-  for (const s of [-1, 1]) b.block(s * 13, 2.7, 1.3, 1, 0.2, 1, { color: SNOW, bevel: 0.09 });
-};
-const snowLid = (b: BrickBatch) => {
-  for (let i = 0; i < 14; i++) b.leaf(Math.cos(i * 0.45) * 0.62, 10.8 + Math.sin(i * 0.45) * 0.62, 0.72, 0.5, { color: PALETTE.cypress[i % 3], rot: [-1.2, i, 0] });
-  b.block(9.5, ROOF_LOW + 1.5, 0.15, 9, 0.28, 1.7, { color: SNOW, bevel: 0.12 });
-  b.block(TOWER.x, ROOF_HIGH + 1.7, 0.15, TOWER.w + 0.6, 0.3, 1.7, { color: SNOW, bevel: 0.12 });
-  b.block(TOWER.x, ROOF_HIGH + 0.4, -8, TOWER.w - 1, 0.32, 14, { color: SNOW, bevel: 0.14 });
-  b.block(9.4, ROOF_LOW + 0.6, -11.5, 7, 0.22, 7, { color: SNOW, bevel: 0.1 });
-  for (const x of [-11, -5.5, 0, 5.5, 11]) b.block(x, FLOOR_H + 3.2, 0.25, 3.5, 0.16, 0.8, { color: SNOW, bevel: 0.07 });
 };
 const milestone = (n: number) => (f: Facts) => f.branches >= n;
 const has = (u: UpgradeId) => (f: Facts) => f.upgrades.includes(u);
@@ -174,10 +163,7 @@ const ITEMS: Item[] = [
   { place: 'front', when: (f) => f.opening, build: bunting },
   { place: 'front', when: has('neon'), build: wallNeon },
   ...EMPIRE.milestones.map((n, i): Item => ({ place: 'front', when: milestone(n), build: (b) => trophy(b, i, n) })),
-  ...(['spring', 'summer', 'autumn', 'winter'] as const).map((s): Item => ({ place: 'front', when: (f) => f.season === s, build: seasonal[s] })),
-  { place: 'lid', when: (f) => f.snow, build: snowFront },
-  { place: 'front', when: (f) => f.snow, build: snowPavement },
-  { place: 'lid', when: (f) => f.snow, build: snowLid },
+  ...(['bloom', 'dry', 'rainy', 'monsoon'] as const).map((s): Item => ({ place: 'front', when: (f) => f.season === s, build: seasonal[s] })),
 ];
 
 export class Dressing {
@@ -187,9 +173,9 @@ export class Dressing {
   update(state: Readonly<GameState>, view: WorldView): void {
     const f: Facts = {
       upgrades: state.shift?.setup.upgrades ?? state.business.upgrades, branches: Math.max(1, state.business.branches.length, ...state.business.milestones),
-      season: view.season, snow: view.weather === 'snow' || view.season === 'winter', opening: state.shift?.setup.grandOpening ?? false,
+      season: view.season, opening: state.shift?.setup.grandOpening ?? false,
     };
-    const key = [f.upgrades.join(), f.branches, f.season, f.snow, f.opening].join('|');
+    const key = [f.upgrades.join(), f.branches, f.season, f.opening].join('|');
     if (key === this.key) return;
     this.key = key;
     for (const item of ITEMS) {

@@ -27,16 +27,15 @@ function jar(b: GameState['business']): Html {
 }
 export function runCard(state: Readonly<GameState>): Html {
   const s = state.shift, b = state.business, home = homeBranch(b), danger = inDanger(state);
-  const low = danger ? h`<div class="o-low"><strong>Below zero. ${b.negativeWeeks >= MONEY.negativeWeeksAllowed - 1 ? 'Last week to fix it' : 'Two weeks to fix it'}</strong>${button(b.loan ? 'Books' : 'Loan', { type: 'ui/tab', tab: 'books' }, { small: true, id: 'go-loan' })}</div>` : '';
+  const low = danger ? h`<div class="o-low"><strong>Below zero. ${b.negativeWeeks >= MONEY.negativeWeeksAllowed - 1 ? 'Last week to fix it' : 'Two weeks to fix it'}</strong>${button('Bank', { type: 'ui/tab', tab: 'bank' }, { small: true, id: 'go-loan' })}</div>` : '';
   const controls = h`<div class="o-run-row">${segmented('Speed', SPEEDS.map((v) => ({ label: `${v}×`, id: `speed-${v}`, active: state.settings.speed === v, command: { type: 'shell/setSpeed', speed: v } })))}
     ${button('Pause', { type: 'shell/setPaused', paused: true }, { small: true, kind: 'ghost', id: 'pause', title: 'Esc' })}</div>`;
   if (state.phase === 'shift' && s) {
     const minutes = Math.floor((s.hour * 60) / 5) * 5, t = s.totals, lost = t.walkedOut + t.turnedAway;
-    const quality = s.drinks.length ? s.drinks.reduce((sum, d) => sum + d.quality, 0) / s.drinks.length : null;
     const taken = (t.sales + t.tips - t.refunds - t.compensation) * ORDERS_PER_CUSTOMER;
     return h`<aside class="o-start panel ${danger ? 'danger' : ''}" data-testid="run-card">${low}
       <div class="o-run-day"><span class="num" data-testid="clock">${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}</span><span class="o-track"><u style="width:${(clamp(s.time / SHIFT.seconds) * 100).toFixed(1)}%"></u></span></div>
-      <div class="o-factbar">${fact('coin', 'Taken this week', h`<span data-testid="till">${money(taken)}</span>`)}${fact('cup', `Cups sold. Each guest you see stands for ${ORDERS_PER_CUSTOMER}`, (t.served * ORDERS_PER_CUSTOMER).toLocaleString('en-US'))}${quality === null ? '' : fact('star', `Drink quality ${percent(quality)}`, percent(quality), quality < 0.6 ? 'bad' : '')}${lost ? fact('frown', 'Guests who left without a drink', String(lost), 'bad') : ''}</div>
+      <div class="o-factbar">${fact('coin', 'Taken this week', h`<span data-testid="till">${money(taken)}</span>`)}${lost ? fact('frown', 'Guests who left without a drink', String(lost), 'bad') : ''}</div>
       ${s.setup.grandOpening ? h`<p><strong>Grand opening.</strong> Needs ${percent(EMPIRE.grandOpeningQuality)} quality.</p>` : ''}
       ${jar(b)}${stepCard(b)}${controls}</aside>`;
   }

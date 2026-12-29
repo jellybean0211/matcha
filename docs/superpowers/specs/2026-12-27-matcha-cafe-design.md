@@ -34,7 +34,7 @@ money wait     you watch or spend   what went wrong   10 s
 - What you buy while the cafe is open counts from the next week.
 
 - A year is 52 weeks: four seasons of 13 weeks.
-- Starting cash is $10,000. A bank loan of up to $10,000 is available at 12% a year, repaid over 26 weeks.
+- Starting cash is RM17,000. A bank loan of up to RM17,000 is available at 12% a year, repaid over 26 weeks.
 - A second branch needs two profitable weeks first. Landlords want proof.
 - Two weeks in a row with negative cash force a sale of your newest branch at half its cost. With only one branch left, the run ends.
 
@@ -42,7 +42,7 @@ money wait     you watch or spend   what went wrong   10 s
 
 - **Inbox:** at most 3 requests for money per week, picked by how much is at stake. The team settles no-shows, repairs, bad batches and late trucks and sends you the bill.
 - **Policies** cover pay, training, stock levels, suppliers and review replies. They apply to every branch and can be overridden per district.
-- **District managers** unlock at 5 branches. Each costs $60 per branch per week and handles minor problems.
+- **District managers** unlock at 5 branches. Each costs RM100 per branch per week and handles minor problems.
 - **Systems arrive in stages**, so the first week has few choices:
 
 | Unlock | System |
@@ -59,29 +59,31 @@ Seasons and weather run from week 1.
 
 ## Money
 
-Base weekly P&L for one branch in district 1, at a 4.4-star rating:
+Money is in ringgit, at Kuala Lumpur prices. Base weekly P&L for one branch in district 1, at a 4.4-star rating:
 
 | Line | Per week |
 |---|---|
-| Sales: 900 orders × $7 | $6,300 |
-| Ingredients and packaging: $2 per order | −$1,800 |
-| Wages: 3 part-time staff | −$2,200 |
-| Rent | −$700 |
-| Power, water, card fees, insurance | −$400 |
-| **Profit before tax and surprises** | **$1,200 (19%)** |
+| Sales: 900 orders × RM12 | RM10,800 |
+| Ingredients and packaging: RM3.50 per order | −RM3,150 |
+| Wages: 3 staff at RM2,000 a month | −RM1,385 |
+| Rent: RM13,000 a month | −RM3,000 |
+| Power, water, card fees, insurance | −RM1,200 |
+| **Profit before tax and surprises** | **RM2,065 (19%)** |
 
 - Tax is 20% of profit in profitable weeks.
+- Books also show investments: renovation, rental deposit, equipment, menu and decor. A new cafe costs 50% renovation, 30% deposit, 20% equipment. They are not part of the weekly profit.
+- A promotion costs RM900 times the current level, adds 15% pay and lifts skill. Staff have three levels. A raise is 5% pay for better morale.
 - Prices and costs scale with the district multiplier.
 - The weekly report shows this P&L for each branch and the whole company, and names the biggest cause of each change.
 
 ## Empire
 
-The city has 10 districts with 10 branch sites each. You fill one district before the next one opens.
+The city has 10 districts with 10 branch sites each. You fill one district before the next one opens. In order: TTDI, Desa ParkCity, Petaling Street, Petaling Jaya, Chow Kit, Port Klang, Bukit Bintang, Mont Kiara, KL Sentral, KLCC.
 
 | Rule | Value |
 |---|---|
-| Cost of a branch | $4,000 × 1.4^(district − 1). About $82,600 in district 10 |
-| District multiplier | 1.0 in district 1, +0.5 per district, 5.5 in district 10 |
+| Cost of a branch | RM7,000 × 1.36^(district − 1). About RM111,000 in district 10 |
+| District multiplier | 1.0 in district 1, +0.05 per district, 1.45 in district 10 |
 | Opening ramp | 80% of normal demand in week 1, 90% in week 2, then 100% |
 | Branch drink quality | 60% house standard + 40% staff skill |
 | House standard | The head barista's average drink quality over the last 3 weeks, 0–1 |
@@ -110,7 +112,7 @@ Each branch needs 3 staff. Each has a name, skill, speed, morale and wage.
 | Lever | Effect |
 |---|---|
 | Pay: below, at or above market (−15%, 0, +15%) | Changes morale, applicants and how often people quit |
-| Training: $150 per person per week | Raises skill over time |
+| Training: RM100 per person per week | Raises skill over time |
 | Rosters: lean, normal, full | Lean saves a third of wages but hurts service and morale |
 
 - Low morale leads to sick days, mistakes and resignations. New hires start at lower skill and take 3 weeks to settle.
@@ -122,13 +124,13 @@ Each branch needs 3 staff. Each has a name, skill, speed, morale and wage.
 
 | Item | Used in | Cost per order | Lead time | Shelf life |
 |---|---|---|---|---|
-| Matcha, daily grade | All matcha drinks | $0.70 | 2 weeks | 8 weeks |
-| Matcha, premium grade | All matcha drinks | $1.20 | 2 weeks | 8 weeks |
-| Hojicha | Hojicha latte | $0.80 | 2 weeks | 8 weeks |
-| Milk | Lattes | $0.50 | Same week | 1 week |
-| Strawberries | Strawberry matcha | $1.00 | Same week | 1 week |
-| Black sesame | Kuro latte | $0.60 | 1 week | 12 weeks |
-| Cups and packaging | Every order | $0.40 | 1 week | None |
+| Matcha, daily grade | All matcha drinks | RM1.20 | 2 weeks | 8 weeks |
+| Matcha, premium grade | All matcha drinks | RM2.10 | 2 weeks | 8 weeks |
+| Hojicha | Hojicha latte | RM1.40 | 2 weeks | 8 weeks |
+| Milk | Lattes | RM0.85 | Same week | 1 week |
+| Strawberries | Strawberry matcha | RM1.70 | Same week | 1 week |
+| Black sesame | Kuro latte | RM1.00 | 1 week | 12 weeks |
+| Cups and packaging | Every order | RM0.70 | 1 week | None |
 
 - Premium matcha adds 0.05 to drink quality.
 - Three fictional suppliers trade off price, reliability and quality. Contracts fix a price for 13 weeks. Buying on the spot follows the market.
@@ -159,9 +161,12 @@ The shift is played in a tilted, third-person view into the cafe. The roof and t
 
 ### Decorating
 
-The Decorate tab works on the same view.
+The room is the menu. There is no dashboard.
 
-- A piece you buy finds its own spot. You can move, turn and sell pieces between weeks. Selling returns half the price.
+- Click a floor tile to build there, a piece to move, turn or sell it, a person to promote, raise or fire them, an empty role to hire. The head barista leads to courses, looks and the team.
+- Every menu has its own design: market stall, chalkboard, storeroom, phone, ledger, bank desk, street directory, pinboard, mirror, desk of résumés.
+- New pieces can be used at once, even while the cafe is open. Tables with guests change after closing.
+- A piece bought in the shop finds its own spot. Selling returns half the price.
 - More seats let more guests order at once. Plants, lamps and other decor add ambience.
 - Full ambience (100) gives 15% more patience and 0.1 star.
 - A layout is refused if it blocks a seat, the bar or the door.
@@ -175,11 +180,11 @@ The barista does these steps. Every pour lands near the middle of the good band,
 
 | Course | Cost |
 |---|---|
-| Whisking basics | $1,200 |
-| Water and temperature | $3,000 |
-| Tea ceremony school | $7,000 |
-| A season in Uji | $15,000 |
-| Master certificate | $30,000 |
+| Whisking basics | RM2,100 |
+| Water and temperature | RM5,100 |
+| Tea ceremony school | RM12,000 |
+| A season in Uji | RM25,700 |
+| Master certificate | RM51,400 |
 
 | Step | Action | Good result | Mistake |
 |---|---|---|---|
@@ -197,12 +202,12 @@ The barista does these steps. Every pour lands near the middle of the good band,
 
 | Drink | Vessel | Steps after vessel | Price | Unlock |
 |---|---|---|---|---|
-| Usucha | Bowl | Sift, water, whisk | $6 | Start |
-| Matcha latte | Cup | Sift, water, whisk, milk | $7 | Start |
-| Iced matcha latte | Glass | Sift, water, whisk, ice, milk | $8 | Week 2, free |
-| Hojicha latte | Cup | Sift hojicha, water, whisk, milk | $8 | $1,000 |
-| Strawberry matcha | Glass | Strawberry, ice, milk, sift, water, whisk | $10 | $2,000 |
-| Kuro latte | Cup | Sift, water, whisk, milk, black sesame | $11 | $3,000 |
+| Usucha | Bowl | Sift, water, whisk | RM10 | Start |
+| Matcha latte | Cup | Sift, water, whisk, milk | RM12 | Start |
+| Iced matcha latte | Glass | Sift, water, whisk, ice, milk | RM13 | Week 2, free |
+| Hojicha latte | Cup | Sift hojicha, water, whisk, milk | RM13 | RM1,700 |
+| Strawberry matcha | Glass | Strawberry, ice, milk, sift, water, whisk | RM16 | RM3,400 |
+| Kuro latte | Cup | Sift, water, whisk, milk, black sesame | RM18 | RM5,100 |
 
 Steps are done in the listed order.
 
@@ -266,12 +271,12 @@ You choose one rule for all bad reviews: ignore, apologise or refund. Reporting 
 
 | Season | Demand | Effects |
 |---|---|---|
-| Spring | 100% | Strawberries are cheap. New-harvest matcha arrives: better quality. Blossom on the street |
-| Summer | 108% | Iced drinks triple. Heatwaves strain fridges. Tourists |
-| Autumn | 98% | Hojicha doubles. Students return. Falling leaves |
-| Winter | 94% | Hot drinks dominate. Strawberries cost double. Snow, holiday rush, then a quiet January |
+| Blossom season | 100% | Strawberries are cheap. New-harvest matcha arrives: better quality. Trumpet trees bloom on the street |
+| Dry season | 108% | Iced drinks triple. Heatwaves strain fridges. Tourists |
+| Rainy season | 98% | Hojicha doubles. Students return. More rain |
+| Monsoon | 94% | More hot drinks. Strawberries cost double. Storms, holiday rush, then a quiet January |
 
-- Weather varies weekly: rain cuts walk-ins, and snow can delay deliveries. A forecast is shown a week ahead, and it can be wrong.
+- Weather varies weekly: rain cuts walk-ins, and storms can delay deliveries. A forecast is shown a week ahead, and it can be wrong.
 - Local events: street festival, roadworks, transport strike, a nearby office opening.
 - **Inspections** check cleanliness, fridge temperature and expired stock. A fail closes a branch for a week.
 - **Equipment** wears out. The team services it, and repairs what breaks, as long as there is cash.
@@ -283,13 +288,13 @@ Upgrades help the barista or the room, from the next week.
 
 | Upgrade | Effect | Cost |
 |---|---|---|
-| Bamboo whisk | Whisking takes 30% less time | $1,500 |
-| Fine sieve | Sift green band is 40% wider | $1,500 |
-| Gooseneck kettle | Pour bands are 30% wider | $2,500 |
-| Insulated kettle | Kettle cools half as fast | $2,000 |
-| Second tray | Almost no pause between drinks | $4,500 |
-| Terrace seats | Patience +15% | $4,000 |
-| Neon sign | One extra customer per shift, plus a rooftop sign | $4,000 |
+| Bamboo whisk | Whisking takes 30% less time | RM2,600 |
+| Fine sieve | Sift green band is 40% wider | RM2,600 |
+| Gooseneck kettle | Pour bands are 30% wider | RM4,300 |
+| Insulated kettle | Kettle cools half as fast | RM3,400 |
+| Second tray | Almost no pause between drinks | RM7,700 |
+| Terrace seats | Patience +15% | RM6,900 |
+| Neon sign | One extra customer per shift, plus a rooftop sign | RM6,900 |
 
 ## Look
 
@@ -297,7 +302,7 @@ Upgrades help the barista or the room, from the next week.
 - **Cafe:** matte-black bricks, dark wood, warm windows, matcha-green awning and sign. It is the darkest building on the street, so it stands out by day. Its lights make it stand out by night.
 - **Cameras:** the city map for expansion, a wide street view for prep, and the tilted room view for shifts and decorating.
 - **Day/night:** the sun moves across the shift. Sunset is about 17:30 game time. Street lamps, windows, signs and headlights then switch on.
-- **Seasons:** blossom, summer haze, falling leaves and snow change the street, trees and clothing.
+- **Seasons:** blossom, dry-season haze, rain and monsoon storms change the street and trees.
 - **UI:** near-black panels, off-white text, matcha green for primary actions and success bands. Red is used only for errors and low patience.
 - **Audio:** synthesised with Web Audio: whisk, pour, bell, coins, street ambience and a quiet lo-fi loop. It has a mute button.
 
@@ -338,7 +343,7 @@ Vite, TypeScript and Three.js. All models are built from code, so there are no a
 - Progress saves to `localStorage` after each weekly report and each purchase. Quitting while the cafe is open restarts that week and keeps the purchases.
 - A corrupt or old-version save starts a new game. If storage is blocked, the game runs without saving and says so.
 - If WebGL is missing, a plain message replaces the game.
-- Losing tab focus pauses the game.
+- The game keeps running in a hidden tab or behind another window. Open requests then get their default answer when the week starts. Only the pause button pauses.
 
 ## Testing
 
@@ -358,7 +363,7 @@ End-to-end tests use Playwright and are written before the code they cover. `?te
 12. A lukewarm drink produces a review that names the temperature, and the rating falls.
 13. Reporting a real review as fake backfires. Reporting a fake one removes it.
 14. A difficult customer's choice changes money, patience and rating as described.
-15. Summer raises the share of iced orders.
+15. The dry season raises the share of iced orders.
 16. The inbox never shows more than 3 decisions, even with 100 branches.
 
 17. A finished drink serves itself and pays at once, without a click or a walk.

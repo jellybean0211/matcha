@@ -14,8 +14,8 @@ import type * as THREE from 'three';
 
 // ───────────────────────── ids ─────────────────────────
 export type Phase = 'title' | 'office' | 'shift' | 'report' | 'ending' | 'gameover';
-export type Season = 'spring' | 'summer' | 'autumn' | 'winter';
-export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'heatwave' | 'snow';
+export type Season = 'bloom' | 'dry' | 'rainy' | 'monsoon';
+export type WeatherKind = 'clear' | 'cloudy' | 'rain' | 'heatwave' | 'storm';
 export type DrinkId = 'usucha' | 'matcha-latte' | 'iced-matcha-latte' | 'hojicha-latte' | 'strawberry-matcha' | 'kuro-latte';
 export type VesselId = 'bowl' | 'cup' | 'glass';
 export type FinishItemId = 'ice' | 'sesame';
@@ -332,6 +332,8 @@ export interface BusinessState {
   /** Last 3 shifts, newest last. */
   qualityHistory: number[];
   policies: Policies;
+  /** A save without it is from before ringgit and is converted on load. */
+  currency: string;
   systems: SystemId[];
   recipes: DrinkId[];
   /** Barista courses paid for so far. */
@@ -341,6 +343,8 @@ export interface BusinessState {
   /** The player's own figure. */
   avatar: MinifigLook;
   contracts: SupplyContract[];
+  /** Investments, minus money back from sales. `week` is the open week only. */
+  capex: { total: Capex; week: Capex };
   /** Open week only: what was already paid into or out of `cash` before the week closes. */
   till: { paid: number; sales: number; rated: number[]; visits: number } | null;
   /** Stars from guests. A full jar pays out. */
@@ -417,6 +421,8 @@ export interface Staff {
   /** Below full effect until this week. */
   settledWeek: number;
   absent: boolean;
+  /** 1 to 3. Absent = 1. */
+  level?: number;
 }
 export interface Applicant { id: string; name: string; look: MinifigLook; skill: number; speed: number; wage: number; note: string; expiresWeek: number }
 export interface Policies {
@@ -448,7 +454,7 @@ export interface Review {
 export type EventKind =
   | 'late-shipment' | 'poor-harvest' | 'price-spike' | 'bad-batch' | 'fridge-failure' | 'equipment-failure'
   | 'no-show' | 'raise-request' | 'poaching' | 'staff-conflict' | 'star-employee' | 'resignation'
-  | 'street-festival' | 'roadworks' | 'transport-strike' | 'office-opening' | 'heatwave' | 'snow-delay' | 'holiday-rush'
+  | 'street-festival' | 'roadworks' | 'transport-strike' | 'office-opening' | 'heatwave' | 'flood-delay' | 'holiday-rush'
   | 'viral-review' | 'food-critic' | 'fake-reviews' | 'inspection-failed' | 'inspection-passed' | 'rival-opens' | 'rival-price-cut'
   | 'review-dispute';
 export interface ActiveEvent {
@@ -460,7 +466,7 @@ export interface ActiveEvent {
 }
 export interface InboxItem {
   id: string; kind: EventKind; title: string; body: string;
-  /** Dollars at stake. Decides which 3 are shown. */
+  /** Ringgit at stake. Decides which 3 are shown. */
   stake: number;
   branchId: string | null; staffId: string | null; district: number | null;
   choices: InboxChoice[];
@@ -469,12 +475,15 @@ export interface InboxItem {
 }
 export interface InboxChoice { id: string; label: string; detail: string; cost: number }
 
-/** Signed dollars per week: income positive, costs negative, so profit is the sum. */
+/** Signed ringgit per week: income positive, costs negative, so profit is the sum. */
 export interface PnL {
   sales: number; tips: number; refunds: number; ingredients: number; waste: number; wages: number; training: number;
   rent: number; overheads: number; equipment: number; managers: number; events: number; interest: number; tax: number;
 }
 export type PnLLine = keyof PnL;
+/** What one-off spending went into. Weekly rent and repairs are costs, not investments. */
+export type CapexLine = 'renovation' | 'deposit' | 'equipment' | 'menu' | 'decor';
+export type Capex = Record<CapexLine, number>;
 export interface ChangeReason { line: PnLLine; amount: number; text: string }
 export interface BranchReport {
   branchId: string; name: string; orders: number; pnl: PnL; profit: number;
@@ -498,7 +507,7 @@ export interface WeeklyReport {
   grandOpening: 'passed' | 'failed' | null;
   shift: ShiftResult;
 }
-export interface WeekSummary { week: number; sales: number; profit: number; cash: number; branches: number; rating: number; quality: number }
+export interface WeekSummary { week: number; sales: number; profit: number; cash: number; branches: number; rating: number; quality: number; /** Absent for weeks closed before investments were tracked. */ capex?: number }
 
 /** Set only by tests. An absent field means normal play. */
 export interface TestOverrides {
@@ -520,7 +529,8 @@ export interface ForcedCustomer { type?: CustomerType; drink?: DrinkId; situatio
 
 // ───────────────────────── root ─────────────────────────
 /** itemId is set when moving an item that is already placed. */
-export interface DecorGhost { kind: FurnitureKind; col: number; row: number; rot: PlacedItem['rot']; valid: boolean; itemId: string | null }
+/** kind null = only the chosen floor tile. */
+export interface DecorGhost { kind: FurnitureKind | null; col: number; row: number; rot: PlacedItem['rot']; valid: boolean; itemId: string | null }
 export interface Settings { muted: boolean; speed: number }
 export interface GameState {
   version: number; seed: number;
@@ -591,6 +601,10 @@ export type BusinessAction =
   | { type: 'office/repayLoan' }
   | { type: 'office/hire'; applicantId: string; branchId: string; role: StaffRole }
   | { type: 'office/fire'; branchId: string; staffId: string }
+  /** One-off fee, higher wage, more skill. */
+  | { type: 'office/promote'; branchId: string; staffId: string }
+  /** Higher wage, better morale. */
+  | { type: 'office/raise'; branchId: string; staffId: string }
   /** district null = company-wide. A null patch with a district clears the override. */
   | { type: 'office/setPolicy'; district: number | null; patch: Partial<Policies> | null }
   | { type: 'office/hireManager'; district: number }
@@ -689,6 +703,8 @@ export interface ShiftSim {
   /** Generates every arrival up front, so `arrivals` is the full guest list of the shift. Same setup, same shift. */
   create(setup: ShiftSetup): ShiftState;
   act(shift: ShiftState, action: ShiftAction, emit: Emit): ActionResult;
+  /** Takes over what the boss changed in the room. Chairs in use, and pieces whose removal would renumber the chairs, wait for closing. */
+  relayout(shift: ShiftState, layout: CafeLayout): void;
   /** dt is always TICK. When it sets status 'done' it must also set result and emit shiftDone. */
   tick(shift: ShiftState, dt: number, emit: Emit): void;
 }
@@ -761,7 +777,7 @@ export interface CameraAnchor {
 export type PickId =
   | `customer:${number}` | `chore:${number}` | `table:${number}` | `tray:${number}`
   | `item:${VesselId | FinishItemId}` | 'kettle' | 'whisk' | 'bin' | `powder:${PowderId}` | `pour:${PourItemId}`
-  | `station:${StationId}` | `cell:${number}:${number}` | `furniture:${string}` | 'player'
+  | `station:${StationId}` | `cell:${number}:${number}` | `furniture:${string}` | 'player' | `staff:${StaffRole}`
   | `site:${number}:${number}` | `branch:${string}`;
 export interface WorldContext { renderer: THREE.WebGLRenderer; lowDetail: boolean }
 /**

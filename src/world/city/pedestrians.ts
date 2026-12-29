@@ -24,13 +24,13 @@ export class Pedestrians {
   private umbrellas: THREE.InstancedMesh;
   private m = new THREE.Matrix4();
   private top = new THREE.Vector3();
-  private season: Season = 'spring';
+  private season: Season = 'bloom';
 
   constructor(lowDetail: boolean) {
     const count = lowDetail ? 8 : 20;
     this.crowd = new MinifigCrowd(count + 6);
     for (let i = 0; i < count; i++) {
-      const fig = this.crowd.add(randomLook(this.rand, 'spring')), dir = i % 2 ? 1 : -1;
+      const fig = this.crowd.add(randomLook(this.rand, 'bloom')), dir = i % 2 ? 1 : -1;
       const w: Walker = { fig, dir, lane: this.rand(), far: i % 3 === 0, speed: 3.6 + this.rand() * 2.2, mode: 'walk', lookAt: null, mayCross: false, pause: 0, umbrella: pick([0xc8322b, 0x24282a, 0x2b62a8, 0xe0a030, 0x7fb04f], this.rand()) };
       fig.position.set(-END + (i / count) * END * 2, 0, this.laneZ(w, 40));
       fig.pose = 'walk';
@@ -53,8 +53,8 @@ export class Pedestrians {
     for (const { fig } of this.walkers) fig.look = randomLook(this.rand, season);
     for (const fig of this.sitters) this.crowd.remove(fig);
     this.sitters = [];
-    // Maple Row has picnickers on the blanket in the park.
-    if (district === 1 && season !== 'winter') for (const [x, z, heading] of [[-16.6, -5.4, 1.2], [-13.8, -3.6, -2.2], [-13.4, -7, -0.9]]) {
+    // TTDI has picnickers on the blanket in the park.
+    if (district === 1 && season !== 'monsoon' && season !== 'rainy') for (const [x, z, heading] of [[-16.6, -5.4, 1.2], [-13.8, -3.6, -2.2], [-13.4, -7, -0.9]]) {
       const fig = this.crowd.add(randomLook(this.rand, season));
       fig.position.set(FEATURE.x + x, -0.95, FEATURE.z + z);
       fig.heading = heading;
@@ -69,7 +69,7 @@ export class Pedestrians {
   }
   update(dt: number, weather: WeatherKind, night: number, traffic: Traffic): void {
     let busy = false;
-    const hurry = weather === 'rain' ? 1.35 : 1;
+    const hurry = weather === 'rain' || weather === 'storm' ? 1.35 : 1;
     for (const w of this.walkers) {
       const { fig } = w, p = fig.position;
       if (w.mode === 'walk') {
@@ -116,7 +116,7 @@ export class Pedestrians {
     }
     traffic.crossingBusy = busy;
     this.crowd.update(dt);
-    const wet = weather === 'rain' || weather === 'snow';
+    const wet = weather === 'rain' || weather === 'storm';
     this.umbrellas.visible = wet;
     this.fx.uniforms.uNight.value = night;
     if (!wet) return;

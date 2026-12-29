@@ -1,5 +1,5 @@
 import type { ActionResult, Applicant, Branch, BusinessState, Emit, Policies, Staff, StaffRole } from '../../contract';
-import { MONEY, PAY, QUIT_MORALE, ROLES, ROSTER, SETTLE_WEEKS } from '../../data';
+import { MONEY, PAY, PROMOTION, QUIT_MORALE, RAISE, ROLES, ROSTER, SETTLE_WEEKS, STAFF_LEVELS } from '../../data';
 import { randomName, staffLook } from '../../looks';
 import { pick } from '../../rng';
 import { clamp, districtMultiplier, fail, findBranch, hasSystem, homeBranch, OK, policiesFor, wageFor } from '../../selectors';
@@ -90,7 +90,7 @@ export function hire(b: BusinessState, applicantId: string, branchId: string, ro
   if (!hasSystem(b, 'hiring')) return fail('You can hire from week 3.');
   if (!branch || !a) return fail('This applicant has gone.');
   if (!vacantRoles(branch).includes(role)) return fail('Somebody already has this role.');
-  const cost = Math.round(TUNING.hireCost * mult(branch));
+  const cost = hireFee(branch);
   if (b.cash < cost) return fail('Not enough cash.');
   charge(b, 'training', cost, branch.id);
   branch.staff.push({
@@ -111,6 +111,45 @@ export function fire(b: BusinessState, branchId: string, staffId: string): Actio
   liftAll(branch, -0.06);
   return OK;
 }
+export const hireFee = (branch: Branch): number => Math.round(TUNING.hireCost * mult(branch));
+export const levelOf = (s: Staff): number => s.level ?? 1;
+export const promotionFee = (branch: Branch, s: Staff): number => Math.round(PROMOTION.fee * levelOf(s) * mult(branch));
+export function canPromote(b: BusinessState, branch: Branch, s: Staff): ActionResult {
+  if (!hasSystem(b, 'hiring')) return fail('You can change the team from week 3.');
+  if (levelOf(s) >= STAFF_LEVELS.length) return fail('Already at the top.');
+  if (s.settledWeek > b.week) return fail('Still settling in.');
+  return b.cash < promotionFee(branch, s) ? fail('Not enough cash.') : OK;
+}
+export function canRaise(b: BusinessState, s: Staff): ActionResult {
+  if (!hasSystem(b, 'hiring')) return fail('You can change the team from week 3.');
+  return s.morale >= RAISE.enough ? fail('Could not be happier.') : OK;
+}
+const memberOf = (b: BusinessState, branchId: string, staffId: string) => {
+  const branch = findBranch(b, branchId), s = branch?.staff.find((x) => x.id === staffId);
+  return branch && s ? { branch, s } : null;
+};
+export function promote(b: BusinessState, branchId: string, staffId: string): ActionResult {
+  const found = memberOf(b, branchId, staffId);
+  if (!found) return fail('This person does not work here.');
+  const { branch, s } = found, allowed = canPromote(b, branch, s);
+  if (!allowed.ok) return allowed;
+  charge(b, 'training', promotionFee(branch, s), branch.id);
+  s.level = levelOf(s) + 1;
+  s.wage = Math.round(s.wage * PROMOTION.wage);
+  s.skill = clamp(s.skill + PROMOTION.skill);
+  s.speed = clamp(s.speed + PROMOTION.speed);
+  lift(s, PROMOTION.morale);
+  return OK;
+}
+export function raise(b: BusinessState, branchId: string, staffId: string): ActionResult {
+  const s = memberOf(b, branchId, staffId)?.s;
+  if (!s) return fail('This person does not work here.');
+  const allowed = canRaise(b, s);
+  if (!allowed.ok) return allowed;
+  s.wage = Math.round(s.wage * RAISE.wage);
+  lift(s, RAISE.morale);
+  return OK;
+}
 /** Fills empty roles by policy. Nobody hand-picks these people, so they start at lower skill. */
 export function runAutoHire(b: BusinessState, emit: Emit): void {
   if (!hasSystem(b, 'hiring')) return;
@@ -121,7 +160,7 @@ export function runAutoHire(b: BusinessState, emit: Emit): void {
       const s = createStaff(b, branch.district, role, b.week, 0.4 + roll(b) * 0.2 + (p.pay === 'above' ? 0.06 : p.pay === 'below' ? -0.05 : 0));
       Object.assign(s, { wage: wageFor(branch.district, p), settledWeek: b.week + SETTLE_WEEKS });
       branch.staff.push(s);
-      charge(b, 'training', Math.round(TUNING.hireCost * mult(branch)), branch.id);
+      charge(b, 'training', hireFee(branch), branch.id);
       emit({ type: 'staffHired', staffId: s.id, branchId: branch.id });
     }
   }

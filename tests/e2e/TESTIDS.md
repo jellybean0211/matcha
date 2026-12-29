@@ -21,21 +21,26 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `hold-week`, `hold-report` | Stop or release the countdown |
 | `speed-1`, `speed-2`, `speed-4`, `speed-8`, `pause` | Pace |
 | `cash`, `close-panel` | Header cash, folds the panel away |
-| `buy-course` | The next barista course, on Staff |
+| `buy-course` | The next barista course. Click the head barista |
 | `new-game`, `continue` | Title. `continue` only with a save. `new-game` is also on the game over screen |
-| `start-shift` | Opens now instead of waiting. Visible in phase `office`, on every tab |
-| `tab-supply`, `tab-staff`, `tab-equipment`, `tab-decorate`, `tab-reviews`, `tab-books`, `tab-city` | Tabs. `tab-city` is the Map. Equipment and Decoration show the room |
-| `decorate-room`, `decorate-you` | Parts of the Decoration tab |
-| `furniture-<kind>`, `floor-<id>`, `wall-<id>` | Buys. A piece goes in the first free spot. Tables are on Equipment, the rest on Decoration |
+| `start-shift` | Opens now instead of waiting. Visible in phase `office`, beside every menu |
+| `tab-shop`, `tab-menu`, `tab-supply`, `tab-reviews`, `tab-books`, `tab-city` | Round buttons. Each opens a menu with its own design. `tab-city` is the Map |
+| `open-bank`, `loan-<amount>` | The plus on the cash, and the amounts at the bank |
+| `dock`, `dock-close` | Actions for what was clicked in the room, or the applicants for an empty role |
+| `build-<kind>` | Buys a piece for the clicked floor tile |
+| `staff-promote`, `staff-raise`, `staff-fire`, `hire-<applicantId>`, `bubble-<role>` | Staff. Firing takes two clicks. A bubble marks an empty role or someone who may quit |
+| `dock-staff`, `dock-look` | From a person to the team board or the mirror |
+| `week-stars` | Stars for the week in `data-stars` |
+| `furniture-<kind>`, `floor-<id>`, `wall-<id>` | Buys. A piece goes in the first free spot. All are in the Shop |
 | `sell-<kind>`, `sell-upgrade-<upgradeId>` | Sells for half. The first click shows the loss, the second sells |
 | `decorate-status`, `decorate-reason`, `seats`, `ambience` | Totals, and why the piece in hand does not fit |
 | `decorate-turn`, `decorate-sell`, `decorate-cancel` | Actions for the piece in hand |
 | `avatar-<part>-<name>` | Parts: `hair`, `hat`, `hairColor`, `hatColor`, `top`, `bottom`, `apron` |
-| `take-loan`, `repay-loan`, `go-loan` | Loan on Books, and the way there from the timer when cash is below zero |
-| `books-profit`, `books-cash`, `books-part-<id>`, `books-loss`, `books-trend-<profit\|cash>`, `books-details`, `books-all`, `books-branch-<branchId>` | Books. A part carries its cost in `data-value` |
+| `take-loan`, `repay-loan`, `go-loan` | Loan at the bank, and the way there from the timer when cash is below zero |
+| `books-profit`, `books-cash`, `books-part-<id>`, `books-loss`, `books-trend-<profit\|cash\|invested>`, `books-capex-<line>`, `books-capex-week`, `books-details`, `books-all`, `books-branch-<branchId>` | Books. A part carries its cost in `data-value` |
 | `inbox-item` | The first open request, above the timer. `data-kind` is its event kind |
 | `inbox-choice-<choiceId>` | Inside an `inbox-item` |
-| `buy-upgrade-<upgradeId>`, `buy-recipe-<drinkId>` | Equipment and Supply, one click buys |
+| `buy-upgrade-<upgradeId>`, `buy-recipe-<drinkId>` | Shop and Menu, one click buys |
 | `tile-<id>` | Picture tile: upgrades, drinks, courses, suppliers, matcha grades and stock. Its `aria-label` holds the full description |
 | `speaker`, `says` | Face and speech bubble inside an `inbox-item` or a `review-<reviewId>` |
 | `menu-<drinkId>` | Supply tab, one per owned drink, with `data-available="true"` or `"false"` from `menuFor` |

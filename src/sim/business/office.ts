@@ -10,7 +10,7 @@ import { repairEquipment, serviceEquipment } from './equipment';
 import { repayLoan, takeLoan } from './finance';
 import { moveItem, placeItem, sellItem, setAvatar, setFloor, setWall } from './room';
 import { refreshHealth } from './health';
-import { applyPay, fire, hire } from './labor';
+import { applyPay, fire, hire, promote, raise } from './labor';
 import { replyReview } from './reviews';
 import { gradeSwapCost, placeOrder, signContract, starterPack, swapGrade } from './supply';
 
@@ -94,7 +94,7 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
     case 'office/buyUpgrade': {
       const allowed = canBuyUpgrade(b, action.upgrade);
       if (!allowed.ok) return allowed;
-      spendCapital(b, UPGRADES[action.upgrade].cost);
+      spendCapital(b, 'equipment', UPGRADES[action.upgrade].cost);
       b.upgrades.push(action.upgrade);
       emit({ type: 'purchase', what: 'upgrade', id: action.upgrade, cost: UPGRADES[action.upgrade].cost });
       return OK;
@@ -102,12 +102,12 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
     case 'office/sellUpgrade':
       if (!b.upgrades.includes(action.upgrade)) return fail('You do not own this.');
       b.upgrades = b.upgrades.filter((u) => u !== action.upgrade);
-      spendCapital(b, -UPGRADES[action.upgrade].cost * DECOR.resale);
+      spendCapital(b, 'equipment', -UPGRADES[action.upgrade].cost * DECOR.resale);
       return OK;
     case 'office/buyRecipe': {
       const allowed = canBuyRecipe(b, action.drink);
       if (!allowed.ok) return allowed;
-      spendCapital(b, RECIPES[action.drink].unlockCost);
+      spendCapital(b, 'menu', RECIPES[action.drink].unlockCost);
       b.recipes.push(action.drink);
       starterPack(b, action.drink);
       emit({ type: 'purchase', what: 'recipe', id: action.drink, cost: RECIPES[action.drink].unlockCost });
@@ -117,7 +117,7 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
       const allowed = canBuyCourse(b);
       if (!allowed.ok) return allowed;
       const { cost } = COURSES[b.courses];
-      spendCapital(b, cost);
+      spendCapital(b, 'menu', cost);
       b.courses++;
       emit({ type: 'purchase', what: 'course', id: `course-${b.courses}`, cost });
       return OK;
@@ -130,6 +130,8 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
     case 'office/repayLoan': return repayLoan(b);
     case 'office/hire': return hire(b, action.applicantId, action.branchId, action.role, emit);
     case 'office/fire': return fire(b, action.branchId, action.staffId);
+    case 'office/promote': return promote(b, action.branchId, action.staffId);
+    case 'office/raise': return raise(b, action.branchId, action.staffId);
     case 'office/setPolicy': return setPolicy(b, action.district, action.patch);
     case 'office/hireManager': return hireManager(b, action.district, emit);
     case 'office/fireManager': return fireManager(b, action.district);

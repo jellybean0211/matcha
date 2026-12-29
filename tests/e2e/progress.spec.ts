@@ -1,4 +1,4 @@
-import { completeShift, dispatch, expect, open, prepare, state, step, test, until } from './helpers';
+import { PANELS, completeShift, dispatch, expect, open, openPanel, prepare, state, step, test, until } from './helpers';
 
 test.beforeEach(async ({ page }) => { await open(page); });
 
@@ -76,14 +76,14 @@ test('a table brings guests, and says so at once', async ({ page }) => {
   await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 9000');
   const guests = async () => Number(await page.getByTestId('expected-guests').getAttribute('data-value'));
   const before = await guests();
-  await page.getByTestId('tab-equipment').click();
+  await openPanel(page, 'shop');
   await page.getByTestId('furniture-table-two').click();
   await expect.poll(guests).toBeGreaterThan(before);
 });
 
 test('a new drink comes with its first delivery', async ({ page }) => {
   await prepare(page, 's.business.cash = 9000');
-  await page.getByTestId('tab-supply').click();
+  await page.getByTestId('tab-menu').click();
   await page.getByTestId('buy-recipe-hojicha-latte').click();
   await expect(page.getByTestId('menu-hojicha-latte')).toHaveAttribute('data-available', 'true');
 });
@@ -96,12 +96,19 @@ for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }])
     await expect(page.locator('.o-body[data-key="city"]')).toBeVisible();
     const hit = (id: string) => page.getByTestId(id).evaluate((el) => { const r = el.getBoundingClientRect(), top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return top === el || el.contains(top); });
     expect(await hit('buy-site'), 'buy a cafe without scrolling').toBe(true);
-    for (const tab of ['equipment', 'decorate']) {
-      await page.getByTestId(`tab-${tab}`).click();
+    await page.getByTestId('close-panel').click();
+    for (const tab of PANELS) {
+      await openPanel(page, tab);
       await expect(page.locator(`.o-body[data-key="${tab}"]`)).toBeVisible();
       expect(await hit('close-panel'), `${tab}: close button`).toBe(true);
-      const clear = await page.evaluate(() => document.querySelector('.o-hand')!.getBoundingClientRect().bottom <= document.querySelector('.o-hand + .o-sec h3')!.getBoundingClientRect().top + 1);
-      expect(clear, `${tab}: header does not cover the first title`).toBe(true);
+      const boxes = await page.evaluate(() => {
+        const box = (q: string) => document.querySelector(q)!.getBoundingClientRect().toJSON() as DOMRect;
+        return { menu: box('.o-menu'), card: box('[data-testid="run-card"]'), nav: box('.o-nav') };
+      });
+      expect(boxes.menu.bottom, `${tab}: ends on screen`).toBeLessThanOrEqual(size.height);
+      expect(boxes.menu.right, `${tab}: clear of the week card`).toBeLessThanOrEqual(boxes.card.left);
+      expect(boxes.menu.left, `${tab}: clear of the buttons`).toBeGreaterThanOrEqual(boxes.nav.right);
+      await page.getByTestId('close-panel').click();
     }
   });
 }
@@ -124,8 +131,6 @@ test('answering a request is the bright choice, skipping is not', async ({ page 
 
 test('clicking a table top picks the table up', async ({ page }) => {
   await prepare(page, 'g.edit.atWeek(s, 3)');
-  await page.getByTestId('tab-equipment').click();
-  await expect(page.locator('.o-body[data-key="equipment"]')).toBeVisible();
   const p = await page.evaluate(() => { const g = window.__game!; return [0, 1, 2, 3, 4, 5].map((i) => g.clickPoint(`table:${i}`)).find((x) => x?.visible && x.x > 420) ?? null; });
   expect(p).not.toBeNull();
   await page.mouse.move(p!.x, p!.y);

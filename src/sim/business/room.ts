@@ -23,7 +23,7 @@ export function placeItem(b: BusinessState, { kind, col, row, rot }: Place, emit
   const id = newId(b, 'f');
   const placed = useLayout(b, [...b.layout.items, { id, kind, col, row, rot }]);
   if (!placed.ok) return placed;
-  spendCapital(b, spec.cost);
+  spendCapital(b, 'decor', spec.cost);
   emit({ type: 'purchase', what: 'furniture', id, cost: spec.cost });
   return OK;
 }
@@ -35,7 +35,7 @@ export function sellItem(b: BusinessState, itemId: string): ActionResult {
   const item = b.layout.items.find((i) => i.id === itemId);
   if (!item) return fail('This is not in your cafe.');
   const sold = useLayout(b, b.layout.items.filter((i) => i !== item));
-  if (sold.ok) spendCapital(b, -FURNITURE[item.kind].cost * DECOR.resale);
+  if (sold.ok) spendCapital(b, 'decor', -FURNITURE[item.kind].cost * DECOR.resale);
   return sold;
 }
 function buySurface(b: BusinessState, id: string, spec: { cost: number } | undefined, current: boolean, use: Partial<CafeLayout>, emit: Emit): ActionResult {
@@ -43,7 +43,7 @@ function buySurface(b: BusinessState, id: string, spec: { cost: number } | undef
   if (current) return fail('You already have this.');
   if (b.cash < spec.cost) return fail('Not enough cash.');
   b.layout = { ...b.layout, ...use };
-  spendCapital(b, spec.cost);
+  spendCapital(b, 'decor', spec.cost);
   emit({ type: 'purchase', what: 'surface', id, cost: spec.cost });
   return OK;
 }

@@ -1,4 +1,4 @@
-import { completeShift, dispatch, expect, open, openShift, prepare, state, step, test, until } from './helpers';
+import { clickObject, completeShift, dispatch, expect, open, openPanel, openShift, PANELS, prepare, state, step, test, until } from './helpers';
 
 /** The boss only spends. Nothing in these tests makes, serves, cleans, orders or replies. */
 test.beforeEach(async ({ page }) => open(page));
@@ -48,14 +48,14 @@ test('money can be spent while the cafe is open, and it survives leaving', async
   await prepare(page, 's.business.cash = 9000');
   await openShift(page);
   await step(page, 20);
-  const cash = (await state(page)).business.cash - 1200;
-  await page.getByTestId('tab-staff').click();
+  const cash = (await state(page)).business.cash - 2100;
+  await clickObject(page, 'player');
   await page.getByTestId('buy-course').click();
   const s = await state(page);
   expect(s.phase).toBe('shift');
   expect(s.business.courses).toBe(1);
   expect(s.business.cash).toBe(cash);
-  await expect(page.getByTestId('cash')).toHaveText(`$${Math.round(cash).toLocaleString('en-US')}`);
+  await expect(page.getByTestId('cash')).toHaveText(`RM${Math.round(cash).toLocaleString('en-US')}`);
   await open(page);
   const after = await state(page);
   expect(after.phase, 'the week starts again').toBe('office');
@@ -104,8 +104,9 @@ test('the team fills vacancies, repairs machines and orders stock', async ({ pag
 test('nothing on screen asks for hands-on work', async ({ page }) => {
   await prepare(page, "s = g.fixture('district-full'); s.business.inbox = []");
   await openShift(page);
-  for (const tab of ['supply', 'staff', 'equipment', 'decorate', 'reviews', 'books', 'city']) {
-    await page.getByTestId(`tab-${tab}`).click();
+  for (const tab of PANELS) {
+    if (tab !== PANELS[0]) await page.getByTestId('close-panel').click();
+    await openPanel(page, tab);
     for (const id of ['chore', 'dialogue', 'hold-button', 'restock', 'order-all', 'reply-apologise', 'reply-report']) await expect(page.getByTestId(id)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^(hire (?!a manager)|order|service|repair|reply|work here)\b/i })).toHaveCount(0);
   }

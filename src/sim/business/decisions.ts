@@ -1,5 +1,6 @@
 /** What each inbox answer does. The generator in events.ts writes the items; both use the same choice ids. */
 import type { ActionResult, Branch, BusinessState, Emit, EquipmentKind, EventKind, InboxItem, StockId } from '../../contract';
+import { STAFF_LEVELS } from '../../data';
 import { clamp, fail, findBranch, matchaStockId, OK, policiesFor, stockOnHand, weeklyUse } from '../../selectors';
 import { charge } from './books';
 import { roll } from './dice';
@@ -64,6 +65,7 @@ export function applyDecision(b: BusinessState, item: InboxItem, choiceId: strin
       if (!person || !branch) break;
       if (choiceId === 'promote') {
         person.wage += choice.cost;
+        person.level = Math.min(STAFF_LEVELS.length, (person.level ?? 1) + 1);
         person.skill = clamp(person.skill + 0.12);
         person.speed = clamp(person.speed + 0.1);
         lift(person, 0.2);

@@ -110,6 +110,7 @@ export function createCafe(ctx: WorldContext): WorldModule {
       const [kind, a, c] = id.split(':');
       if (kind === 'customer') return guests.headTop(Number(a));
       if (kind === 'player') return player.position ? player.position.clone().setY(5.6) : null;
+      if (kind === 'staff') { const p = staff.spot(a); return p ? new THREE.Vector3(p.x, 5.4, p.z) : null; }
       if (kind === 'table' || kind === 'chore') return chores.getPoint(id);
       if (kind === 'furniture') return decor.top(a);
       if (kind === 'tray') return trays.views[Number(a)]?.group.position.clone().add(new THREE.Vector3(0, 1.6, 0)) ?? null;

@@ -72,12 +72,12 @@ Set `anchors.<view>` once and mutate it to move a camera; main reads it each fra
 | Command | Use |
 |---|---|
 | `npm run dev` | Game at :5173. Another port: `PORT=5180 npm run dev` |
-| `/dev.html?module=cafe` | One module alone: `bricks city street cafe map shift-ui office-ui`, plus `&fixture= &camera= &hour=19 &season=winter &weather=rain &district=4 &orbit` |
+| `/dev.html?module=cafe` | One module alone: `bricks city street cafe map shift-ui office-ui`, plus `&fixture= &camera= &hour=19 &season=monsoon &weather=rain &district=4 &orbit` |
 | `/?fixture=shift-busy` | Whole game from a prepared state. Names in `src/fixtures.ts` |
 | `npm run typecheck` | All code. While others work, filter: `npx tsc --noEmit \| grep src/ui/shift` |
 | `npm run build` | One file, `dist/index.html`. Set `OUT_DIR` if others build too |
 | `E2E_PORT=4321 npm run test:e2e -- -g "^3\."` | Playwright in installed Chrome. Pick your own port. Ids in `tests/e2e/TESTIDS.md` |
 | `npm run balance -- --verbose` | Plays runs with the real barista and business rules. Fails when an investor's 100th cafe is outside weeks 50–75 |
 
-`?test&seed=1&speed=10` exposes `window.__game` (`src/testHook.ts`): `state`, `dispatch`, `step`, `stepUntil`, `load`, `completeShift`, `events`, `clickPoint`. `speed=0` freezes the clock. Test mode turns off bloom, blur and focus pause (`&focus` turns the pause on), and passes `lowDetail`.
+`?test&seed=1&speed=10` exposes `window.__game` (`src/testHook.ts`): `state`, `dispatch`, `step`, `stepUntil`, `load`, `completeShift`, `events`, `clickPoint`. `speed=0` freezes the clock. Test mode turns off bloom and blur, and passes `lowDetail`.
 `business.overrides` forces guests, situations and chances for tests. Both sims must obey it.

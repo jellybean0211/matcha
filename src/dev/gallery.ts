@@ -37,9 +37,9 @@ export function createGallery(): WorldModule {
   brickSign(b, 'MATCHA', 17, 9, 0, { height: 2.4, color: PALETTE.matcha, finish: 'neon', board: { color: PALETTE.black } });
   b.at(-10, 0, 10.5, 0, () => lampPost(b));
   b.at(10, 0, 10.5, 0, () => lampPost(b, { arms: 2 }));
-  b.at(14, 0, 18, 0, () => leafTree(b, { season: 'spring', seed: 4 }));
-  b.at(23, 0, 18, 0, () => leafTree(b, { season: 'spring', blossom: true, seed: 5 }));
-  b.at(-20, 0, 18, 0, () => leafTree(b, { season: 'autumn', seed: 6 }));
+  b.at(14, 0, 18, 0, () => leafTree(b, { season: 'bloom', seed: 4 }));
+  b.at(23, 0, 18, 0, () => leafTree(b, { season: 'bloom', blossom: true, seed: 5 }));
+  b.at(-20, 0, 18, 0, () => leafTree(b, { season: 'rainy', seed: 6 }));
   b.at(-27, 0, 18, 0, () => cypress(b));
   b.at(0, 0, 18, 0, () => { cafeTable(b, { parasol: [PALETTE.matcha, PALETTE.cream] }); b.at(-2.2, 0, 0, Math.PI / 2, () => chair(b)); });
   b.at(18, 0, 10, 0, () => railing(b, { length: 8 }));
@@ -50,7 +50,7 @@ export function createGallery(): WorldModule {
   const poses: FigurePose[] = ['idle', 'walk', 'wave', 'angry', 'hold', 'phone', 'work', 'sit'];
   const hair: HairStyle[] = ['short', 'side-part', 'long', 'bun', 'ponytail', 'curly', 'bald', 'short'];
   poses.forEach((pose, i) => {
-    const fig = crowd.add(i === 6 ? staffLook(rand) : { ...randomLook(rand, i > 4 ? 'winter' : 'spring'), hair: hair[i] });
+    const fig = crowd.add(i === 6 ? staffLook(rand) : { ...randomLook(rand, i > 4 ? 'monsoon' : 'bloom'), hair: hair[i] });
     fig.position.set(-9 + i * 2.6, 0, 7);
     fig.pose = pose;
     fig.expression = pose === 'angry' ? 'angry' : i % 3 === 0 ? 'happy' : i % 3 === 1 ? 'neutral' : 'worried';

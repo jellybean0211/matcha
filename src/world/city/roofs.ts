@@ -22,7 +22,6 @@ function chimney(b: CityBatch, x: number, y: number, z: number, h: number, color
   b.block(x, y, z, 2, h, 1.6, { color });
   b.block(x, y + h, z, 2.4, 0.4, 2, { color: shade(color, -0.06) });
   for (const s of [-0.5, 0.5]) b.round(x + s, y + h + 0.4, z, 0.36, 1, { color: 0xb5613c, rTop: 0.28, segments: 8 });
-  b.mark('snow', x, y + h + 0.42, z, 2.2, 1.8);
 }
 function waterTank(b: CityBatch, x: number, y: number, z: number): void {
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.block(x + dx, y, z + dz, 0.28, 2.2, 0.28, { color: PALETTE.blackEdge });
@@ -41,11 +40,10 @@ function deck(b: CityBatch, s: RoofSpec, y: number, zFront: number, zBack: numbe
   const { rand } = s, d = zFront - zBack, zc = (zFront + zBack) / 2, tone = shade(s.color, 0.04);
   b.block(0, y - 0.4, zc, w, 0.4, d, { color: tone, finish: 'matte' });
   b.studs(0, y, zc, w - 1, d - 1, { color: tone, density: s.plain ? 0.1 : 0.3, rand });
-  b.mark('snow', 0, y + 0.02, zc, w - 0.6, d - 0.6);
   const spots = [[-0.28, 0.2], [0.26, 0.18], [-0.24, -0.26], [0.28, -0.24], [0, -0.04]].map(([x, z]) => [x * w, zc + z * d]);
   const parts: ((x: number, z: number) => void)[] = [
     (x, z) => b.at(x, y, z, 0, () => roofVent(b)), (x, z) => b.at(x, y, z, 0, () => skylight(b)), (x, z) => airUnit(b, x, y, z),
-    (x, z) => { b.block(x, y, z, 3, 3.4, 2.6, { color: s.wall }); b.block(x, y + 3.4, z, 3.4, 0.35, 3, { color: s.trim }); b.block(x, y, z + 1.32, 1.4, 2.6, 0.1, { color: 0x3f4b45 }); b.mark('snow', x, y + 3.77, z, 3.2, 2.8); },
+    (x, z) => { b.block(x, y, z, 3, 3.4, 2.6, { color: s.wall }); b.block(x, y + 3.4, z, 3.4, 0.35, 3, { color: s.trim }); b.block(x, y, z + 1.32, 1.4, 2.6, 0.1, { color: 0x3f4b45 }); },
     (x, z) => { b.block(x, y, z, 3.6, 0.7, 1.4, { color: PALETTE.wood }); for (let i = -1; i <= 1; i++) b.round(x + i, y + 0.7, z, 0.62, 1, { color: PALETTE.cypress[(i + 1) % 3], rTop: 0.2, segments: 6, flat: true }); },
   ];
   if (s.low) parts.splice(3, 1);
@@ -59,7 +57,6 @@ function garden(b: CityBatch, s: RoofSpec): void {
   const { w, d, rand } = s, y = s.y + 0.2, zc = -d / 2, stone = [0xb9b2a2, 0xc4bdad, 0xada696];
   b.block(0, y - 0.4, zc, w - 1.6, 0.4, d - 1.6, { color: PALETTE.grass });
   b.studs(0, y, zc, w - 2, d - 2, { color: PALETTE.grass, density: 0.75, rand });
-  b.mark('snow', 0, y + 0.12, zc, w - 2.4, d - 2.4);
   b.mark('litter', 0, y + 0.1, zc, w - 2.4, d - 2.4);
   for (let i = 0; i < 9; i++) b.block(Math.sin(i * 0.8) * 0.7, y, -1.9 - i * 2, 2.6, 0.24, 1.8, { color: pick(stone, rand()) });
   for (const [x, z] of [[-3.7, -4], [3.7, -9.5], [-3.7, -15.5]]) {
@@ -92,7 +89,6 @@ function parapet(b: CityBatch, s: RoofSpec): void {
   for (const side of [-1, 1]) {
     b.block(side * (w / 2 - 0.4), y, -d / 2, 0.8, h, d, { color: s.wall });
     b.block(side * (w / 2 - 0.4), y + h, -d / 2, 1.1, 0.3, d, { color: s.trim });
-    b.mark('snow', side * (w / 2 - 0.4), y + h + 0.32, -d / 2, 1, d);
   }
   b.block(0, y, -d + 0.4, w, h, 0.8, { color: s.wall });
   b.block(0, y + h, -d + 0.4, w, 0.3, 1.1, { color: s.trim });
@@ -104,14 +100,12 @@ export function roof(b: CityBatch, s: RoofSpec): void {
   switch (s.kind) {
     case 'flat':
       b.at(0, y, 0, 0, () => cornice(b, { y: 0, w, color: s.trim, studs: !s.plain }));
-      b.mark('snow', 0, y + 1.57, 0.1, w + 0.4, 1.5);
       parapet(b, s);
       deck(b, s, y + 0.2, -0.8, -d + 0.8, w - 1.6);
       roofSign(b, s, y + 1.5, -1.2);
       break;
     case 'garden':
       b.at(0, y, 0, 0, () => cornice(b, { y: 0, w, color: s.trim, studs: false }));
-      b.mark('snow', 0, y + 1.57, 0.1, w + 0.4, 1.5);
       parapet(b, s);
       garden(b, s);
       break;
@@ -128,7 +122,6 @@ export function roof(b: CityBatch, s: RoofSpec): void {
         b.block(x, y + 2.3, -0.32, 1.7, 2.2, 0.1, { color: PALETTE.warmLight, finish: 'window', bevel: 0.001 });
         b.block(x, y + 2.3, -0.24, 0.14, 2.2, 0.1, { color: s.trim });
         b.block(x, y + 5, -1.5, 3.1, 0.35, 3.1, { color: s.color });
-        b.mark('snow', x, y + 5.37, -1.5, 3, 3);
       }
       deck(b, s, y + h + 1.7, -run - 0.6, -d + 0.4, w - 0.8);
       chimney(b, w / 2 - 1.6, y + h + 1.6, -d * 0.55, 3, shade(s.wall, -0.04));
@@ -146,7 +139,6 @@ export function roof(b: CityBatch, s: RoofSpec): void {
           for (const side of [-1, 1]) {
             const x = side * (Math.min(w, wide) / 2 - 0.5);
             b.block(x, y + i * 1.2 + 1.2, -0.4, 1.3, 0.3, 1.2, { color: s.trim });
-            b.mark('snow', x, y + i * 1.2 + 1.52, -0.4, 1.2, 1.1);
           }
         }
       }
@@ -169,7 +161,6 @@ export function roof(b: CityBatch, s: RoofSpec): void {
         }
         for (let i = 0; i <= w / 2; i++) b.block(-w / 2 + i * 2, -0.5, 0.7, 0.3, 0.4, 2, { color: PALETTE.woodDark });
       });
-      b.mark('snow', 0, y + h + 0.24, over - depth, w + 2.4, 0.9);
       roofSign(b, s, y + h - 0.6, over - depth + 1);
       break;
     }
@@ -192,7 +183,6 @@ export function roof(b: CityBatch, s: RoofSpec): void {
       deck(b, { ...s, plain: true }, y + 0.2, -0.8, -d + 0.8, w - 1.6);
       b.block(0, y, -d / 2, w * 0.5, 3.6, d * 0.45, { color: s.trim });
       b.block(0, y + 3.6, -d / 2, w * 0.54, 0.4, d * 0.5, { color: s.accent, finish: 'neon' });
-      b.mark('snow', 0, y + 4.02, -d / 2, w * 0.5, d * 0.46);
       if (rand() < 0.6) {
         b.round(0, y + 4, -d / 2, 0.3, 9, { color: 0xe9ecee, rTop: 0.1, segments: 8 });
         b.sphere(0, y + 13, -d / 2, 0.36, { color: 0xff4433, finish: 'lamp' });

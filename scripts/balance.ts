@@ -7,6 +7,7 @@
 import type { GameState } from '../src/contract';
 import { COURSES, DRINK_IDS, EMPIRE, RECIPES, UPGRADES, UPGRADE_IDS } from '../src/data';
 import { branchCost, canBuyCourse, canBuyRecipe, canBuySite, districtMultiplier } from '../src/selectors';
+import { FURNITURE } from '../src/floor';
 import { businessSim } from '../src/sim/business';
 import { shiftSim } from '../src/sim/shift';
 import { createGameState } from '../src/state';
@@ -25,13 +26,13 @@ function play(style: Style, seed: number): Run {
   const last = style === 'Idle' ? IDLE_WEEKS : MAX_WEEKS;
   while (b.week <= last && state.phase === 'office') {
     // Keeps a bad week and the next standing orders in hand before it spends.
-    const spare = () => b.cash - 2000 - b.branches.reduce((s, x) => s + 600 * districtMultiplier(x.district), 0);
+    const spare = () => b.cash - 3400 - b.branches.reduce((s, x) => s + 1000 * districtMultiplier(x.district), 0);
     if (style === 'Investor') {
       for (const item of [...b.inbox]) {
         const paid = item.choices.find((c) => c.cost > 0 && c.cost < spare() && c.cost < item.stake);
         act({ type: 'office/resolveInbox', itemId: item.id, choiceId: (paid ?? item.choices.find((c) => c.id === item.defaultChoiceId)!).id });
       }
-      if (b.branches.length === 1 && b.week <= 2) while (b.layout.items.filter((i) => i.kind === 'table-two').length < 5 && spare() > 700 && [6, 7, 8, 9, 5].some((row) => [0, 2, 4, 6, 8, 10].some((col) => act({ type: 'office/placeItem', kind: 'table-two', col, row, rot: 0 })))) ;
+      if (b.branches.length === 1 && b.week <= 2) while (b.layout.items.filter((i) => i.kind === 'table-two').length < 5 && spare() > FURNITURE['table-two'].cost && [6, 7, 8, 9, 5].some((row) => [0, 2, 4, 6, 8, 10].some((col) => act({ type: 'office/placeItem', kind: 'table-two', col, row, rot: 0 })))) ;
       while (canBuyCourse(b).ok && COURSES[b.courses].cost < spare() && b.branches.length > b.courses * 3) act({ type: 'office/buyCourse' });
       if (b.branches.length >= 3) for (const d of DRINK_IDS) if (canBuyRecipe(b, d).ok && RECIPES[d].unlockCost < spare()) act({ type: 'office/buyRecipe', drink: d });
       if (b.branches.length >= 12) for (const u of UPGRADE_IDS) if (UPGRADES[u].cost < spare()) act({ type: 'office/buyUpgrade', upgrade: u });
@@ -70,7 +71,7 @@ for (const style of ['Investor', 'Expander', 'Idle'] as Style[]) {
   const runs = Array.from({ length: seeds }, (_, i) => play(style, i + 1));
   hundred[style] = middle(runs.map((r) => r.at[100]));
   if (style === 'Idle') broke = runs.filter((r) => r.end === 'gameover').length;
-  console.log(`${style.padEnd(9)} ${[2, 10, 50, 100].map((n) => `${n}: ${show(middle(runs.map((r) => r.at[n])))}`).join('  ')}  ends ${runs.map((r) => `${r.end}@${r.week} $${Math.round(r.cash / 1000)}k ${r.quality.toFixed(2)}`).join(', ')}`);
+  console.log(`${style.padEnd(9)} ${[2, 10, 50, 100].map((n) => `${n}: ${show(middle(runs.map((r) => r.at[n])))}`).join('  ')}  ends ${runs.map((r) => `${r.end}@${r.week} RM${Math.round(r.cash / 1000)}k ${r.quality.toFixed(2)}`).join(', ')}`);
 }
 if (!only) {
   const good = hundred.Investor!, checks: [boolean, string][] = [

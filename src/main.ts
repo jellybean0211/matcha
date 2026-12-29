@@ -26,6 +26,7 @@ const testMode = params.has('test');
 const seedParam = Number(params.get('seed') ?? NaN);
 const fixedSpeed = params.has('speed') ? Number(params.get('speed')) : null;
 const freshSeed = () => (Number.isFinite(seedParam) ? seedParam : (Date.now() % 2 ** 31) | 0);
+const LAYOUT_ACTIONS = new Set<Action['type']>(['office/placeItem', 'office/moveItem', 'office/sellItem', 'office/setFloor', 'office/setWall']);
 const isMapView = (v: ViewId) => v === 'map' || v === 'flyover';
 
 function boot(pipeline: Pipeline): void {
@@ -171,6 +172,7 @@ function boot(pipeline: Pipeline): void {
   function dispatch(action: Action): ActionResult {
     const from = state.phase;
     const result = apply(action);
+    if (result.ok && state.shift && state.phase === 'shift' && LAYOUT_ACTIONS.has(action.type)) shiftSim.relayout(state.shift, state.business.layout);
     if (!result.ok) emit({ type: 'actionRejected', action: action.type, reason: result.reason });
     afterPhase(from);
     if (result.ok && (action.type.startsWith('office/') || action.type === 'shell/setMuted' || action.type === 'shell/setSpeed' || action.type === 'shell/newGame')) save();
@@ -185,10 +187,12 @@ function boot(pipeline: Pipeline): void {
     afterPhase(from);
     save();
   }
+  /** With the boss in another tab or window, open requests get their default answer when the week starts. */
+  const away = () => document.hidden || !document.hasFocus();
   /** Nobody has to press anything for the next week to come. */
   function autoRun(): void {
     const { phase, auto, business } = state;
-    if (auto.held || (phase !== 'report' && phase !== 'office') || (phase === 'office' && business.inbox.length)) return;
+    if (auto.held || (phase !== 'report' && phase !== 'office') || (phase === 'office' && business.inbox.length && !away())) return;
     // Counts in real seconds, so a fast game still leaves time to read.
     auto.left -= TICK / Math.max(1, state.clock.speed);
     if (auto.left <= 0) dispatch({ type: phase === 'report' ? 'office/closeReport' : 'office/startShift' });
@@ -234,13 +238,8 @@ function boot(pipeline: Pipeline): void {
   window.addEventListener('pointerdown', unlock, { once: true });
   window.addEventListener('keydown', unlock, { once: true });
   window.addEventListener('resize', () => pipeline.resize());
-  if (!testMode || params.has('focus')) {
-    const lost = () => { if ((state.phase === 'shift' || state.phase === 'office' || state.phase === 'report') && !state.clock.paused) dispatch({ type: 'shell/setPaused', paused: true }); };
-    window.addEventListener('blur', lost);
-    document.addEventListener('visibilitychange', () => { if (document.hidden) lost(); });
-  }
 
-  function present(dt: number): void {
+  function present(dt: number, draw = true): void {
     if (!state.clock.paused) realTime += dt;
     view = makeView(state, realTime, testMode);
     setNight(view.night);
@@ -265,21 +264,36 @@ function boot(pipeline: Pipeline): void {
         tell(id, 'hover');
       }
     }
-    pipeline.render(sceneNow(), rig.camera, view.night, rig.tilt);
+    if (draw) pipeline.render(sceneNow(), rig.camera, view.night, rig.tilt);
   }
   let wasMap = isMapView(state.view.camera);
   let last = performance.now(), owed = 0;
   function frame(now: number): void {
-    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
-    last = now;
+    const dt = elapsed(now, 0.1);
     pipeline.measure(dt);
-    if (!state.clock.paused) {
-      owed += dt * state.clock.speed;
-      while (owed >= TICK && !state.clock.paused) { tick(); owed -= TICK; }
-    }
+    advance(dt);
     present(dt);
     requestAnimationFrame(frame);
   }
+  function elapsed(now: number, most: number): number {
+    const dt = Math.min(most, Math.max(0, (now - last) / 1000));
+    last = now;
+    return dt;
+  }
+  function advance(dt: number): void {
+    if (state.clock.paused) return;
+    owed += dt * state.clock.speed;
+    while (owed >= TICK && !state.clock.paused) { tick(); owed -= TICK; }
+  }
+  /** A hidden tab gets no frames and its own timers slow down to one a minute. A worker's timer keeps its pace. */
+  function runHidden(): void {
+    if (!document.hidden) return;
+    const dt = elapsed(performance.now(), 2);
+    advance(dt);
+    present(Math.min(0.1, dt), false);
+  }
+  const heart = new Worker(URL.createObjectURL(new Blob(['setInterval(() => postMessage(0), 100)'], { type: 'text/javascript' })));
+  heart.onmessage = runHidden;
   if (testMode) {
     installTestHook({
       getState: () => state, dispatch, tick, present: () => present(TICK), replaceState, newState, save, log, closeShift,

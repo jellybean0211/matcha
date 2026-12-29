@@ -16,15 +16,15 @@ function course(b: BusinessState): Step | null {
   return c ? { id: `course-${b.courses + 1}`, name: c.name, why: 'Better drinks', art: courseArt(b.courses), cost: c.cost, command: { type: 'office/buyCourse' }, tab: 'staff' } : null;
 }
 function table(b: BusinessState): Step {
-  return { id: `table-${seatsOf(b.layout).length}`, name: FURNITURE['table-two'].name, why: 'More guests', art: furnitureArt('table-two'), cost: FURNITURE['table-two'].cost, command: { type: 'ui/buyPiece', kind: 'table-two' }, tab: 'equipment' };
+  return { id: `table-${seatsOf(b.layout).length}`, name: FURNITURE['table-two'].name, why: 'More guests', art: furnitureArt('table-two'), cost: FURNITURE['table-two'].cost, command: { type: 'ui/buyPiece', kind: 'table-two' }, tab: 'shop' };
 }
 function drink(b: BusinessState): Step | null {
   const id = DRINK_IDS.find((d) => !b.recipes.includes(d) && RECIPES[d].unlockWeek <= b.week && RECIPES[d].unlockCost > 0);
-  return id ? { id: `drink-${id}`, name: RECIPES[id].name, why: 'New on the menu', art: drinkArt(id), cost: RECIPES[id].unlockCost, command: { type: 'office/buyRecipe', drink: id }, tab: 'supply' } : null;
+  return id ? { id: `drink-${id}`, name: RECIPES[id].name, why: 'New on the menu', art: drinkArt(id), cost: RECIPES[id].unlockCost, command: { type: 'office/buyRecipe', drink: id }, tab: 'menu' } : null;
 }
 function tool(b: BusinessState): Step | null {
   const id = [...UPGRADE_IDS].sort((x, y) => UPGRADES[x].cost - UPGRADES[y].cost || (x === 'sieve' ? -1 : 1)).find((u) => !b.upgrades.includes(u));
-  return id ? { id: `tool-${id}`, name: UPGRADES[id].name, why: UPGRADES[id].effect, art: upgradeArt(id), cost: UPGRADES[id].cost, command: { type: 'office/buyUpgrade', upgrade: id }, tab: 'equipment' } : null;
+  return id ? { id: `tool-${id}`, name: UPGRADES[id].name, why: UPGRADES[id].effect, art: upgradeArt(id), cost: UPGRADES[id].cost, command: { type: 'office/buyUpgrade', upgrade: id }, tab: 'shop' } : null;
 }
 function cafe(b: BusinessState): Step | null {
   const n = b.branches.length, site = bestSite(b), cost = branchCost(site.district), check = canBuySite(b, site.district, site.site);

@@ -5,6 +5,7 @@ import type {
 } from './contract';
 
 export const SAVE_VERSION = 2;
+export const CURRENCY = 'RM';
 export const SAVE_KEY = 'kuro-matcha-save';
 export const TICK = 1 / 60;
 /** Weeks follow each other on their own. These are the pauses in between, in real seconds. */
@@ -23,7 +24,7 @@ export const SHIFT = {
 export const ORDERS_PER_CUSTOMER = 100;
 /** Extra guests in the cafe on screen: per seat above or below `seats`, and for full ambience. */
 export const ROOM = { seats: 6, perSeat: 0.05, most: 0.4, least: -0.3, ambience: 0.3 } as const;
-export const TIP_JAR = { first: 10, step: 1, most: 16, cash: 80, profitShare: 0.02 } as const;
+export const TIP_JAR = { first: 10, step: 1, most: 16, cash: 140, profitShare: 0.02 } as const;
 
 export const QUALITY = { sendBackBelow: 0.4, teaMasterSendBackBelow: 0.7, premiumBonus: 0.05, tipRate: 0.2 } as const;
 
@@ -47,27 +48,27 @@ export const KETTLE = {
 
 export const RECIPES: Record<DrinkId, Recipe> = {
   usucha: {
-    id: 'usucha', name: 'Usucha', price: 6, iced: false, unlockCost: 0, unlockWeek: 1,
+    id: 'usucha', name: 'Usucha', price: 10, iced: false, unlockCost: 0, unlockWeek: 1,
     steps: [{ kind: 'vessel', item: 'bowl' }, { kind: 'sift', item: 'matcha' }, { kind: 'water' }, { kind: 'whisk' }],
   },
   'matcha-latte': {
-    id: 'matcha-latte', name: 'Matcha latte', price: 7, iced: false, unlockCost: 0, unlockWeek: 1,
+    id: 'matcha-latte', name: 'Matcha latte', price: 12, iced: false, unlockCost: 0, unlockWeek: 1,
     steps: [{ kind: 'vessel', item: 'cup' }, { kind: 'sift', item: 'matcha' }, { kind: 'water' }, { kind: 'whisk' }, { kind: 'pour', item: 'milk' }],
   },
   'iced-matcha-latte': {
-    id: 'iced-matcha-latte', name: 'Iced matcha latte', price: 8, iced: true, unlockCost: 0, unlockWeek: 2,
+    id: 'iced-matcha-latte', name: 'Iced matcha latte', price: 13, iced: true, unlockCost: 0, unlockWeek: 2,
     steps: [{ kind: 'vessel', item: 'glass' }, { kind: 'sift', item: 'matcha' }, { kind: 'water' }, { kind: 'whisk' }, { kind: 'finish', item: 'ice' }, { kind: 'pour', item: 'milk' }],
   },
   'hojicha-latte': {
-    id: 'hojicha-latte', name: 'Hojicha latte', price: 8, iced: false, unlockCost: 1000, unlockWeek: 1,
+    id: 'hojicha-latte', name: 'Hojicha latte', price: 13, iced: false, unlockCost: 1700, unlockWeek: 1,
     steps: [{ kind: 'vessel', item: 'cup' }, { kind: 'sift', item: 'hojicha' }, { kind: 'water' }, { kind: 'whisk' }, { kind: 'pour', item: 'milk' }],
   },
   'strawberry-matcha': {
-    id: 'strawberry-matcha', name: 'Strawberry matcha', price: 10, iced: true, unlockCost: 2000, unlockWeek: 1,
+    id: 'strawberry-matcha', name: 'Strawberry matcha', price: 16, iced: true, unlockCost: 3400, unlockWeek: 1,
     steps: [{ kind: 'vessel', item: 'glass' }, { kind: 'pour', item: 'strawberry' }, { kind: 'finish', item: 'ice' }, { kind: 'pour', item: 'milk' }, { kind: 'sift', item: 'matcha' }, { kind: 'water' }, { kind: 'whisk' }],
   },
   'kuro-latte': {
-    id: 'kuro-latte', name: 'Kuro latte', price: 11, iced: false, unlockCost: 3000, unlockWeek: 1,
+    id: 'kuro-latte', name: 'Kuro latte', price: 18, iced: false, unlockCost: 5100, unlockWeek: 1,
     steps: [{ kind: 'vessel', item: 'cup' }, { kind: 'sift', item: 'matcha' }, { kind: 'water' }, { kind: 'whisk' }, { kind: 'pour', item: 'milk' }, { kind: 'finish', item: 'sesame' }],
   },
 };
@@ -86,13 +87,13 @@ export const DRINK_STOCK: Record<DrinkId, (StockId | 'matcha')[]> = {
 };
 /** cost is per order at district multiplier 1. shelfWeeks null = never expires. An order placed in week N arrives for the shift of week N + leadWeeks. */
 export const STOCK: Record<StockId, { name: string; cost: number; leadWeeks: number; shelfWeeks: number | null }> = {
-  'matcha-daily': { name: 'Matcha, daily grade', cost: 0.7, leadWeeks: 2, shelfWeeks: 8 },
-  'matcha-premium': { name: 'Matcha, premium grade', cost: 1.2, leadWeeks: 2, shelfWeeks: 8 },
-  hojicha: { name: 'Hojicha', cost: 0.8, leadWeeks: 2, shelfWeeks: 8 },
-  milk: { name: 'Milk', cost: 0.5, leadWeeks: 0, shelfWeeks: 1 },
-  strawberry: { name: 'Strawberries', cost: 1, leadWeeks: 0, shelfWeeks: 1 },
-  sesame: { name: 'Black sesame', cost: 0.6, leadWeeks: 1, shelfWeeks: 12 },
-  packaging: { name: 'Cups and packaging', cost: 0.4, leadWeeks: 1, shelfWeeks: null },
+  'matcha-daily': { name: 'Matcha, daily grade', cost: 1.2, leadWeeks: 2, shelfWeeks: 8 },
+  'matcha-premium': { name: 'Matcha, premium grade', cost: 2.1, leadWeeks: 2, shelfWeeks: 8 },
+  hojicha: { name: 'Hojicha', cost: 1.4, leadWeeks: 2, shelfWeeks: 8 },
+  milk: { name: 'Milk', cost: 0.85, leadWeeks: 0, shelfWeeks: 1 },
+  strawberry: { name: 'Strawberries', cost: 1.7, leadWeeks: 0, shelfWeeks: 1 },
+  sesame: { name: 'Black sesame', cost: 1, leadWeeks: 1, shelfWeeks: 12 },
+  packaging: { name: 'Cups and packaging', cost: 0.7, leadWeeks: 1, shelfWeeks: null },
 };
 export const STOCK_IDS = Object.keys(STOCK) as StockId[];
 export const EMERGENCY_PRICE = 2;
@@ -107,12 +108,15 @@ export const SUPPLIER_IDS = Object.keys(SUPPLIERS) as SupplierId[];
 export const WAREHOUSE = { minBranches: 10, ingredientDiscount: 0.1 } as const;
 
 export const MONEY = {
-  startCash: 10_000, loanMax: 10_000, loanRate: 0.12, loanWeeks: 26, taxRate: 0.2,
-  /** Weekly, at district multiplier 1. */
-  rent: 700, overheads: 400, wagePerPerson: 2200 / 3, trainingPerPerson: 150, managerPerBranch: 60,
+  startCash: 17_000, loanMax: 17_000, loanRate: 0.12, loanWeeks: 26, taxRate: 0.2,
+  /** Weekly ringgit, at district multiplier 1. KL market: pay is RM2,000 a month, rent RM13,000 a month for a ground-floor shop lot. */
+  rent: 3000, overheads: 1200, wagePerPerson: (2000 * 12) / 52, trainingPerPerson: 100, managerPerBranch: 100,
   forcedSaleShare: 0.5, negativeWeeksAllowed: 2, profitableWeeksForSecondBranch: 2,
   startRating: 4.4, demandPerTenthStar: 0.025,
 } as const;
+
+/** What the price of a new cafe pays for. The deposit is the landlord's and utilities' share. */
+export const BRANCH_CAPEX = { renovation: 0.5, deposit: 0.3, equipment: 0.2 } as const;
 
 export const STAFF_PER_BRANCH = 3;
 export const ROLES: StaffRole[] = ['till', 'floor', 'wash'];
@@ -120,6 +124,10 @@ export const ROLE_NAMES: Record<StaffRole, string> = { till: 'Orders', floor: 'T
 export const PAY: Record<PayLevel, { name: string; factor: number }> = {
   below: { name: 'Below market', factor: 0.85 }, market: { name: 'Market rate', factor: 1 }, above: { name: 'Above market', factor: 1.15 },
 };
+export const STAFF_LEVELS = ['Junior', 'Senior', 'Team lead'] as const;
+/** `fee` is times the current level and the district multiplier. */
+export const PROMOTION = { fee: 900, wage: 1.15, skill: 0.12, speed: 0.1, morale: 0.2 } as const;
+export const RAISE = { wage: 1.05, morale: 0.12, enough: 0.95 } as const;
 export const ROSTER: Record<RosterLevel, { name: string; wageFactor: number }> = {
   lean: { name: 'Lean', wageFactor: 2 / 3 }, normal: { name: 'Normal', wageFactor: 1 }, full: { name: 'Full', wageFactor: 1.2 },
 };
@@ -129,19 +137,19 @@ export const SETTLE_WEEKS = 3;
 /** Weeks of cover that auto-ordering keeps, on top of lead time. */
 export const STOCK_COVER: Record<StockLevel, number> = { low: 0.5, normal: 1, deep: 2 };
 export const EQUIPMENT: Record<EquipmentKind, { name: string; service: number; repair: number }> = {
-  fridge: { name: 'Fridge', service: 120, repair: 900 },
-  kettle: { name: 'Water boiler', service: 80, repair: 500 },
-  dishwasher: { name: 'Dishwasher', service: 100, repair: 700 },
+  fridge: { name: 'Fridge', service: 210, repair: 1500 },
+  kettle: { name: 'Water boiler', service: 140, repair: 860 },
+  dishwasher: { name: 'Dishwasher', service: 170, repair: 1200 },
 };
 
 export const UPGRADES: Record<UpgradeId, { name: string; effect: string; cost: number }> = {
-  whisk: { name: 'Bamboo whisk', effect: 'Whisking takes 30% less time', cost: 1500 },
-  sieve: { name: 'Fine sieve', effect: 'Powder comes out right far more often', cost: 1500 },
-  gooseneck: { name: 'Gooseneck kettle', effect: 'Water and milk come out right more often', cost: 2500 },
-  insulated: { name: 'Insulated kettle', effect: 'Less waiting for hot water', cost: 2000 },
-  'second-tray': { name: 'Second tray', effect: 'Almost no pause between drinks', cost: 4500 },
-  terrace: { name: 'Terrace seats', effect: 'Patience +15%', cost: 4000 },
-  neon: { name: 'Neon sign', effect: 'One extra customer per shift, plus a rooftop sign', cost: 4000 },
+  whisk: { name: 'Bamboo whisk', effect: 'Whisking takes 30% less time', cost: 2600 },
+  sieve: { name: 'Fine sieve', effect: 'Powder comes out right far more often', cost: 2600 },
+  gooseneck: { name: 'Gooseneck kettle', effect: 'Water and milk come out right more often', cost: 4300 },
+  insulated: { name: 'Insulated kettle', effect: 'Less waiting for hot water', cost: 3400 },
+  'second-tray': { name: 'Second tray', effect: 'Almost no pause between drinks', cost: 7700 },
+  terrace: { name: 'Terrace seats', effect: 'Patience +15%', cost: 6900 },
+  neon: { name: 'Neon sign', effect: 'One extra customer per shift, plus a rooftop sign', cost: 6900 },
 };
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
 /** gooseneck widens both water and pour bands. */
@@ -149,16 +157,16 @@ export const UPGRADE_EFFECTS = { whiskSpeed: 1.3, sieveBand: 1.4, gooseneckBand:
 
 /** Taken in order. The barista trains every branch, so the house standard follows. */
 export const COURSES: { name: string; detail: string; cost: number }[] = [
-  { name: 'Whisking basics', detail: 'Steadier hands on every pour', cost: 1200 },
-  { name: 'Water and temperature', detail: 'Fewer drinks sent back', cost: 3000 },
-  { name: 'Tea ceremony school', detail: 'Tea masters start to nod', cost: 7000 },
-  { name: 'A season in Uji', detail: 'Drinks most cafes cannot match', cost: 15_000 },
-  { name: 'Master certificate', detail: 'As good as it gets', cost: 30_000 },
+  { name: 'Whisking basics', detail: 'Steadier hands on every pour', cost: 2100 },
+  { name: 'Water and temperature', detail: 'Fewer drinks sent back', cost: 5100 },
+  { name: 'Tea ceremony school', detail: 'Tea masters start to nod', cost: 12000 },
+  { name: 'A season in Uji', detail: 'Drinks most cafes cannot match', cost: 25700 },
+  { name: 'Master certificate', detail: 'As good as it gets', cost: 51400 },
 ];
 export const BARISTA = { baseSkill: 0.35, perCourse: 0.09 } as const;
 
 export const EMPIRE = {
-  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 4000, costGrowth: 1.55, multiplierStep: 0.5,
+  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 7000, costGrowth: 1.36, multiplierStep: 0.05,
   ramp: [0.8, 0.9, 1], grandOpeningQuality: 0.7, houseWeight: 0.6, skillWeight: 0.4, standardShifts: 3,
   /** Serving a smaller share of the guests than this lowers what a shift counts for. */
   fullShiftServed: 0.5,
@@ -166,30 +174,30 @@ export const EMPIRE = {
 } as const;
 /** `accent` and `walls` give each district its own street palette. */
 export const DISTRICTS: { id: number; name: string; blurb: string; accent: number; walls: number[] }[] = [
-  { id: 1, name: 'Maple Row', blurb: 'Brick townhouses and a small park', accent: 0xc8553d, walls: [0xa63d2f, 0xc9a26b, 0xc78a2c, 0x4d6a85, 0x2f5a41] },
-  { id: 2, name: 'Canal Steps', blurb: 'Narrow houses by the water', accent: 0x3f88a5, walls: [0x3f6f8c, 0xd9c7a0, 0x8f3b32, 0x5f7f78, 0xb87b4b] },
-  { id: 3, name: 'Lantern Lane', blurb: 'Old shops and paper lanterns', accent: 0xd8432f, walls: [0x6b3a2e, 0x8a5a3c, 0xc4a06a, 0x3d3a38, 0x7c2f2a] },
-  { id: 4, name: 'Campus Hill', blurb: 'Libraries, bikes and late essays', accent: 0x4b7f52, walls: [0x8b4a38, 0xb99b73, 0x5d6f57, 0x9c6b45, 0x6e7884] },
-  { id: 5, name: 'Market Cross', blurb: 'Stalls, produce and crowds', accent: 0xe0a030, walls: [0xd0902f, 0xb5523a, 0x5a7d4a, 0xe0c892, 0x4c6c80] },
-  { id: 6, name: 'Harbour Side', blurb: 'Warehouses, cranes and sea air', accent: 0x2f6f9f, walls: [0x34566f, 0xa8442f, 0x8c969c, 0xd8d2c0, 0x3f7a74] },
-  { id: 7, name: 'Theatre Mile', blurb: 'Marquees and late crowds', accent: 0xb3365b, walls: [0x7a2f45, 0xc99a4e, 0x4a3f66, 0xa34a3a, 0x2f4a5f] },
-  { id: 8, name: 'Garden Terrace', blurb: 'Pastel fronts and flower walls', accent: 0xe58fa5, walls: [0xe3b8a5, 0xa9c3a2, 0xe6d6a8, 0x9db7c9, 0xc98f84] },
-  { id: 9, name: 'Station Quarter', blurb: 'Arches, trams and commuters', accent: 0xe07b2c, walls: [0x7d3b2f, 0x596570, 0xb8864e, 0x8e8a80, 0x3b5260] },
-  { id: 10, name: 'Skyline Point', blurb: 'Glass, steel and serious rent', accent: 0x5fc0c8, walls: [0x3d4c5c, 0x8fa3b0, 0xc8c2b4, 0x2d3640, 0x6a7f8c] },
+  { id: 1, name: 'TTDI', blurb: 'Terrace houses and a leafy park', accent: 0xc8553d, walls: [0xa63d2f, 0xc9a26b, 0xc78a2c, 0x4d6a85, 0x2f5a41] },
+  { id: 2, name: 'Desa ParkCity', blurb: 'Townhouses by the water', accent: 0x3f88a5, walls: [0x3f6f8c, 0xd9c7a0, 0x8f3b32, 0x5f7f78, 0xb87b4b] },
+  { id: 3, name: 'Petaling Street', blurb: 'Old shophouses and red lanterns', accent: 0xd8432f, walls: [0x6b3a2e, 0x8a5a3c, 0xc4a06a, 0x3d3a38, 0x7c2f2a] },
+  { id: 4, name: 'Petaling Jaya', blurb: 'Libraries, bikes and late essays', accent: 0x4b7f52, walls: [0x8b4a38, 0xb99b73, 0x5d6f57, 0x9c6b45, 0x6e7884] },
+  { id: 5, name: 'Chow Kit', blurb: 'Stalls, produce and crowds', accent: 0xe0a030, walls: [0xd0902f, 0xb5523a, 0x5a7d4a, 0xe0c892, 0x4c6c80] },
+  { id: 6, name: 'Port Klang', blurb: 'Warehouses, cranes and sea air', accent: 0x2f6f9f, walls: [0x34566f, 0xa8442f, 0x8c969c, 0xd8d2c0, 0x3f7a74] },
+  { id: 7, name: 'Bukit Bintang', blurb: 'Neon, shows and late crowds', accent: 0xb3365b, walls: [0x7a2f45, 0xc99a4e, 0x4a3f66, 0xa34a3a, 0x2f4a5f] },
+  { id: 8, name: 'Mont Kiara', blurb: 'Pastel fronts and garden condos', accent: 0xe58fa5, walls: [0xe3b8a5, 0xa9c3a2, 0xe6d6a8, 0x9db7c9, 0xc98f84] },
+  { id: 9, name: 'KL Sentral', blurb: 'Arches, trains and commuters', accent: 0xe07b2c, walls: [0x7d3b2f, 0x596570, 0xb8864e, 0x8e8a80, 0x3b5260] },
+  { id: 10, name: 'KLCC', blurb: 'Glass, steel and serious rent', accent: 0x5fc0c8, walls: [0x3d4c5c, 0x8fa3b0, 0xc8c2b4, 0x2d3640, 0x6a7f8c] },
 ];
 
 export const WEEKS_PER_YEAR = 52;
 export const WEEKS_PER_SEASON = 13;
-export const SEASON_ORDER: Season[] = ['spring', 'summer', 'autumn', 'winter'];
+export const SEASON_ORDER: Season[] = ['bloom', 'dry', 'rainy', 'monsoon'];
 export const SEASONS: Record<Season, { name: string; demand: number; icedWeight: number; hotWeight: number; hojichaWeight: number; strawberryCost: number; qualityBonus: number }> = {
-  spring: { name: 'Spring', demand: 1, icedWeight: 1, hotWeight: 1, hojichaWeight: 1, strawberryCost: 0.6, qualityBonus: 0.03 },
-  summer: { name: 'Summer', demand: 1.08, icedWeight: 3, hotWeight: 1, hojichaWeight: 1, strawberryCost: 1, qualityBonus: 0 },
-  autumn: { name: 'Autumn', demand: 0.98, icedWeight: 0.8, hotWeight: 1, hojichaWeight: 2, strawberryCost: 1.2, qualityBonus: 0 },
-  winter: { name: 'Winter', demand: 0.94, icedWeight: 0.3, hotWeight: 1.5, hojichaWeight: 1.3, strawberryCost: 2, qualityBonus: 0 },
+  bloom: { name: 'Blossom season', demand: 1, icedWeight: 1, hotWeight: 1, hojichaWeight: 1, strawberryCost: 0.6, qualityBonus: 0.03 },
+  dry: { name: 'Dry season', demand: 1.08, icedWeight: 3, hotWeight: 1, hojichaWeight: 1, strawberryCost: 1, qualityBonus: 0 },
+  rainy: { name: 'Rainy season', demand: 0.98, icedWeight: 0.8, hotWeight: 1, hojichaWeight: 2, strawberryCost: 1.2, qualityBonus: 0 },
+  monsoon: { name: 'Monsoon', demand: 0.94, icedWeight: 0.5, hotWeight: 1.4, hojichaWeight: 1.3, strawberryCost: 2, qualityBonus: 0 },
 };
 export const WEATHER: Record<WeatherKind, { name: string; demand: number }> = {
   clear: { name: 'Clear', demand: 1 }, cloudy: { name: 'Cloudy', demand: 1 }, rain: { name: 'Rain', demand: 0.88 },
-  heatwave: { name: 'Heatwave', demand: 1.05 }, snow: { name: 'Snow', demand: 0.85 },
+  heatwave: { name: 'Heatwave', demand: 1.05 }, storm: { name: 'Storm', demand: 0.85 },
 };
 export const CUSTOMER_TYPES: Record<CustomerType, { name: string; patience: number; tip: number; reviewChance: number; weight: number }> = {
   regular: { name: 'Regular', patience: 1, tip: 1, reviewChance: 1, weight: 0.4 },

@@ -4,10 +4,10 @@ import { calendar, clamp, demandFromRating, orderWeight, rampFactor, roomFactor 
 import type { DemandFactors } from './books';
 import { TUNING } from './tuning';
 
-/** Winter has a holiday rush in weeks 2 to 5 and a quiet January in weeks 6 to 9. */
+/** The monsoon has the year-end holiday rush in weeks 2 to 5 and a quiet January in weeks 6 to 9. */
 export function calendarDemand(week: number): number {
   const { season, weekOfSeason } = calendar(week);
-  const holiday = season !== 'winter' ? 1 : weekOfSeason >= 2 && weekOfSeason <= 5 ? 1.08 : weekOfSeason >= 6 && weekOfSeason <= 9 ? 0.94 : 1;
+  const holiday = season !== 'monsoon' ? 1 : weekOfSeason >= 2 && weekOfSeason <= 5 ? 1.08 : weekOfSeason >= 6 && weekOfSeason <= 9 ? 0.94 : 1;
   return SEASONS[season].demand * holiday;
 }
 export function averageTicket(b: BusinessState): number {

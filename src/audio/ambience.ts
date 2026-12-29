@@ -35,19 +35,19 @@ export function createAmbience(g: Graph) {
       const now = g.ctx.currentTime, { night, season, weather } = view;
       clock += dt;
       const ease = (p: AudioParam, v: number, t = 0.6) => p.setTargetAtTime(v, now, t);
-      const s = state.phase === 'shift' ? state.shift : null, day = 1 - night, wet = weather === 'rain';
+      const s = state.phase === 'shift' ? state.shift : null, day = 1 - night, storm = weather === 'storm', wet = storm || weather === 'rain';
       ease(g.outside.frequency, view.camera === 'counter' ? 1700 : 9000);
       ease(traffic.gain, 0.3 + day * 0.25);
-      ease(rain.gain, wet ? 0.13 : 0);
-      ease(wind.gain, season === 'winter' ? 0.5 + Math.sin(clock * 0.5) * 0.2 + (weather === 'snow' ? 0.25 : 0) : season === 'autumn' ? 0.2 + Math.sin(clock * 0.4) * 0.12 : 0.03);
+      ease(rain.gain, storm ? 0.2 : wet ? 0.13 : 0);
+      ease(wind.gain, storm ? 0.7 + Math.sin(clock * 0.5) * 0.2 : season === 'monsoon' ? 0.25 + Math.sin(clock * 0.5) * 0.1 : season === 'rainy' ? 0.2 + Math.sin(clock * 0.4) * 0.12 : 0.03);
       ease(wind.freq, 520 + Math.sin(clock * 0.37) * 190);
-      ease(cicada.gain, season === 'summer' && !wet ? day * 0.2 * (0.6 + 0.4 * Math.sin(clock * 1.7)) : 0, 0.15);
+      ease(cicada.gain, season === 'dry' && !wet ? day * 0.2 * (0.6 + 0.4 * Math.sin(clock * 1.7)) : 0, 0.15);
 
-      if ((season === 'spring' || season === 'summer') && day > 0.4 && !wet && every('bird', 1.5, 6)) chirp();
-      if (season !== 'winter' && night > 0.6 && !wet && every('cricket', 0.7, 1.6)) cricket();
+      if ((season === 'bloom' || season === 'dry') && day > 0.4 && !wet && every('bird', 1.5, 6)) chirp();
+      if (night > 0.6 && !wet && every('cricket', 0.7, 1.6)) cricket();
       if (every('car', 5, 13)) burst(g, { length: 3.4, level: 0.4, filter: 'lowpass', freq: 260, to: 720, attack: 1.6, pan: rand(-0.7, 0.7), brown: true, out });
       if (wet && every('drop', 0.06, 0.3)) tone(g, { freq: rand(900, 2100), to: 700, length: 0.035, level: 0.035, pan: rand(-0.8, 0.8), out });
-      if (season === 'autumn' && every('leaves', 3, 8)) burst(g, { length: 0.9, level: 0.05, filter: 'highpass', freq: 3500, attack: 0.35, pan: rand(-0.6, 0.6), out });
+      if (season === 'rainy' && every('leaves', 3, 8)) burst(g, { length: 0.9, level: 0.05, filter: 'highpass', freq: 3500, attack: 0.35, pan: rand(-0.6, 0.6), out });
 
       const guests = s?.customers.filter((c) => c.stage !== 'gone' && c.stage !== 'arriving').length ?? 0;
       ease(room.gain, s ? Math.min(0.1, 0.015 + guests * 0.011) * (0.85 + 0.15 * Math.sin(clock * 3.1)) : 0, 0.3);

@@ -31,7 +31,7 @@ export function createMap(ctx: WorldContext): WorldModule {
   let fresh = true, season = '', size = '', nextRocket = 0, camera = '';
 
   /** Districts turn from a bare grey model to full colour when they unlock. */
-  function paint(state: Readonly<GameState>, dt: number, seasonKey: string, look: { season: Parameters<typeof city.paint>[0]['season']; snowy: boolean }): boolean {
+  function paint(state: Readonly<GameState>, dt: number, seasonKey: string, look: { season: Parameters<typeof city.paint>[0]['season'] }): boolean {
     const moved: number[] = [];
     for (const d of state.business.districts) {
       const goal = d.status === 'locked' ? 1 : 0, now = grey[d.id];
@@ -52,19 +52,19 @@ export function createMap(ctx: WorldContext): WorldModule {
     update(state, view, dt) {
       syncNight();
       mapTime.value = view.time;
-      const { business } = state, snowy = view.weather === 'snow', wasFresh = fresh;
+      const { business } = state, wasFresh = fresh;
       if (view.camera !== camera) {
         camera = view.camera;
         if (camera === 'flyover') flyover.restart();
       }
       let shadows = sites.sync(state);
       shadows = milestones.sync(business.milestones, !wasFresh) || shadows;
-      shadows = paint(state, dt, `${view.season}:${snowy}`, { season: view.season, snowy }) || shadows;
+      shadows = paint(state, dt, view.season, { season: view.season }) || shadows;
       fresh = false;
       shadows = sites.update(state.view.selectedSite, view.time, dt) || shadows;
       shadows = milestones.update(view.night, view.time, dt) || shadows;
       traffic.update(view.time, business.branches.length, business.milestones.includes(50));
-      waterMaterial.color.set(view.season === 'winter' ? 0x5f9fb8 : 0x2f86a8).multiplyScalar(1 - view.night * 0.6);
+      waterMaterial.color.set(view.season === 'monsoon' ? 0x6f8f7a : 0x2f86a8).multiplyScalar(1 - view.night * 0.6);
       const eye = camera === 'flyover' ? flyover.anchor : map;
       sky.update(view, shadows, eye.position.y / 0.8);
       const scene = group.parent;

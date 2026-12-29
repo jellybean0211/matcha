@@ -1,12 +1,12 @@
 import type { Branch, BusinessState, CafeLayout, DistrictState, EquipmentKind, GameState, MinifigLook, ShiftSetup, Staff, StaffRole, StockId, StockLot } from '../../contract';
 import {
-  CUSTOMER_TYPES, DEFAULT_POLICIES, DISTRICTS, DRINK_IDS, EMPIRE, EQUIPMENT, MONEY, ORDERS_PER_CUSTOMER, RECIPES, ROLES, SHIFT, STOCK_IDS,
+  CURRENCY, CUSTOMER_TYPES, DEFAULT_POLICIES, DISTRICTS, DRINK_IDS, EMPIRE, EQUIPMENT, MONEY, ORDERS_PER_CUSTOMER, RECIPES, ROLES, SHIFT, STOCK, STOCK_IDS,
 } from '../../data';
 import { ambienceOf, defaultLayout } from '../../floor';
 import { randomLook, randomName, staffLook } from '../../looks';
 import { nextRandom } from '../../rng';
 import {
-  baristaSkill, branchCost, branchId, branchQuality, districtMultiplier, homeBranch, matchaStockId, menuFor, missingRoles, orderWeight, policiesFor,
+  baristaSkill, branchCost, branchId, branchQuality, districtMultiplier, emptyCapex, homeBranch, matchaStockId, menuFor, missingRoles, orderWeight, ownedCapex, policiesFor,
   seasonOf, stockOnHand, wageFor, zeroStock,
 } from '../../selectors';
 
@@ -47,7 +47,7 @@ export function createBusinessState(seed: number): BusinessState {
   const b: BusinessState = {
     rng: seed | 0, nextId: 1, week: 1, cash: MONEY.startCash, loan: null, negativeWeeks: 0, profitableWeeks: 0,
     branches: [], homeBranchId: branchId(1, 0), districts: createDistricts(), houseStandard: 0.7, qualityHistory: [],
-    policies: { ...DEFAULT_POLICIES }, systems: ['core'], recipes: ['usucha', 'matcha-latte'], courses: 0, upgrades: [], layout: defaultLayout(), avatar: defaultAvatar(), contracts: [], orders: [], till: null, jar: { have: 0, filled: 0 },
+    policies: { ...DEFAULT_POLICIES }, currency: CURRENCY, systems: ['core'], recipes: ['usucha', 'matcha-latte'], courses: 0, upgrades: [], layout: defaultLayout(), avatar: defaultAvatar(), capex: { total: emptyCapex(), week: emptyCapex() }, contracts: [], orders: [], till: null, jar: { have: 0, filled: 0 },
     warehouse: false, market: Object.fromEntries(Object.keys(zeroStock()).map((id) => [id, 1])) as Record<StockId, number>,
     reviews: [], rating: MONEY.startRating, trust: 0.8, weather: 'clear', forecast: 'cloudy', events: [], inbox: [], applicants: [],
     regulars: [], repeatSituations: {}, rival: null, milestones: [1], endingSeen: false, reports: [], history: [], overrides: {},
@@ -56,11 +56,12 @@ export function createBusinessState(seed: number): BusinessState {
   // The founding cafe is established, so it skips the opening ramp.
   first.openedWeek = -1;
   first.cost = branchCost(1);
-  first.stock['matcha-daily'] = [createLot(2200, 0.7, 1, 9)];
-  first.stock.packaging = [createLot(2200, 0.4, 1, null)];
+  first.stock['matcha-daily'] = [createLot(2200, STOCK['matcha-daily'].cost, 1, 9)];
+  first.stock.packaging = [createLot(2200, STOCK.packaging.cost, 1, null)];
   // Milk keeps for one week, so "two weeks of stock" is one crate now and one already paid for.
-  first.stock.milk = [createLot(1000, 0.5, 1, 2)];
+  first.stock.milk = [createLot(1000, STOCK.milk.cost, 1, 2)];
   b.branches.push(first);
+  b.capex.total = ownedCapex(b);
   b.orders.push({ id: newId(b, 'o'), branchId: first.id, item: 'milk', qty: 1000, unitCost: 0, supplier: 'morning-leaf', placedWeek: 1, arrivesWeek: 2, emergency: false, late: false, qualityDelta: 0 });
   const rand = () => nextRandom(b);
   for (let i = 0; i < 2; i++) b.regulars.push({ id: newId(b, 'r'), name: randomName(rand), look: randomLook(rand), favourite: i ? 'usucha' : 'matcha-latte', lastQuality: 0.75, visits: 3 });

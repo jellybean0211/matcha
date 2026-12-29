@@ -5,7 +5,7 @@ import { fail, formatMoney, OK } from '../../selectors';
 const weeklyRate = MONEY.loanRate / WEEKS_PER_YEAR;
 export function takeLoan(b: BusinessState, amount: number): ActionResult {
   if (b.loan) return fail('Repay your loan first.');
-  if (!Number.isFinite(amount) || amount < 100 || amount > MONEY.loanMax) return fail(`The bank lends between $100 and ${formatMoney(MONEY.loanMax)}.`);
+  if (!Number.isFinite(amount) || amount < 100 || amount > MONEY.loanMax) return fail(`The bank lends between ${formatMoney(100)} and ${formatMoney(MONEY.loanMax)}.`);
   b.cash += amount;
   b.loan = { principal: amount, balance: amount, weeklyPayment: (amount * weeklyRate) / (1 - (1 + weeklyRate) ** -MONEY.loanWeeks), weeksLeft: MONEY.loanWeeks };
   return OK;

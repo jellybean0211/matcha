@@ -1,9 +1,9 @@
-/** Cars, black delivery vans, the milestone tram, boats and people. More of them are black as the company grows. */
+/** Cars, black delivery vans, the milestone LRT, boats and people. More of them are black as the company grows. */
 import * as THREE from 'three';
 import { PALETTE } from '../../bricks';
 import { makeRandom, pick } from '../../rng';
-import { AVENUE, CANAL, districtCenter } from './layout';
-import { boatModel, carModel, personRest, personTop, sailModel, tramModel, vanModel } from './models';
+import { AVENUE, CANAL, districtCenter, LRT_TOP } from './layout';
+import { boatModel, carModel, personRest, personTop, sailModel, trainModel, vanModel } from './models';
 import { Stamp } from './stamp';
 
 const LANE = 0.85;
@@ -36,7 +36,7 @@ class Loop {
 }
 const [X0, X1, X2, X3] = AVENUE.x, [Z0, Z1, Z2, Z3] = AVENUE.z;
 const LOOPS = [new Loop(X0, X3, Z0, Z1), new Loop(X0, X1, Z2, Z3), new Loop(X1, X2, Z2, Z3), new Loop(X2, X3, Z1, Z2)];
-const TRAM = new Loop(X1, X2, Z1, Z2);
+const LRT = new Loop(X1, X2, Z1, Z2);
 const SHARE = [11, 10, 8, 6];
 interface Car { loop: number; offset: number; speed: number }
 
@@ -45,7 +45,7 @@ export class Traffic {
   private cars: Car[] = [];
   private people: { x: number; z: number; from: number; span: number; speed: number; phase: number }[] = [];
   private carStamp: Stamp; private vans: Stamp;
-  private tram = new Stamp(2, tramModel);
+  private train = new Stamp(2, trainModel);
   private boats = new Stamp(3, boatModel);
   private sails = new Stamp(3, sailModel, { castShadow: false });
   private tops: Stamp; private rests: Stamp;
@@ -70,9 +70,9 @@ export class Traffic {
     this.tops = new Stamp(this.people.length, personTop, { ...none, tinted: true });
     this.rests = new Stamp(this.people.length, personRest, none);
     this.people.forEach((_, i) => this.tops.place(i, null, C.set(pick([0xd8432f, 0x3f88a5, 0xe0a030, 0xf3f1ea, 0x4b7f52, 0xe58fa5, PALETTE.black], rand()))));
-    for (const s of [this.carStamp, this.vans, this.tram, this.boats, this.sails, this.tops, this.rests]) this.group.add(s.group);
+    for (const s of [this.carStamp, this.vans, this.train, this.boats, this.sails, this.tops, this.rests]) this.group.add(s.group);
   }
-  update(time: number, branches: number, tram: boolean): void {
+  update(time: number, branches: number, lrt: boolean): void {
     // One black van per four branches once the warehouse runs.
     const vans = branches >= 10 ? Math.min(this.cars.length, Math.round(branches / 4)) : 0;
     this.cars.forEach((car, i) => {
@@ -80,7 +80,7 @@ export class Traffic {
       this.carStamp.place(i, van ? null : at);
       this.vans.place(i, van ? at : null);
     });
-    for (let i = 0; i < 2; i++) this.tram.place(i, tram ? TRAM.place(time * 5 - i * 4.5, M, 0.08) : null);
+    for (let i = 0; i < 2; i++) this.train.place(i, lrt ? LRT.place(time * 7 - i * 4.5, M, LRT_TOP) : null);
     for (let i = 0; i < 3; i++) {
       const span = 74, x = ((time * 1.3 + i * 26) % span) - 60;
       this.boats.place(i, M.makeRotationY(Math.PI / 2).setPosition(x, -1.5 + Math.sin(time * 1.2 + i) * 0.05, (CANAL.far + CANAL.near) / 2 + (i - 1) * 0.3));
@@ -96,6 +96,6 @@ export class Traffic {
       this.rests.place(i, M);
     });
   }
-  dispose(): void { for (const s of [this.carStamp, this.vans, this.tram, this.boats, this.sails, this.tops, this.rests]) s.dispose(); }
+  dispose(): void { for (const s of [this.carStamp, this.vans, this.train, this.boats, this.sails, this.tops, this.rests]) s.dispose(); }
 }
 const M = new THREE.Matrix4(), C = new THREE.Color(), E = new THREE.Euler();

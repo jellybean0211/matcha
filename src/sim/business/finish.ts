@@ -2,7 +2,7 @@
 import type { BusinessState, Emit, GameState, ShiftResult, WeeklyReport } from '../../contract';
 import { EMPIRE, MONEY } from '../../data';
 import { ambienceOf, DECOR } from '../../floor';
-import { clamp, districtMultiplier, emptyPnL, findBranch, newestBranch, pnlTotal, seasonOf, shiftStandard } from '../../selectors';
+import { capexTotal, clamp, districtMultiplier, emptyPnL, findBranch, newestBranch, pnlTotal, seasonOf, shiftStandard } from '../../selectors';
 import { addPnL, books, openWeek, paidEntries } from './books';
 import { judgeOpening, pickHome, removeBranch, unlockSystems } from './empire';
 import { ageEquipment } from './equipment';
@@ -96,15 +96,16 @@ export function finishShift(state: GameState, result: ShiftResult, emit: Emit): 
   }
   const quits = closeStaffWeek(b, result.moraleDelta, emit);
   const bought = last ? rows.filter((r) => !last.branches.some((x) => x.branchId === r.branchId)).length : rows.length - 1;
+  const invested = capexTotal(b.capex.week);
   const report: WeeklyReport = {
-    week, season: seasonOf(week), weather: b.weather, branches: rows, company, profit, cashBefore: ledger.cashAtStart, cashAfter: b.cash, loanPayment: loan.principal, capitalSpend: ledger.capital,
+    week, season: seasonOf(week), weather: b.weather, branches: rows, company, profit, cashBefore: ledger.cashAtStart, cashAfter: b.cash, loanPayment: loan.principal, capitalSpend: invested,
     ratingBefore, ratingAfter: b.rating, houseStandard: b.houseStandard, changes: explainCompany(b, company, last?.company, rows, last?.branches, bought, ledger.factors, oldFactors),
     notes: writeNotes(b, result, weeks, quits.map((q) => `${q.staff.name} quit at ${q.branch.name}. ${q.why}`)), newReviewIds: newReviews.map((r) => r.id), soldBranch, grandOpening, shift: result,
   };
   b.reports = [...b.reports, report].slice(-8);
   refreshRating(b);
   report.ratingAfter = b.rating;
-  b.history.push({ week, sales: company.sales, profit, cash: b.cash, branches: b.branches.length, rating: b.rating, quality: result.averageQuality });
+  b.history.push({ week, sales: company.sales, profit, cash: b.cash, branches: b.branches.length, rating: b.rating, quality: result.averageQuality, capex: invested });
   emit({ type: 'weekClosed', week, profit });
   if (over) {
     b.week++;

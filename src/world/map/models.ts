@@ -48,7 +48,7 @@ export function saleModel(b: BrickBatch): void {
   b.transform(new THREE.Matrix4().makeRotationX(-0.45).setPosition(0, 0.75, 0.05), () => {
     b.block(0, 0, 0, 2.5, 1.35, 0.16, { color: cream, bevel: KNOB });
     b.block(0, 0.12, 0.1, 2.26, 1.11, 0.04, { color: matchaDeep, bevel: 0.001 });
-    brickSign(b, '$', 0, 0.22, 0.12, { height: 0.9, color: white, depth: 0.08 });
+    brickSign(b, 'RM', 0, 0.27, 0.12, { height: 0.75, color: white, depth: 0.08 });
   });
 }
 export function padlockModel(b: BrickBatch): void {
@@ -106,7 +106,7 @@ export function vanModel(b: BrickBatch): void {
   b.block(0, 0.75, -0.3, 1.24, 0.26, 2.12, { color: matcha });
   for (const x of [-0.38, 0.38]) b.block(x, 0.42, 1.27, 0.2, 0.14, 0.06, { color: 0xfff2cc, finish: 'neon' });
 }
-export function tramModel(b: BrickBatch): void {
+export function trainModel(b: BrickBatch): void {
   b.block(0, 0.12, 0, 1.2, 0.24, 4.1, { color: 0x2a2e31 });
   b.block(0, 0.34, 0, 1.34, 1.5, 4.3, { color: black, finish: 'matte' });
   b.block(0, 0.96, 0, 1.38, 0.56, 3.9, { color: warmLight, finish: 'neon', bevel: 0.02 });

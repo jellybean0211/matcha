@@ -1,7 +1,7 @@
 /** Plain-language reasons for the weekly report. */
 import type { BranchReport, BusinessState, ChangeReason, PnL, PnLLine, ShiftResult } from '../../contract';
 import { SEASONS, WEATHER } from '../../data';
-import { calendar, clamp, seasonOf } from '../../selectors';
+import { calendar, clamp, formatMoney, seasonOf } from '../../selectors';
 import type { DemandFactors } from './books';
 import type { BranchWeek } from './week';
 
@@ -17,7 +17,7 @@ function salesReason(b: BusinessState, row: BranchReport, now: DemandFactors | u
   const event = b.events.find((e) => e.demand !== 1 && (e.demand > 1) === up && (e.branchId === null || e.branchId === row.branchId))?.title;
   switch (moved.key) {
     case 'rating': return up ? 'A better rating brought people in.' : 'A lower rating kept people away.';
-    case 'season': return season === 'winter' && weekOfSeason >= 2 && weekOfSeason <= 5 ? 'The holiday rush.' : season === 'winter' && weekOfSeason >= 6 ? 'January is quiet.' : `${SEASONS[season].name} trade.`;
+    case 'season': return season === 'monsoon' && weekOfSeason >= 2 && weekOfSeason <= 5 ? 'The holiday rush.' : season === 'monsoon' && weekOfSeason >= 6 ? 'January is quiet.' : `${SEASONS[season].name} trade.`;
     case 'weather': return up ? 'The weather got better.' : `${WEATHER[b.weather].name} kept people at home.`;
     case 'ramp': return 'A new branch is finding its customers.';
     case 'events': return event ? `${event.replace(/[.!]$/, '')}.` : up ? 'Local events helped.' : 'The boost from last week ended.';
@@ -50,7 +50,7 @@ function differences(now: PnL, before: PnL, sales: (up: boolean) => string): Cha
   return (Object.keys(now) as PnLLine[]).map((line) => ({ line, amount: Math.round(now[line] - before[line]) })).filter((x) => Math.abs(x.amount) >= 20)
     .sort((x, y) => Math.abs(y.amount) - Math.abs(x.amount)).map((x) => ({ ...x, text: lineReason(x.line, x.amount > 0, sales(x.amount > 0)) }));
 }
-const BASE: PnL = { sales: 6300, tips: 0, refunds: 0, ingredients: -1800, waste: 0, wages: -2200, training: 0, rent: -700, overheads: -400, equipment: 0, managers: 0, events: 0, interest: 0, tax: 0 };
+const BASE: PnL = { sales: 10_800, tips: 0, refunds: 0, ingredients: -3150, waste: 0, wages: -1385, training: 0, rent: -3000, overheads: -1200, equipment: 0, managers: 0, events: 0, interest: 0, tax: 0 };
 
 const NORMAL_ORDERS = 900;
 
@@ -92,7 +92,7 @@ export function writeNotes(b: BusinessState, result: ShiftResult, weeks: BranchW
   const dry = weeks.filter((w) => !w.row.handMade && w.lostShare > 0.1);
   if (dry.length) bad.push(dry.length === 1 ? `${dry[0].branch.name} ran out of stock.` : `${dry.length} branches ran out of stock.`);
   const binned = -weeks.reduce((s, w) => s + w.row.pnl.waste, 0);
-  if (binned > 150) bad.push(`The team threw away stock worth $${Math.round(binned).toLocaleString('en-US')}.`);
+  if (binned > 250) bad.push(`The team threw away stock worth ${formatMoney(Math.round(binned))}.`);
   if (totals.served > 0 && result.averageQuality >= 0.9) good.push(`Your drinks averaged ${Math.round(result.averageQuality * 100)}%. The whole company copies you.`);
   if (totals.served > 0 && !totals.walkedOut && !totals.turnedAway) good.push('Nobody left your cafe without a drink.');
   if (seasonOf(b.week + 1) !== seasonOf(b.week)) good.push(`${SEASONS[seasonOf(b.week + 1)].name} starts next week.`);

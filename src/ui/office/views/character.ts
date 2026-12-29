@@ -18,8 +18,8 @@ export function characterView(look: MinifigLook): Html {
     h`<button type="button" class="${color === null ? 'none' : ''}" style="${color === null ? '' : `background:#${color.toString(16).padStart(6, '0')}`}" data-testid="avatar-${key}-${label.toLowerCase().replace(/ /g, '-')}" aria-label="${label}" data-tip="${label}" aria-pressed="${look[key] === color ? 'true' : 'false'}" ${change({ [key]: color })}></button>`)}</div></div>`;
   const styles = <K extends 'hair' | 'hat'>(key: K, name: string, list: [MinifigLook[K], string][]) =>
     h`<div class="o-look"><span>${name}</span>${segmented(name, list.map(([value, label]) => ({ label, id: `avatar-${key}-${value}`, active: look[key] === value, command: { type: 'office/setAvatar', look: { ...look, [key]: value } } })))}</div>`;
-  return h`<div class="o-you">${figure(look)}<p>Your head barista, on every counter.</p></div>
+  return h`<div class="o-you">${figure(look)}</div><div class="o-rail">
     ${swatches('skin', 'Skin', SKIN)}${styles('hair', 'Hair', HAIR)}${look.hair === 'bald' ? '' : swatches('hairColor', 'Hair colour', HAIR_COLORS)}
     ${styles('hat', 'Hat', HATS)}${look.hat === 'none' ? '' : swatches('hatColor', 'Hat colour', CLOTH)}
-    ${swatches('top', 'Top', CLOTH)}${swatches('apron', 'Apron', APRONS)}${swatches('bottom', 'Trousers', TROUSERS)}`;
+    ${swatches('top', 'Top', CLOTH)}${swatches('apron', 'Apron', APRONS)}${swatches('bottom', 'Trousers', TROUSERS)}</div>`;
 }

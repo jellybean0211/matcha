@@ -1,7 +1,7 @@
 /** Employees in black aprons. They take orders at the table, clear up and wash. They never make drinks. */
 import type { GameState, GridCell, MinifigLook, StaffRole, WorldView } from '../../contract';
 import { SHIFT } from '../../data';
-import { cellCenter } from '../../floor';
+import { cellCenter, STAFF_SPOTS } from '../../floor';
 import { type Minifig, type MinifigCrowd, PALETTE } from '../../bricks';
 import { randomLook } from '../../looks';
 import { makeRandom } from '../../rng';
@@ -10,9 +10,8 @@ import { COUNTER, damp, type Room, stationX, turnTo, Walker } from './layout';
 import { Emitter, type Puffs } from './particles';
 
 const SPEED = 7.5;
-/** Rows 2 and 9 never hold furniture, so these cells are always free. */
 const HOME: Record<StaffRole, { cell: GridCell; heading: number }> = {
-  till: { cell: { col: 11, row: 2 }, heading: -0.3 }, floor: { cell: { col: 1, row: 9 }, heading: 2.4 }, wash: { cell: { col: 1, row: 1 }, heading: Math.PI + 0.5 },
+  till: { cell: STAFF_SPOTS.till, heading: -0.3 }, floor: { cell: STAFF_SPOTS.floor, heading: 2.4 }, wash: { cell: STAFF_SPOTS.wash, heading: Math.PI + 0.5 },
 };
 interface Worker { fig: Minifig; id: string; role: StaffRole; walker: Walker }
 interface Person { id: string; role: StaffRole; look: MinifigLook }
@@ -44,12 +43,14 @@ export class StaffCrew {
       }
       if (layoutChanged) w.walker.reset();
       w.role = p.role;
+      w.fig.pick = `staff:${p.role}`;
       w.fig.look = inBlackApron(p.look);
       this.act(w, state, view, dt, gameDt);
     }
     for (const [id, w] of this.workers) if (!shown.has(id)) { this.crowd.remove(w.fig); this.workers.delete(id); }
     this.lounge(state, view);
   }
+  spot(role: string): { x: number; z: number } | null { return [...this.workers.values()].find((w) => w.role === role)?.fig.position ?? null; }
   private act(w: Worker, state: Readonly<GameState>, view: WorldView, dt: number, gameDt: number): void {
     const { fig } = w, shift = state.shift, seats = this.room.seats;
     let goal = HOME[w.role].cell, heading = HOME[w.role].heading, pose: Minifig['pose'] = 'idle', target: { x: number; z: number } | null = null;
@@ -74,7 +75,7 @@ export class StaffCrew {
   /** Two regulars enjoy the terrace once it is built. */
   private lounge(state: Readonly<GameState>, view: WorldView): void {
     const upgrades = state.shift?.setup.upgrades ?? state.business.upgrades;
-    const on = upgrades.includes('terrace') && view.weather !== 'rain' && view.weather !== 'snow' && view.hour > 8.5 && view.hour < 20.2;
+    const on = upgrades.includes('terrace') && view.weather !== 'rain' && view.weather !== 'storm' && view.hour > 8.5 && view.hour < 20.2;
     if (on && !this.loungers.length) {
       const rand = makeRandom(state.seed + 77);
       for (const seat of TERRACE_SEATS) {

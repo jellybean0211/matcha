@@ -1,5 +1,6 @@
 /** Plain SVG charts. One series each, so no legend: the heading names the series. */
 import type { PnL } from '../../contract';
+import { CURRENCY } from '../../data';
 import { pnlTotal } from '../../selectors';
 import { glyph } from './art';
 import { h, type Html } from './html';
@@ -10,7 +11,7 @@ export interface Size { w: number; h: number }
 const SMALL: Size = { w: 300, h: 118 };
 const LEFT = 52, RIGHT = 8, TOP = 8, BOTTOM = 18;
 interface Point { week: number; value: number }
-const shortMoney = (v: number) => (Math.abs(v) >= 1e6 ? `${v < 0 ? '−' : ''}$${(Math.abs(v) / 1e6).toFixed(1)}m` : Math.abs(v) >= 1000 ? `${v < 0 ? '−' : ''}$${(Math.abs(v) / 1000).toFixed(Math.abs(v) < 10_000 ? 1 : 0)}k` : money(v));
+const shortMoney = (v: number) => (Math.abs(v) >= 1e6 ? `${v < 0 ? '−' : ''}${CURRENCY}${(Math.abs(v) / 1e6).toFixed(1)}m` : Math.abs(v) >= 1000 ? `${v < 0 ? '−' : ''}${CURRENCY}${(Math.abs(v) / 1000).toFixed(Math.abs(v) < 10_000 ? 1 : 0)}k` : money(v));
 function frame(points: Point[], lo: number, hi: number, label: string, format: (v: number) => string, marks: (x: (i: number) => number, y: (v: number) => number, step: number) => Html, { w: W, h: H }: Size = SMALL): Html {
   const step = (W - LEFT - RIGHT) / Math.max(1, points.length);
   const x = (i: number) => LEFT + step * (i + 0.5);

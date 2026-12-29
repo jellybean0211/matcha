@@ -3,7 +3,7 @@ import type { ActiveEvent, Branch, BusinessState, Emit, EquipmentKind, EventKind
 import { content } from '../../content';
 import { EMPIRE, RIVAL_NAME } from '../../data';
 import { pick, pickWeighted } from '../../rng';
-import { calendar, clamp, districtMultiplier, findBranch, hasSystem, matchaStockId, policiesFor, seasonOf, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
+import { calendar, clamp, districtMultiplier, findBranch, formatMoney, hasSystem, matchaStockId, policiesFor, seasonOf, stockOnHand, unitPrice, weeklyUse } from '../../selectors';
 import { MANAGER_CHOICE, STAFF_CHOICE, resolveDefault } from './decisions';
 import { eventHappens, roll } from './dice';
 import { equipmentCost } from './equipment';
@@ -16,7 +16,7 @@ import { TUNING } from './tuning';
 type Text = { branch?: Branch; staff?: Pick<Staff, 'id' | 'name'>; item?: StockId; amount?: number };
 interface News { demand?: number; weeks?: number; branch?: Branch; district?: number }
 const choice = (id: string, label: string, detail: string, cost = 0): InboxChoice => ({ id, label, detail, cost: Math.round(cost) });
-const weeklyProfit = (branch: Branch) => 1200 * districtMultiplier(branch.district);
+const weeklyProfit = (branch: Branch) => 2100 * districtMultiplier(branch.district);
 
 export class WeekNews {
   readonly items: InboxItem[] = [];
@@ -57,7 +57,7 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
     make(b, news) {
       const { district } = anyBranch(b);
       const here = openBranches(b).filter((x) => x.district === district);
-      const cost = 220 * districtMultiplier(district) * Math.max(1, here.length);
+      const cost = 380 * districtMultiplier(district) * Math.max(1, here.length);
       const event = news.tell('street-festival', { amount: Math.round(cost) }, { demand: 1.06, district });
       news.ask('street-festival', {}, cost * 3, [choice('join', 'Buy the permits', 'Much more trade this week', cost), choice('skip', 'Skip it', 'A few extra walk-ins')], 'skip', event, district);
     },
@@ -67,9 +67,9 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
   'office-opening': {
     weight: 0.6, when: () => true,
     make(b, news) {
-      const branch = anyBranch(b), cost = 250 * mult(branch);
+      const branch = anyBranch(b), cost = 430 * mult(branch);
       const event = news.tell('office-opening', { branch }, { demand: 1.04, weeks: 4, branch });
-      news.ask('office-opening', { branch }, 900 * mult(branch), [choice('flyers', 'Flyers on every desk', 'Clearly more trade for 4 weeks', cost), choice('wait', 'Let them find you', 'A little more trade')], 'wait', event);
+      news.ask('office-opening', { branch }, 1500 * mult(branch), [choice('flyers', 'Flyers on every desk', 'Clearly more trade for 4 weeks', cost), choice('wait', 'Let them find you', 'A little more trade')], 'wait', event);
     },
   },
   'price-spike': {
@@ -106,7 +106,7 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
       const branch = anyBranch(b), staff = anyStaff(b, branch);
       if (!staff) return;
       staff.absent = true;
-      news.ask('no-show', { branch, staff }, 550 * mult(branch), [choice('agency', 'Call the agency', 'Somebody covers the role this week', TUNING.agencyCost * mult(branch)), choice('manage', 'Manage without', branch.id === b.homeBranchId ? 'You do their job during the shift' : 'Slower service and fewer orders')], 'manage');
+      news.ask('no-show', { branch, staff }, 940 * mult(branch), [choice('agency', 'Call the agency', 'Somebody covers the role this week', TUNING.agencyCost * mult(branch)), choice('manage', 'Manage without', branch.id === b.homeBranchId ? 'You do their job during the shift' : 'Slower service and fewer orders')], 'manage');
     },
   },
   'raise-request': {
@@ -115,8 +115,8 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
       const branch = anyBranch(b), staff = anyStaff(b, branch, roll(b) < 0.6);
       if (!staff) return;
       const amount = Math.round((staff.wage * 0.08) / 5) * 5;
-      news.ask('raise-request', { branch, staff, amount }, 700 * mult(branch), [
-        choice('agree', 'Agree', `Wage +$${amount.toLocaleString('en-US')} a week. They will not forget it`, amount), choice('bonus', 'One-off bonus', 'Helps a bit', amount * 3), choice('refuse', 'Refuse', 'Morale drops. They may leave'),
+      news.ask('raise-request', { branch, staff, amount }, 1200 * mult(branch), [
+        choice('agree', 'Agree', `Wage +${formatMoney(amount)} a week. They will not forget it`, amount), choice('bonus', 'One-off bonus', 'Helps a bit', amount * 3), choice('refuse', 'Refuse', 'Morale drops. They may leave'),
       ], 'refuse');
     },
   },
@@ -124,7 +124,7 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
     weight: 0.8, when: (b) => hasSystem(b, 'hiring'),
     make(b, news) {
       const branch = anyBranch(b);
-      news.ask('staff-conflict', { branch, staff: anyStaff(b, branch) }, 500 * mult(branch), [choice('mediate', 'Close early and talk it out', 'Pizza helps. The whole team feels better', 140 * mult(branch)), choice('ignore', 'They are adults', 'Morale drops for everybody there')], 'ignore');
+      news.ask('staff-conflict', { branch, staff: anyStaff(b, branch) }, 860 * mult(branch), [choice('mediate', 'Close early and talk it out', 'Pizza helps. The whole team feels better', 240 * mult(branch)), choice('ignore', 'They are adults', 'Morale drops for everybody there')], 'ignore');
     },
   },
   'star-employee': {
@@ -133,7 +133,7 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
       const branch = anyBranch(b), staff = anyStaff(b, branch, true);
       if (!staff || staff.skill < 0.6) return;
       const amount = Math.round((staff.wage * 0.12) / 5) * 5;
-      news.ask('star-employee', { branch, staff, amount }, 650 * mult(branch), [choice('promote', 'Promote to team lead', `Wage +$${amount.toLocaleString('en-US')} a week. More skill, and the team follows`, amount), choice('thank', 'Say thank you', 'Nice, but it is not a promotion')], 'thank');
+      news.ask('star-employee', { branch, staff, amount }, 1100 * mult(branch), [choice('promote', 'Promote to team lead', `Wage +${formatMoney(amount)} a week. More skill, and the team follows`, amount), choice('thank', 'Say thank you', 'Nice, but it is not a promotion')], 'thank');
     },
   },
   poaching: {
@@ -143,7 +143,7 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
       const branch = near.length ? pick(near, roll(b)) : anyBranch(b), staff = anyStaff(b, branch, true);
       if (!staff) return;
       const amount = Math.round((staff.wage * 0.12) / 5) * 5;
-      news.ask('poaching', { branch, staff, amount }, 900 * mult(branch), [choice('match', 'Match the offer', `Wage +$${amount.toLocaleString('en-US')} a week`, amount), choice('talk', 'Ask them to stay', `Works if they are happy here. Morale is ${Math.round(staff.morale * 100)}%`), choice('let-go', 'Let them go', 'The role is empty')], 'talk');
+      news.ask('poaching', { branch, staff, amount }, 1500 * mult(branch), [choice('match', 'Match the offer', `Wage +${formatMoney(amount)} a week`, amount), choice('talk', 'Ask them to stay', `Works if they are happy here. Morale is ${Math.round(staff.morale * 100)}%`), choice('let-go', 'Let them go', 'The role is empty')], 'talk');
     },
   },
   'food-critic': {
@@ -151,7 +151,7 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
     make(b, news) {
       const branch = anyBranch(b);
       const event = news.tell('food-critic', { branch }, { branch });
-      news.ask('food-critic', { branch }, 1100 * mult(branch), [choice('prepare', 'A day of extra practice', 'The drinks that day are clearly better', 280 * mult(branch)), choice('act-normal', 'Change nothing', branch.id === b.homeBranchId ? 'He judges what you make' : `This branch makes drinks at ${Math.round(branch.drinkQuality * 100)}%`)], 'act-normal', event);
+      news.ask('food-critic', { branch }, 1900 * mult(branch), [choice('prepare', 'A day of extra practice', 'The drinks that day are clearly better', 480 * mult(branch)), choice('act-normal', 'Change nothing', branch.id === b.homeBranchId ? 'He judges what you make' : `This branch makes drinks at ${Math.round(branch.drinkQuality * 100)}%`)], 'act-normal', event);
     },
   },
   'viral-review': {
@@ -167,8 +167,8 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
       const review = pick(b.reviews.filter((r) => fresh(b, r.week) && r.stars <= 2 && !r.fake), roll(b));
       const branch = review && findBranch(b, review.branchId);
       if (!branch) return;
-      const amount = Math.round(110 * mult(branch));
-      news.ask('review-dispute', { branch, amount }, 350 * mult(branch), [choice('compensate', 'Pay for the trousers', 'They let it go', amount), choice('decline', 'Decline politely', 'They tell people. The rating slips')], 'decline');
+      const amount = Math.round(190 * mult(branch));
+      news.ask('review-dispute', { branch, amount }, 600 * mult(branch), [choice('compensate', 'Pay for the trousers', 'They let it go', amount), choice('decline', 'Decline politely', 'They tell people. The rating slips')], 'decline');
     },
   },
   'fake-reviews': {
@@ -185,7 +185,7 @@ const MAKERS: Partial<Record<EventKind, { weight: number; when: (b: BusinessStat
     make(b, news) {
       const branch = pick(openBranches(b).filter((x) => x.rivalNearby), roll(b));
       const event = news.tell('rival-price-cut', { branch }, { branch, demand: 0.86, weeks: 2 });
-      news.ask('rival-price-cut', { branch }, 1300 * mult(branch), [choice('vouchers', 'Hand out vouchers', 'Holds most of your regulars', 450 * mult(branch)), choice('hold', 'Hold your nerve', 'Fewer orders for 2 weeks')], 'hold', event);
+      news.ask('rival-price-cut', { branch }, 2200 * mult(branch), [choice('vouchers', 'Hand out vouchers', 'Holds most of your regulars', 770 * mult(branch)), choice('hold', 'Hold your nerve', 'Fewer orders for 2 weeks')], 'hold', event);
     },
   },
 };
@@ -200,15 +200,15 @@ export function goViral(b: BusinessState, news: WeekNews, reviewId: string): voi
   const good = review.stars >= 4;
   const event = news.tell('viral-review', { branch }, { branch, demand: good ? 1.15 : 0.85, weeks: 2 });
   event.detail += ` It gives you ${review.stars} star${review.stars === 1 ? '' : 's'}: "${review.text}"`;
-  news.ask('viral-review', { branch }, 1400 * mult(branch), good
-    ? [choice('celebrate', 'Print it and put it in the window', 'Rides the wave for 2 weeks', 180 * mult(branch)), choice('enjoy', 'Enjoy it quietly', 'More trade for 2 weeks')]
-    : [choice('respond', 'Answer in public and invite them back', 'Takes most of the sting out', 300 * mult(branch)), choice('stay-quiet', 'Wait until it blows over', 'Fewer people for 2 weeks')], good ? 'enjoy' : 'stay-quiet', event);
+  news.ask('viral-review', { branch }, 2400 * mult(branch), good
+    ? [choice('celebrate', 'Print it and put it in the window', 'Rides the wave for 2 weeks', 310 * mult(branch)), choice('enjoy', 'Enjoy it quietly', 'More trade for 2 weeks')]
+    : [choice('respond', 'Answer in public and invite them back', 'Takes most of the sting out', 510 * mult(branch)), choice('stay-quiet', 'Wait until it blows over', 'Fewer people for 2 weeks')], good ? 'enjoy' : 'stay-quiet', event);
 }
 
 export function equipmentNews(b: BusinessState, news: WeekNews, failures: { branch: Branch; kind: EquipmentKind }[]): void {
   for (const { branch, kind } of failures) {
     const cost = equipmentCost(branch, kind, 'repair');
-    news.ask(kind === 'fridge' ? 'fridge-failure' : 'equipment-failure', { branch, staff: anyStaff(b, branch) }, 1000 * mult(branch), [
+    news.ask(kind === 'fridge' ? 'fridge-failure' : 'equipment-failure', { branch, staff: anyStaff(b, branch) }, 1700 * mult(branch), [
       choice('repair', 'Repair it properly', 'As good as nearly new', cost), choice('patch', 'Patch it', 'Works, but it may fail again soon', cost * 0.45), choice('wait', 'Not this week', 'Waste, worse drinks or slow washing up'),
     ], 'repair');
   }
@@ -257,15 +257,15 @@ function rivalMoves(b: BusinessState, news: WeekNews): void {
   branch.rivalNearby = true;
   b.rival.cafes.push({ district: branch.district, site: branch.site });
   const event = news.tell('rival-opens', { branch }, { branch, demand: 0.94, weeks: 6 });
-  news.ask('rival-opens', { branch }, 1500 * mult(branch), [choice('loyalty', 'Loyalty cards', 'Your regulars stay for the next 6 weeks', 500 * mult(branch)), choice('ignore', 'Let them try', 'They take some of your customers')], 'ignore', event);
+  news.ask('rival-opens', { branch }, 2600 * mult(branch), [choice('loyalty', 'Loyalty cards', 'Your regulars stay for the next 6 weeks', 860 * mult(branch)), choice('ignore', 'Let them try', 'They take some of your customers')], 'ignore', event);
 }
 function calendarNews(b: BusinessState, news: WeekNews): void {
   if (b.overrides.eventChance === 0) return;
   const { season, weekOfSeason } = calendar(b.week);
   if (b.weather === 'heatwave') news.tell('heatwave', {});
-  if (b.weather === 'snow') news.tell('snow-delay', {});
+  if (b.weather === 'storm') news.tell('flood-delay', {});
   // The demand itself comes from the calendar, so this is only the announcement.
-  if (season === 'winter' && weekOfSeason === 2) news.tell('holiday-rush', {}, { weeks: 4 });
+  if (season === 'monsoon' && weekOfSeason === 2) news.tell('holiday-rush', {}, { weeks: 4 });
 }
 export function randomNews(b: BusinessState, news: WeekNews, emit: Emit): void {
   calendarNews(b, news);
@@ -290,7 +290,7 @@ export function fillInbox(b: BusinessState, news: WeekNews, emit: Emit): void {
     const managed = district ? b.districts[district - 1].manager : null;
     const answer = MANAGER_CHOICE[item.kind], routine = STAFF_CHOICE[item.kind];
     if (routine !== undefined) resolveDefault(b, item, emit, routine ?? item.defaultChoiceId);
-    else if (managed && answer && item.stake < 1200 * districtMultiplier(district!)) resolveDefault(b, item, emit, answer);
+    else if (managed && answer && item.stake < 2100 * districtMultiplier(district!)) resolveDefault(b, item, emit, answer);
     else own.push(item);
   }
   own.sort((x, y) => y.stake - x.stake);

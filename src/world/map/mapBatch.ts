@@ -6,10 +6,9 @@ import { type Pattern, patternMaterial } from './materials';
 
 /** What the season does to a part's colour. */
 export type Role = 'plain' | 'leaf' | 'blossom' | 'evergreen' | 'grass';
-interface Bin { geometry: THREE.BufferGeometry; finish: Finish | Pattern | 'snow'; matrices: THREE.Matrix4[]; colors: number[]; districts: number[]; roles: Role[] }
+interface Bin { geometry: THREE.BufferGeometry; finish: Finish | Pattern; matrices: THREE.Matrix4[]; colors: number[]; districts: number[]; roles: Role[] }
 type RoundOptions = PartOptions & { rTop?: number; segments?: number; flat?: boolean };
 const PATTERNS: readonly string[] = ['brick', 'studs', 'pavers', 'water'];
-const SNOW = 0xf1f6f9;
 
 /** A brick batch for tiny scale: every box is one stretched shape, so the size of a part never costs a draw call. Remembers district and role for repainting. */
 export class MapBatch extends BrickBatch {
@@ -77,15 +76,10 @@ export class MapBatch extends BrickBatch {
   pattern(kind: Pattern, x: number, y: number, z: number, w: number, h: number, d: number, color: number): this {
     return this.put(blockGeometry(1, 1, 1, 0.01), kind, x, y, z, new THREE.Vector3(w, h, d), color);
   }
-  /** Lies here only in winter or snow. */
-  snow(x: number, y: number, z: number, w: number, d: number): this {
-    return this.put(blockGeometry(1, 1, 1, 0.045), 'snow', x, y, z, new THREE.Vector3(w, 0.22, d), SNOW);
-  }
-
   buildMap(): PaintedCity { return new PaintedCity([...this.bins.values()]); }
 }
 
-export interface Paint { season: Season; snowy: boolean; /** 0 = full colour, 1 = bare grey model. Index is the district id; 0 is common ground. */ grey: readonly number[] }
+export interface Paint { season: Season; /** 0 = full colour, 1 = bare grey model. Index is the district id; 0 is common ground. */ grey: readonly number[] }
 const A = new THREE.Color(), B = new THREE.Color();
 export function greyed(out: THREE.Color, amount: number): THREE.Color {
   if (amount <= 0) return out;
@@ -95,7 +89,6 @@ export function greyed(out: THREE.Color, amount: number): THREE.Color {
 export class PaintedCity {
   readonly group = new THREE.Group();
   private parts: { mesh: THREE.InstancedMesh; bin: Bin; byDistrict: Map<number, number[]> }[] = [];
-  private snow: THREE.InstancedMesh | null = null;
   private owned: THREE.Material[] = [];
 
   constructor(bins: Bin[]) {
@@ -105,14 +98,13 @@ export class PaintedCity {
       if (PATTERNS.includes(bin.finish)) {
         material = patterns.get(bin.finish) ?? patternMaterial(bin.finish as Pattern);
         patterns.set(bin.finish, material);
-      } else material = batchMaterial(bin.finish === 'snow' ? 'matte' : (bin.finish as Finish), 'instance');
+      } else material = batchMaterial(bin.finish as Finish, 'instance');
       const mesh = new THREE.InstancedMesh(bin.geometry, material, bin.matrices.length);
       bin.matrices.forEach((m, i) => { mesh.setMatrixAt(i, m); mesh.setColorAt(i, A.set(bin.colors[i])); });
       mesh.castShadow = bin.finish !== 'glass' && bin.finish !== 'window' && bin.finish !== 'water' && bin.finish !== 'pavers';
       mesh.receiveShadow = true;
       mesh.computeBoundingSphere();
       this.group.add(mesh);
-      if (bin.finish === 'snow') { this.snow = mesh; mesh.visible = false; continue; }
       const byDistrict = new Map<number, number[]>();
       bin.districts.forEach((d, i) => { const list = byDistrict.get(d); if (list) list.push(i); else byDistrict.set(d, [i]); });
       this.parts.push({ mesh, bin, byDistrict });
@@ -120,9 +112,7 @@ export class PaintedCity {
     this.owned.push(...patterns.values());
   }
   /** `districts` limits the work while one district fades in. */
-  paint({ season, snowy, grey }: Paint, districts?: readonly number[]): void {
-    const white = season === 'winter' || snowy;
-    if (this.snow) this.snow.visible = white;
+  paint({ season, grey }: Paint, districts?: readonly number[]): void {
     for (const { mesh, bin, byDistrict } of this.parts) {
       let touched = false;
       for (const [district, list] of byDistrict) {
@@ -133,10 +123,9 @@ export class PaintedCity {
           if (role === 'leaf' || role === 'blossom') A.set(pick(leafColors(season, role === 'blossom'), roll));
           else A.set(bin.colors[i]);
           if (role === 'grass') {
-            if (season === 'autumn') A.lerp(B.set(0xb09a3c), 0.3);
-            if (season === 'summer') A.lerp(B.set(0x86b83c), 0.2);
+            if (season === 'rainy' || season === 'monsoon') A.lerp(B.set(0x2f7a35), 0.25);
+            if (season === 'dry') A.lerp(B.set(0x86b83c), 0.2);
           }
-          if (white && role !== 'plain') A.lerp(B.set(SNOW), role === 'grass' ? 0.86 : role === 'evergreen' ? 0.3 : 0.45);
           greyed(A, grey[district]);
           if (bin.finish === 'window' || bin.finish === 'lamp' || bin.finish === 'neon') A.multiplyScalar(1 - grey[district] * 0.9);
           mesh.setColorAt(i, A);
@@ -148,7 +137,6 @@ export class PaintedCity {
   get instances(): number { return this.parts.reduce((s, p) => s + p.mesh.count, 0); }
   dispose(): void {
     for (const p of this.parts) p.mesh.dispose();
-    this.snow?.dispose();
     for (const m of this.owned) m.dispose();
   }
 }

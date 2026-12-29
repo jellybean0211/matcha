@@ -12,7 +12,6 @@ const GRASS = PALETTE.grass;
 function lawn(b: CityBatch, x: number, z: number, w: number, d: number, color: number = GRASS): void {
   b.at(x, 0, z, 0, () => studdedPlate(b, { w, d, color, density: 0.92 }));
   b.mark('litter', x, 0.05, z, w, d);
-  b.mark('snow', x, 0.03, z, w - 1, d - 1);
 }
 function plaza(b: CityBatch, x: number, z: number, w: number, d: number, colors: number[], rand: Rand, tile = 4): void {
   for (let i = 0; i < w / tile; i++) for (let k = 0; k < d / tile; k++) b.block(x - w / 2 + (i + 0.5) * tile, -0.4, z - d / 2 + (k + 0.5) * tile, tile - 0.05, 0.4, tile - 0.05, { color: pick(colors, rand()) });
@@ -43,7 +42,6 @@ function boat(b: CityBatch, color: number, cabin: number, length = 14): void {
   for (let i = 0; i < 4; i++) for (const z of [-1.32, 1.32]) b.block(-3.4 + i * 1.8, 1.9, z, 1, 0.9, 0.1, { color: PALETTE.warmLight, finish: 'window', bevel: 0.001 });
   b.round(-length * 0.22, 3.4, 0, 0.25, 1, { color: 0x2a2e33, segments: 8 });
   for (let i = 0; i < 3; i++) b.round(length * 0.26 + i * 0.9, 1.5, (i % 2) - 0.5, 0.35, 0.7, { color: [0xe0483a, 0xf2c230, 0x4f9a3e][i], segments: 8 });
-  b.mark('snow', -0.8, 3.47, 0, length * 0.56, 2.8);
 }
 function fountain(b: CityBatch, x: number, z: number, stone: number): void {
   b.round(x, 0, z, 4.4, 1, { color: stone, segments: 24 });
@@ -101,7 +99,7 @@ const BUILDERS: ((b: CityBatch, t: Theme, rand: Rand) => void)[] = [
     water(b, 2, 0, 16, 12, 0x2a6f72, rand, -0.35);
     for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2; b.sphere(2 + Math.cos(a) * 9, 0.1, Math.sin(a) * 6.8, 0.8 + rand() * 0.4, { color: pick([0x7d7a74, 0x8a867e, 0x6a6862], rand()), faceted: true }); }
     b.at(2, 0, 0, Math.PI / 2, () => { for (let i = 0; i < 14; i++) { const z = -7.6 + i * 1.17, y = Math.cos((z / 8) * 1.4) * 2.4; b.block(0, y, z, 3.2, 0.35, 1.2, { color: 0xc8322b }); for (const s of [-1.5, 1.5]) { b.block(s, y + 0.3, z, 0.25, 1.4, 0.25, { color: 0xc8322b }); b.block(s, y + 1.6, z, 0.35, 0.25, 1.25, { color: 0x2a2320 }); } } });
-    b.at(-28, 0, -7, 0, () => { for (const x of [-3, 3]) { b.round(x, 0, 0, 0.6, 9, { color: 0xd8432f, segments: 12 }); b.round(x, 0, 0, 0.75, 0.9, { color: 0x2a2320 }); } b.block(0, 6.8, 0, 8, 0.6, 0.6, { color: 0xd8432f }); b.block(0, 8.6, 0, 10, 0.8, 1, { color: 0xd8432f }); b.block(0, 9.4, 0, 11, 0.5, 1.4, { color: 0x2a2320 }); b.mark('snow', 0, 9.92, 0, 10.8, 1.3); });
+    b.at(-28, 0, -7, 0, () => { for (const x of [-3, 3]) { b.round(x, 0, 0, 0.6, 9, { color: 0xd8432f, segments: 12 }); b.round(x, 0, 0, 0.75, 0.9, { color: 0x2a2320 }); } b.block(0, 6.8, 0, 8, 0.6, 0.6, { color: 0xd8432f }); b.block(0, 8.6, 0, 10, 0.8, 1, { color: 0xd8432f }); b.block(0, 9.4, 0, 11, 0.5, 1.4, { color: 0x2a2320 }); });
     for (const [x, z] of [[-22, -8.5], [-12, 8], [12, -8.5], [13, 8.5], [29, -8]]) b.at(x, 0, z, 0, () => stoneLantern(b));
     for (const [x, z] of [[-20, 1.6], [-16, -3], [-24, 5]]) b.sphere(x, 0.5, z, 1.5, { color: 0x6a6862, faceted: true });
     for (const [x, z] of [[-29, 7], [18, 5], [26, 6], [22, -6], [30, -1]]) b.mark('tree', x, 0, z, 9.5, 3);
@@ -136,7 +134,7 @@ const BUILDERS: ((b: CityBatch, t: Theme, rand: Rand) => void)[] = [
     b.at(-8, -0.9, 3, 0.05, () => { boat(b, 0xa8442f, PALETTE.white, 18); b.block(1, 3.4, 0, 0.35, 7, 0.35, { color: PALETTE.white }); b.block(3.4, 5.4, 0, 5, 0.25, 0.25, { color: PALETTE.white, rot: [0, 0, 0.4] }); });
     b.at(21, -0.9, 0.5, 0, () => boat(b, 0x2f6f9f, PALETTE.cream, 11));
     b.at(27, 0, -8, 0, () => { const c = 0xe0a030; for (const x of [-2, 2]) for (const z of [-1.6, 1.6]) b.block(x, 0, z, 0.6, 9, 0.6, { color: c }); b.block(0, 9, 0, 5.4, 0.8, 4.2, { color: c }); b.block(0, 9.8, -0.4, 2.8, 2.6, 2.6, { color: c }); b.block(0, 10.4, 0.94, 2, 1.4, 0.1, { color: PALETTE.warmLight, finish: 'window' }); for (let i = 0; i < 9; i++) b.block(0, 12 + i * 0.5, 1 + i * 1.6, 0.9, 0.5, 1.7, { color: i % 2 ? c : shade(c, -0.06), rot: [-0.3, 0, 0] }); b.flat(0, 8, 14.4, 0.1, 8.2, 0.1, { color: 0x2a2e33 }); b.block(0, 5.8, 14.4, 3.6, 2.2, 2, { color: 0x3f7a74 }); });
-    for (const [x, y, c] of [[-28, 0, 0xc8322b], [-21, 0, 0x2f6f9f], [-24.5, 2.8, 0xe0a030]]) { b.block(x, y, -9, 6.4, 2.8, 3, { color: c }); for (let i = 0; i < 7; i++) b.block(x - 2.7 + i * 0.9, y + 0.2, -7.46, 0.4, 2.4, 0.12, { color: shade(c, -0.05) }); b.mark('snow', x, y + 2.82, -9, 6.2, 2.8); }
+    for (const [x, y, c] of [[-28, 0, 0xc8322b], [-21, 0, 0x2f6f9f], [-24.5, 2.8, 0xe0a030]]) { b.block(x, y, -9, 6.4, 2.8, 3, { color: c }); for (let i = 0; i < 7; i++) b.block(x - 2.7 + i * 0.9, y + 0.2, -7.46, 0.4, 2.4, 0.12, { color: shade(c, -0.05) }); }
   },
   function theatrePlaza(b, t, rand) {
     plaza(b, 0, 0, 64, 22, t.pavement, rand);
@@ -170,7 +168,7 @@ const BUILDERS: ((b: CityBatch, t: Theme, rand: Rand) => void)[] = [
   function station(b, t, rand) {
     plaza(b, 0, -5, 64, 12, t.pavement, rand);
     b.block(0, -0.4, 6, 64, 0.4, 10, { color: 0x6a6459, finish: 'matte' });
-    for (const x of [-20, 0, 20]) b.at(x, 0, 3, Math.PI, () => { b.block(0, 0, 0, 14, 0.9, 4, { color: 0x92908a }); for (const s of [-5, 5]) b.block(s, 0.9, 0, 0.5, 6, 0.5, { color: 0x3b5260 }); b.block(0, 6.9, 0, 15, 0.4, 5, { color: 0xe07b2c }); b.block(0, 6.78, 0.6, 12, 0.12, 0.6, { color: PALETTE.lampLight, finish: 'lamp' }); b.at(0, 0.9, -0.6, 0, () => bench(b)); b.mark('snow', 0, 7.32, 0, 14.6, 4.8); b.mark('pool', 0, 0.06, 4, 14, 8); });
+    for (const x of [-20, 0, 20]) b.at(x, 0, 3, Math.PI, () => { b.block(0, 0, 0, 14, 0.9, 4, { color: 0x92908a }); for (const s of [-5, 5]) b.block(s, 0.9, 0, 0.5, 6, 0.5, { color: 0x3b5260 }); b.block(0, 6.9, 0, 15, 0.4, 5, { color: 0xe07b2c }); b.block(0, 6.78, 0.6, 12, 0.12, 0.6, { color: PALETTE.lampLight, finish: 'lamp' }); b.at(0, 0.9, -0.6, 0, () => bench(b)); b.mark('pool', 0, 0.06, 4, 14, 8); });
     b.at(29, 0, -6, 0, () => { b.round(0, 0, 0, 0.9, 0.6, { color: 0x2a2e33 }); b.round(0, 0.6, 0, 0.3, 8, { color: 0x2a2e33 }); for (const r of [0, Math.PI]) b.at(0, 0, 0, r, () => { b.round(0, 9.8, 0.35, 1.5, 0.3, { color: 0x2a2e33, rot: [Math.PI / 2, 0, 0], segments: 20 }); b.round(0, 9.8, 0.6, 1.25, 0.12, { color: 0xfff4da, finish: 'lamp', rot: [Math.PI / 2, 0, 0], segments: 20 }); b.block(0, 9.8, 0.76, 0.14, 0.9, 0.05, { color: 0x1a1512 }); }); });
     for (const x of [-30, -10, 10]) b.mark('tree', x, 0, -6, 10, 3);
     for (const x of [-16, 4, 20]) b.at(x, 0, -7, 0, () => planter(b, rand, 0x3b5260));
@@ -188,7 +186,7 @@ const BUILDERS: ((b: CityBatch, t: Theme, rand: Rand) => void)[] = [
 export function feature(b: CityBatch, t: Theme, rand: Rand): void {
   b.at(FEATURE.x, 0, FEATURE.z, 0, () => BUILDERS[t.id - 1](b, t, rand));
 }
-/** Raised railway behind the plaza of Station Quarter. Rail top is y = VIADUCT.y. */
+/** Raised railway behind the plaza of KL Sentral. Rail top is y = VIADUCT.y. */
 export const VIADUCT = { z: 57, y: 13 } as const;
 export function viaduct(b: CityBatch): void {
   const color = 0x7d3b2f;

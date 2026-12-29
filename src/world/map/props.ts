@@ -46,13 +46,11 @@ function roof(b: MapBatch, h: number, o: HouseOptions, rand: () => number, trim:
       if (rand() < 0.6) b.block(-w * 0.22, h + 0.36, -d * 0.2, 0.9, 0.7, 0.8, { color: PALETTE.steel });
       if (rand() < 0.5) { b.block(w * 0.2, h + 0.36, d * 0.08, 1.1, 0.22, 0.9, { color: PALETTE.white }); b.block(w * 0.2, h + 0.56, d * 0.08, 0.9, 0.08, 0.7, { color: PALETTE.warmLight, finish: 'window' }); }
       if (rand() < 0.45) b.block(w * 0.34, h + 0.3, -d * 0.36, 0.5, 1.2, 0.5, { color: 0x8a4a38 });
-      b.snow(0, h + 0.38, 0, w - 0.2, d - 0.2);
       break;
     case 'gable':
       for (const s of [0, Math.PI]) b.at(0, h, 0, s, () => { b.slope(0, 0, d / 4 + 0.05, w + 0.3, d * 0.42, d / 2 + 0.2, { color }); });
       b.block(0, h + d * 0.38, 0, w + 0.34, 0.2, 0.34, { color: shade(color, 0.07) });
       b.block(w * 0.3, h + 0.5, -d * 0.2, 0.46, d * 0.42 + 0.2, 0.46, { color: 0x8a4a38 });
-      b.transform(new THREE.Matrix4().makeRotationX(0.7).setPosition(0, h + d * 0.21, d * 0.24), () => { b.snow(0, 0, 0, w + 0.2, d * 0.5); });
       break;
     case 'mansard':
       b.block(0, h, 0, w + 0.24, 0.16, d + 0.24, { color: trim });
@@ -60,7 +58,6 @@ function roof(b: MapBatch, h: number, o: HouseOptions, rand: () => number, trim:
       b.block(0, h + 0.16, -d * 0.2, w, 1.1, d * 0.6, { color });
       for (const s of [-0.25, 0.25]) { b.block(s * w, h + 0.3, d * 0.33, 0.62, 0.72, 0.5, { color: CREAM }); b.block(s * w, h + 0.42, d * 0.33 + 0.26, 0.4, 0.46, 0.06, { color: PALETTE.warmLight, finish: 'window' }); }
       b.studs(0, h + 1.26, -d * 0.2, Math.floor(w), Math.floor(d * 0.6), { color });
-      b.snow(0, h + 1.28, -d * 0.2, w - 0.1, d * 0.58);
       break;
     case 'pagoda':
       for (const [y, grow] of [[h, 0.9], [h + 0.95, 0.15]] as const) {
@@ -69,7 +66,6 @@ function roof(b: MapBatch, h: number, o: HouseOptions, rand: () => number, trim:
         for (const s of [-1, 1]) b.block(s * (w + grow) * 0.5, y + 0.1, (d + grow) * 0.5, 0.26, 0.32, 0.26, { color: PALETTE.gold });
       }
       b.block(0, h + 0.5, 0, w * 0.7, 0.5, d * 0.7, { color: shade(o.color, 0.05) });
-      b.snow(0, h + 1.5, 0, w * 0.8, d * 0.5);
       break;
     case 'saw': {
       const n = Math.max(2, Math.round(w / 1.9));

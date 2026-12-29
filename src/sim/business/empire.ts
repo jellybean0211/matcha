@@ -1,6 +1,6 @@
 import type { ActionResult, Branch, BusinessState, DistrictState, Emit, GameState } from '../../contract';
 import { DISTRICTS, EMPIRE, MONEY, RECIPES, SYSTEM_UNLOCKS, WAREHOUSE } from '../../data';
-import { averageSkill, branchesIn, branchQuality, canBuySite, fail, findBranch, hasSystem, newestBranch, OK } from '../../selectors';
+import { averageSkill, branchCapex, branchesIn, branchQuality, canBuySite, fail, findBranch, hasSystem, newestBranch, OK } from '../../selectors';
 import { spendCapital } from './books';
 import { createBranch } from './factory';
 import { roll } from './dice';
@@ -42,7 +42,7 @@ export function buyBranch(state: GameState, district: number, site: number, emit
   if (!allowed.ok) return allowed;
   const d = b.districts[district - 1];
   const branch = createBranch(b, district, site, b.week, newestBranch(b).serial + 1);
-  spendCapital(b, branch.cost);
+  for (const [line, cost] of branchCapex(branch.cost)) spendCapital(b, line, cost);
   branch.drinkQuality = branchQuality(b.houseStandard, averageSkill(branch));
   b.branches.push(branch);
   if (d.status === 'available') {
@@ -67,7 +67,7 @@ export function buyBranch(state: GameState, district: number, site: number, emit
 }
 export function removeBranch(b: BusinessState, branch: Branch, forced: boolean, emit: Emit): void {
   const refund = branch.cost * MONEY.forcedSaleShare;
-  spendCapital(b, -refund);
+  for (const [line, cost] of branchCapex(refund)) spendCapital(b, line, -cost);
   b.branches = b.branches.filter((x) => x.id !== branch.id);
   b.orders = b.orders.filter((o) => o.branchId !== branch.id);
   b.inbox = b.inbox.filter((i) => i.branchId !== branch.id);

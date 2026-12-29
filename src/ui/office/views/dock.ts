@@ -1,0 +1,75 @@
+/** The bar at the bottom: what you clicked in the room, and what you can do with it. */
+import type { Applicant, Branch, BusinessState, GridCell, Staff } from '../../../contract';
+import { COURSES, PROMOTION, QUIT_MORALE, RAISE, ROLE_NAMES, STAFF_LEVELS } from '../../../data';
+import { FURNITURE, FURNITURE_KINDS, layoutProblem } from '../../../floor';
+import { hasSystem, homeBranch } from '../../../selectors';
+import { canPromote, canRaise, hireFee, levelOf, promotionFee } from '../../../sim/business/labor';
+import { courseArt, furnitureArt, glyph, type GlyphId } from '../art';
+import { itemOf, previewOf, spotAt, turnInPlace, without } from '../decor';
+import { h, type Html, off, on, type Part } from '../html';
+import { money } from '../model';
+import { bar, face } from '../parts';
+import type { Command, Pick, ViewContext } from '../uiState';
+import { sellButton } from './catalogue';
+
+interface Act { id: string; icon: GlyphId; name: string; price?: Part; tip?: string; problem?: string | null; command: Command; bad?: boolean }
+const act = (a: Act): Html => h`<span data-tip="${a.problem ?? a.tip ?? a.name}"><button type="button" class="o-act ${a.bad ? 'bad' : ''}" data-testid="${a.id}" ${off(!!a.problem)} ${on(a.command)}>${glyph(a.icon)}<b>${a.name}</b><small class="num">${a.price ?? ''}</small></button></span>`;
+const frame = (key: string, title: Part, body: Part, note: Part = ''): Html => h`<section class="o-dock panel d-${key.split('-')[0]}" data-testid="dock" data-key="${key}">
+  <header><h3>${title}</h3>${note ? h`<small>${note}</small>` : ''}<button type="button" class="o-close" data-testid="dock-close" aria-label="Close" ${on({ type: 'ui/putDown' })}>×</button></header>${body}</section>`;
+const problemOf = (r: { ok: boolean; reason?: string }) => (r.ok ? null : r.reason ?? null);
+
+export function dock(view: ViewContext): Html | '' {
+  const { state, ui } = view, b = state.business;
+  if (ui.tool) return hand(view);
+  const pick: Pick | null = ui.pick;
+  if (!pick) return '';
+  if (pick.kind === 'cell') return build(b, pick);
+  if (pick.kind === 'barista') return barista(b);
+  const branch = homeBranch(b), s = branch.staff.find((x) => x.role === pick.role), open = state.phase === 'shift';
+  return s ? member(b, branch, s, ui.confirm, open) : vacancy(b, branch, pick.role, open);
+}
+function build(b: BusinessState, cell: GridCell): Html {
+  const fits = FURNITURE_KINDS.filter((kind) => spotAt(b, kind, cell));
+  if (!fits.length) return frame('build', 'Nothing fits here', h`<p>${layoutProblem({ ...b.layout, items: [...b.layout.items, { id: 'new', kind: 'bamboo-pot', ...cell, rot: 0 }] })}</p>`);
+  return frame('build', 'Build here', h`<div class="o-strip">${fits.map((kind) => {
+    const f = FURNITURE[kind], short = f.cost - b.cash;
+    return h`<span data-key="${kind}" data-peek="${kind}" data-tip="${short > 0 ? `${money(short)} more needed` : `+${f.ambience} ambience`}"><button type="button" class="o-build" data-testid="build-${kind}" ${off(short > 0)} ${on({ type: 'ui/build', kind })}>
+      <span class="o-art">${furnitureArt(kind)}${f.seats.length ? h`<span class="o-chips"><span class="o-chip good">${glyph('chair')}<b class="num">+${f.seats.length}</b></span></span>` : ''}</span><b>${f.name}</b><span class="num">${money(f.cost)}</span></button></span>`;
+  })}</div>`);
+}
+function hand({ state, ui }: ViewContext): Html {
+  const b = state.business, tool = ui.tool!, item = itemOf(b, tool.itemId), f = FURNITURE[tool.kind], text = ui.refusal ?? previewOf(b, tool).problem;
+  return frame('hand', f.name, h`<div class="o-who"><span class="o-art">${furnitureArt(tool.kind)}</span>
+      <p class="${text ? 'o-bad' : ''}" data-testid="decorate-reason" role="status">${text ?? 'Click the floor to move it.'}${!text && state.phase === 'shift' && f.seats.length ? ' Guests finish first.' : ''}</p>
+      <div class="o-acts">${act({ id: 'decorate-turn', icon: 'speed', name: 'Turn', price: 'R', problem: item && turnInPlace(b, item) === null ? 'No room to turn.' : null, command: { type: 'ui/turn' } })}
+      ${item ? sellButton(ui.confirm, 'decorate-sell', f.cost, { type: 'ui/sell' }, layoutProblem(without(b.layout, item.id))) : ''}</div></div>`);
+}
+const bars = (s: Stats): Html => h`<div class="o-bars">${bar(s.skill, 'Skill', 0.4, 'skill')}${bar(s.speed, 'Speed', 0.4, 'speed')}${s.morale === undefined ? '' : bar(s.morale, 'Morale', QUIT_MORALE, s.morale < QUIT_MORALE ? 'frown' : 'smile')}</div>`;
+type Stats = { skill: number; speed: number; morale?: number };
+function member(b: BusinessState, branch: Branch, s: Staff, armed: string | null, open: boolean): Html {
+  const level = levelOf(s), fire: Command = { type: 'office/fire', branchId: branch.id, staffId: s.id }, sure = armed === `fire-${s.id}`, who = { branchId: branch.id, staffId: s.id };
+  const up = Math.round(s.wage * PROMOTION.wage) - s.wage, more = Math.round(s.wage * RAISE.wage) - s.wage;
+  return frame(`staff-${s.id}`, h`${s.name} <span class="o-level" data-tip="${STAFF_LEVELS[level - 1]}">${'★'.repeat(level)}<i>${'★'.repeat(STAFF_LEVELS.length - level)}</i></span>`, h`<div class="o-who">${face(s.look, s.absent || s.morale < QUIT_MORALE ? 'sad' : s.morale < 0.55 ? 'worried' : 'happy')}${bars(s)}
+      <div class="o-acts">${act({ id: 'staff-promote', icon: 'star', name: 'Promote', price: level < STAFF_LEVELS.length ? money(promotionFee(branch, s)) : 'Max', tip: `To ${STAFF_LEVELS[level]?.toLowerCase()}. More skill and speed. Wage +${money(up)} a week`, problem: problemOf(canPromote(b, branch, s)), command: { type: 'office/promote', ...who } })}
+      ${act({ id: 'staff-raise', icon: 'coin', name: 'Raise', price: `+${money(more)}/wk`, tip: 'Better morale', problem: problemOf(canRaise(b, s)), command: { type: 'office/raise', ...who } })}
+      ${act({ id: 'staff-fire', icon: 'bin', name: sure ? 'Sure?' : 'Fire', price: money(s.wage), bad: sure, tip: 'One last week of pay. Then you pick somebody new', problem: hasSystem(b, 'hiring') ? null : 'You can change the team from week 3.', command: sure ? fire : { type: 'ui/confirm', key: `fire-${s.id}` } })}
+      ${act({ id: 'dock-staff', icon: 'guest', name: 'Team', price: 'Pay, roster', command: { type: 'ui/tab', tab: 'staff' } })}</div></div>`,
+  `${ROLE_NAMES[s.role]}, ${money(s.wage)} a week${s.absent ? '. Off sick' : s.settledWeek > b.week ? '. Still settling in' : ''}${open ? '. Changes count from next week' : ''}`);
+}
+/** Résumés on a desk. */
+function vacancy(b: BusinessState, branch: Branch, role: Staff['role'], open: boolean): Html {
+  const fee = hireFee(branch), short = fee - b.cash;
+  const resume = (a: Applicant) => h`<article class="o-resume" data-key="${a.id}"><div class="o-photo">${face(a.look)}</div><h4>${a.name}</h4><p>“${a.note}”</p>${bars(a)}<strong class="num">${money(a.wage)}<small>/wk</small></strong>
+    <span ${short > 0 ? h`data-tip="${money(short)} more needed"` : ''}><button type="button" class="o-stamp" data-testid="hire-${a.id}" ${off(short > 0)} ${on({ type: 'office/hire', applicantId: a.id, branchId: branch.id, role })}>Hire</button></span></article>`;
+  return h`<section class="o-desk" data-testid="dock" data-key="hire-${role}"><header><h2>${ROLE_NAMES[role]}: who gets the job?</h2><small class="num">${money(fee)} to hire${open ? '. Starts next week' : ''}</small><button type="button" class="o-close" data-testid="dock-close" aria-label="Close" ${on({ type: 'ui/putDown' })}>×</button></header>
+    ${b.applicants.length ? h`<div class="o-resumes">${b.applicants.map(resume)}</div>` : h`<p>Nobody applied this week. Somebody will start next week.</p>`}</section>`;
+}
+/** A path of medals, one per course. */
+function barista(b: BusinessState): Html {
+  const next = COURSES[b.courses];
+  return frame('barista', 'Head barista', h`<div class="o-who">${face(b.avatar)}
+      <ol class="o-medals">${COURSES.map((c, i) => h`<li class="${i < b.courses ? 'done' : i === b.courses ? 'next' : ''}" data-tip="${c.name}. ${c.detail}">${i < b.courses ? glyph('check') : h`<b>${i + 1}</b>`}</li>`)}</ol>
+      <div class="o-acts">${next ? h`<span class="o-art o-course">${courseArt(b.courses)}</span>${act({ id: 'buy-course', icon: 'skill', name: 'Train', price: money(next.cost), tip: `${next.name}. ${next.detail}`, problem: next.cost > b.cash ? `${money(next.cost - b.cash)} more needed` : null, command: { type: 'office/buyCourse' } })}` : ''}
+      ${act({ id: 'dock-look', icon: 'brush', name: 'Look', command: { type: 'ui/tab', tab: 'look' } })}
+      ${act({ id: 'dock-staff', icon: 'guest', name: 'Team', price: 'Pay, roster', command: { type: 'ui/tab', tab: 'staff' } })}</div></div>`, next ? `Next: ${next.name}` : 'Master of matcha');
+}

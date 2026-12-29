@@ -3,14 +3,14 @@ import type { Customer, CustomerStage, DrinkId, GameState, PnL, Review, ShiftSta
 import { EMPIRE, METERS, RECIPES, SHIFT, STOCK, STOCK_IDS, SYSTEM_UNLOCKS } from './data';
 import { randomLook, randomName, staffLook } from './looks';
 import { makeRandom } from './rng';
-import { emptyPnL, homeBranch, meterBand, pnlTotal, seasonOf } from './selectors';
+import { emptyPnL, homeBranch, meterBand, ownedCapex, pnlTotal, seasonOf } from './selectors';
 import { createBranch, createBusinessState, createLot, createSetup, newId } from './sim/business/factory';
 import { buildResult, createShiftState } from './sim/shift/factory';
 import { createGameState } from './state';
 
 export const FIXTURES = [
   'fresh', 'office-rich', 'report', 'shift-busy', 'shift-dialogue', 'shift-night', 'district-full', 'empire-12', 'empire-99', 'empire-100',
-  'negative-cash', 'gameover', 'ending', 'title', 'summer', 'autumn', 'winter',
+  'negative-cash', 'gameover', 'ending', 'title', 'dry', 'rainy', 'monsoon',
 ] as const;
 export type FixtureName = (typeof FIXTURES)[number];
 
@@ -43,6 +43,7 @@ export function growTo(state: GameState, count: number): void {
   }
   b.milestones = EMPIRE.milestones.filter((m) => m <= b.branches.length);
   b.warehouse = b.branches.length >= 10;
+  b.capex.total = ownedCapex(b);
 }
 export function atWeek(state: GameState, week: number): void {
   const b = state.business;
@@ -76,25 +77,25 @@ function fillOffice(state: GameState): void {
   const rand = makeRandom(state.seed + 5);
   b.reviews = [0, 1, 2, 3].map((i) => sampleReview(state, i));
   b.applicants = [0, 1, 2].map((i) => ({
-    id: newId(b, 'a'), name: randomName(rand), look: staffLook(rand), skill: 0.4 + i * 0.15, speed: 0.5 + rand() * 0.3, wage: 690 + i * 40,
+    id: newId(b, 'a'), name: randomName(rand), look: staffLook(rand), skill: 0.4 + i * 0.15, speed: 0.5 + rand() * 0.3, wage: 435 + i * 25,
     note: ['Quick, a bit clumsy.', 'Worked at a bakery.', 'Calm with angry customers.'][i], expiresWeek: b.week + 2,
   }));
   b.inbox = [
-    { id: newId(b, 'i'), kind: 'raise-request', title: `${home.staff[0].name} wants a raise`, body: 'A cafe nearby pays more. They ask for $80 a week.', stake: 900, branchId: home.id, staffId: home.staff[0].id, district: null, defaultChoiceId: 'refuse', choices: [{ id: 'agree', label: 'Agree', detail: 'Wage +$80 a week', cost: 80 }, { id: 'refuse', label: 'Refuse', detail: 'Morale drops', cost: 0 }] },
+    { id: newId(b, 'i'), kind: 'raise-request', title: `${home.staff[0].name} wants a raise`, body: 'A cafe nearby pays more. They ask for RM40 a week.', stake: 900, branchId: home.id, staffId: home.staff[0].id, district: null, defaultChoiceId: 'refuse', choices: [{ id: 'agree', label: 'Agree', detail: 'Wage +RM40 a week', cost: 40 }, { id: 'refuse', label: 'Refuse', detail: 'Morale drops', cost: 0 }] },
     { id: newId(b, 'i'), kind: 'bad-batch', title: 'A dull batch of matcha', body: 'The new tin looks yellow. The supplier offers 30% off.', stake: 700, branchId: home.id, staffId: null, district: null, defaultChoiceId: 'send-back', choices: [{ id: 'accept', label: 'Accept it', detail: 'Cheaper, lower quality', cost: 0 }, { id: 'send-back', label: 'Send it back', detail: 'A new tin comes next week', cost: 0 }] },
     { id: newId(b, 'i'), kind: 'street-festival', title: 'Street festival next week', body: 'The committee sells stall permits.', stake: 400, branchId: null, staffId: null, district: 1, defaultChoiceId: 'skip', choices: [{ id: 'join', label: 'Buy a permit', detail: 'More walk-ins', cost: 300 }, { id: 'skip', label: 'Skip it', detail: 'Normal trade', cost: 0 }] },
   ];
-  b.events = [{ id: newId(b, 'e'), kind: 'roadworks', title: 'Roadworks on Maple Row', detail: 'Fewer walk-ins this week.', startWeek: b.week, endWeek: b.week, branchId: null, district: 1, demand: 0.92 }];
-  b.orders.push({ id: newId(b, 'o'), branchId: home.id, item: 'matcha-daily', qty: 1500, unitCost: 0.7, supplier: 'dockside', placedWeek: b.week - 1, arrivesWeek: b.week + 1, emergency: false, late: true, qualityDelta: 0 });
-  b.contracts = [{ supplier: 'morning-leaf', item: 'milk', unitPrice: 0.48, startWeek: b.week - 3, endWeek: b.week + 9, bulk: false }];
+  b.events = [{ id: newId(b, 'e'), kind: 'roadworks', title: 'Roadworks in TTDI', detail: 'Fewer walk-ins this week.', startWeek: b.week, endWeek: b.week, branchId: null, district: 1, demand: 0.92 }];
+  b.orders.push({ id: newId(b, 'o'), branchId: home.id, item: 'matcha-daily', qty: 1500, unitCost: STOCK['matcha-daily'].cost, supplier: 'dockside', placedWeek: b.week - 1, arrivesWeek: b.week + 1, emergency: false, late: true, qualityDelta: 0 });
+  b.contracts = [{ supplier: 'morning-leaf', item: 'milk', unitPrice: 0.82, startWeek: b.week - 3, endWeek: b.week + 9, bulk: false }];
   home.staff[1].morale = 0.3;
   home.equipment[0].condition = 0.35;
-  b.history = Array.from({ length: b.week - 1 }, (_, i) => ({ week: i + 1, sales: 5600 + i * 170, profit: 300 + Math.round(Math.sin(i * 1.3) * 500) + i * 90, cash: 10_000 + i * 620, branches: b.branches.length, rating: 4.2 + (i % 5) * 0.06, quality: 0.7 + (i % 4) * 0.04 }));
+  b.history = Array.from({ length: b.week - 1 }, (_, i) => ({ week: i + 1, sales: 9600 + i * 290, profit: 500 + Math.round(Math.sin(i * 1.3) * 860) + i * 150, cash: 17_000 + i * 1060, branches: b.branches.length, rating: 4.2 + (i % 5) * 0.06, quality: 0.7 + (i % 4) * 0.04 }));
   b.qualityHistory = [0.74, 0.8, 0.83];
   b.houseStandard = 0.79;
 }
 export function samplePnL(scale = 1): PnL {
-  const p = { ...emptyPnL(), sales: 6300, tips: 510, refunds: -60, ingredients: -1720, waste: -90, wages: -2200, rent: -700, overheads: -400, equipment: -80 };
+  const p = { ...emptyPnL(), sales: 10_800, tips: 870, refunds: -100, ingredients: -2950, waste: -150, wages: -1385, rent: -3000, overheads: -1200, equipment: -140 };
   for (const key of Object.keys(p) as (keyof PnL)[]) p[key] = Math.round(p[key] * scale);
   return p;
 }
@@ -209,9 +210,9 @@ export function makeFixture(name: FixtureName, seed = 1): GameState {
       break;
     case 'negative-cash': atWeek(state, 6); b.cash = -40_000; b.negativeWeeks = 1; break;
     case 'gameover': atWeek(state, 6); b.cash = -4000; b.negativeWeeks = 2; state.phase = 'gameover'; break;
-    case 'summer': enrich(17); break;
-    case 'autumn': enrich(30); break;
-    case 'winter': enrich(43); break;
+    case 'dry': enrich(17); break;
+    case 'rainy': enrich(30); break;
+    case 'monsoon': enrich(43); break;
   }
   return state;
 }

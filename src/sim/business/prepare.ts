@@ -14,9 +14,9 @@ import { leafBonus } from './week';
 function guestMix(b: BusinessState, grandOpening: boolean): Record<CustomerType, number> {
   const w = Object.fromEntries(Object.entries(CUSTOMER_TYPES).map(([k, t]) => [k, t.weight])) as Record<CustomerType, number>;
   const season = seasonOf(b.week);
-  if (season === 'summer') { w.tourist *= 2; w.commuter *= 0.8; }
-  if (season === 'winter') w.tourist *= 0.6;
-  if (season === 'autumn') w.regular *= 1.25;
+  if (season === 'dry') { w.tourist *= 2; w.commuter *= 0.8; }
+  if (season === 'monsoon') w.tourist *= 0.6;
+  if (season === 'rainy') w.regular *= 1.25;
   if (b.events.some((e) => e.kind === 'transport-strike')) w.commuter *= 0.35;
   if (b.events.some((e) => e.kind === 'street-festival')) w.tourist *= 1.8;
   if (grandOpening) w.regular *= 0.4;

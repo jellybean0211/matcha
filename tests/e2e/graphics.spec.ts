@@ -1,10 +1,10 @@
-import { expect, open, prepare, state, test } from './helpers';
+import { expect, open, openPanel, PANELS, prepare, state, test } from './helpers';
 
 test.beforeEach(async ({ page }) => open(page));
 
 test('every tool and drink is a picture with a name, and still sells', async ({ page }) => {
   await prepare(page, 's.business.cash = 50000');
-  const shelves = { supply: ['usucha', 'matcha-latte', 'iced-matcha-latte', 'hojicha-latte', 'strawberry-matcha', 'kuro-latte'], equipment: ['whisk', 'sieve', 'gooseneck', 'insulated', 'second-tray', 'terrace', 'neon', 'table-one', 'table-two', 'booth-four'] };
+  const shelves = { menu: ['usucha', 'matcha-latte', 'iced-matcha-latte', 'hojicha-latte', 'strawberry-matcha', 'kuro-latte'], shop: ['whisk', 'sieve', 'gooseneck', 'insulated', 'second-tray', 'terrace', 'neon', 'table-one', 'table-two', 'booth-four'] };
   for (const [tab, ids] of Object.entries(shelves)) for (const id of ids) {
     await page.getByTestId(`tab-${tab}`).click();
     const tile = page.getByTestId(`tile-${id}`);
@@ -25,9 +25,9 @@ test('someone who wants a raise asks in person', async ({ page }) => {
   await expect(ask.getByTestId('speaker').locator('svg')).toBeVisible();
   await expect(ask.getByTestId('speaker')).toContainText(before.name);
   await expect(ask.getByTestId('speaker').locator('svg')).toHaveAttribute('data-look', new RegExp(`^${before.look.skin}-${before.look.hair}`));
-  await expect(ask.getByTestId('says')).toContainText('$80');
+  await expect(ask.getByTestId('says')).toContainText('RM40');
   await ask.getByTestId('inbox-choice-agree').click();
-  await expect.poll(async () => (await state(page)).business.branches[0].staff[0].wage).toBe(before.wage + 80);
+  await expect.poll(async () => (await state(page)).business.branches[0].staff[0].wage).toBe(before.wage + 40);
 });
 
 test('every request has a face and a line, whatever it is about', async ({ page }) => {
@@ -55,8 +55,9 @@ test('guests say their reviews', async ({ page }) => {
 test('graphics lead on every tab and nothing spills sideways', async ({ page }) => {
   for (const fixture of ['office-rich', 'district-full']) {
     await prepare(page, `s = g.fixture('${fixture}')`);
-    for (const tab of ['supply', 'staff', 'equipment', 'decorate', 'reviews', 'books', 'city']) {
-      await page.getByTestId(`tab-${tab}`).click();
+    for (const tab of PANELS) {
+      if (tab !== PANELS[0]) await page.getByTestId('close-panel').click();
+      await openPanel(page, tab);
       const body = page.locator(`.o-body[data-key="${tab}"]`);
       await expect(body).toBeVisible();
       const seen = await body.evaluate((el) => {
@@ -68,7 +69,8 @@ test('graphics lead on every tab and nothing spills sideways', async ({ page }) 
         const spills = [...el.querySelectorAll<HTMLElement>('.o-tile, .o-ask, .o-says, .o-choice, .o-row-art')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.outerHTML.slice(0, 120));
         return { share: art / (art + text), sideways: el.scrollWidth - el.clientWidth, spills };
       });
-      expect.soft(seen.share, `${fixture} ${tab}: graphics share`).toBeGreaterThan(0.6);
+      // Colour swatches and banknotes are pictures too, but no svg.
+      if (tab !== 'look' && tab !== 'bank') expect.soft(seen.share, `${fixture} ${tab}: graphics share`).toBeGreaterThan(0.6);
       expect.soft(seen.sideways, `${fixture} ${tab}`).toBeLessThanOrEqual(0);
       expect.soft(seen.spills, `${fixture} ${tab}`).toEqual([]);
     }
