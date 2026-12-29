@@ -24,7 +24,9 @@ Weeks run on their own. Spend at any time, also while the cafe is open.
 | `1×` to `8×` | Speed |
 | Hold / Keep open | Stop the countdown to the next week |
 | Mouse wheel | Zoom |
-| `Esc` or `P` | Pause |
+| Click a guest | Say hi. One star for the jar, once per guest |
+| `Esc` | Close the panel, then pause |
+| `P` | Pause |
 | Click a piece in Decorate, then `R` / `Esc` | Move it between weeks, turn it, put it back |
 
 ## Tests

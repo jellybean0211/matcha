@@ -1,17 +1,20 @@
 /** The boss's screens: title, spending panels beside the live cafe, weekly report, ending and game over. */
-import type { Action, DecorGhost, FurnitureKind, GameEvent, GameState, GridCell, PickId, StaffRole, SystemId, UiContext, UiModule } from '../../contract';
-import { AUTO, CURRENCY, DISTRICTS, QUIT_MORALE, ROLE_NAMES, ROLES, STAFF_LEVELS } from '../../data';
+import type { Action, DecorGhost, DrinkId, FurnitureKind, GameEvent, GameState, GridCell, PickId, StaffRole, SystemId, UiContext, UiModule, UpgradeId } from '../../contract';
+import { AUTO, BARISTA, COURSES, DISTRICTS, ORDERS_PER_CUSTOMER, PERK, QUIT_MORALE, RECIPES, ROLE_NAMES, ROLES, STAFF_LEVELS, TOOL_LIFT } from '../../data';
 import { FURNITURE, GRID, sameCell, seatsOf, STAFF_SPOTS } from '../../floor';
 import { branchCost, branchId, findBranch, hasSystem, homeBranch } from '../../selectors';
 import { cellUnder, freeSpot, itemAt, itemOf, nextRot, pickUp, previewOf, sameGhost, spotAt, targetOf, turnInPlace } from './decor';
 import { h, type Html, patch } from './html';
-import { bestSite, money } from './model';
+import { bestSite, drinkQuality, money } from './model';
 import { face } from './parts';
 import './office.css';
+import { districtArt, optionArt } from './art';
 import { createToasts, toastFor } from './toasts';
-import { type Command, createUiState, type Pick, type Tab, type UiState } from './uiState';
+import { type Bought, type Command, createUiState, type Pick, type Tab, type UiState } from './uiState';
 import { officeView } from './views/office';
 import { requestCard } from './views/requests';
+import { chanceCard } from './views/chances';
+import { chanceEffects } from '../../sim/business/chances';
 import { runCard } from './views/runCard';
 import { reportView } from './views/report';
 import { endingView, gameOverView, titleView } from './views/screens';
@@ -19,9 +22,27 @@ import { endingView, gameOverView, titleView } from './views/screens';
 const NEWS_TABS: Partial<Record<SystemId, Tab>> = { 'review-replies': 'reviews', suppliers: 'supply', contracts: 'supply' };
 /** Every accepted action saves the game, so long lists are spread over frames. */
 const ACTIONS_PER_FRAME = 5;
+/** How long a new cafe holds the map on screen, and how long reading keeps the countdown away. */
+/** After the first few, only a new district and a milestone interrupt the week. */
+const TRIPS_UNTIL = 4, TRIP_SECONDS = 3.4, READING_SECONDS = 3;
+const HELLOS = ['Hi, boss!', 'Smells like Monday, only good.', 'My foam has a face!', 'Best seat in town.', 'I told my sister about you.', 'Is this chair taken? By me. Yes.', 'Green is my colour.', 'You remembered me!', 'One sip and I like people again.', 'Do you ever sleep?', 'I came for the wifi. I stayed for this.'];
+/** Below this width a cafe name beside the cash would cover the rating. */
+const WIDE = 1700;
 const DRAG_PIXELS = 6, CARD_SECONDS = 0.2;
 /** Events of the busy cafe floor. They change nothing on these screens. */
-const BOSS_EVENTS = /^(purchase|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action|bills|tip|guestRated|drinkServed)/;
+const BOSS_EVENTS = /^(purchase|costs|chance|greeted|shiftStarted|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action|tip|guestRated|drinkServed)/;
+/** The one number to remember a purchase by. */
+function gainOf(what: Bought['what'], id: string, b: GameState['business']): string {
+  switch (what) {
+    case 'course': return `+${Math.round(BARISTA.lift * 100)}% quality`;
+    case 'upgrade': { const lift = TOOL_LIFT[id as UpgradeId]; return lift ? `+${Math.round(lift * 100)}% quality` : id === 'neon' ? '+100 guests' : id === 'terrace' ? 'patient guests' : 'faster'; }
+    case 'furniture': { const kind = b.layout.items.find((i) => i.id === id)?.kind; return kind ? (FURNITURE[kind].seats.length ? `+${FURNITURE[kind].seats.length} seats` : `+${FURNITURE[kind].ambience} ambience`) : ''; }
+    case 'recipe': return `${money(RECIPES[id as DrinkId].price)} a cup`;
+    case 'perk': return `+${Math.round(PERK.guests * 100)}% guests`;
+    default: return 'nicer room';
+  }
+}
+const keptShare = ({ till }: GameState['business']): number => (till && till.covered < till.due ? till.share : 1);
 export function createOfficeUi(): UiModule {
   const root = document.createElement('div');
   root.className = 'o-root';
@@ -45,19 +66,33 @@ export function createOfficeUi(): UiModule {
   /** Last pointer position over the 3D view, null over a panel. */
   let pointer: { x: number; y: number } | null = null, moved = false;
   const queue: Action[] = [];
+  /** The panel that opens next holds something new: show where. */
+  let point = false;
+  function pointOut(): void {
+    point = false;
+    const target = root.querySelector<HTMLElement>('.o-mate:has([data-testid="raise-staff"])') ?? root.querySelector<HTMLElement>('.o-body .o-fields, .o-body [data-testid^="tile-supplier"]')?.closest<HTMLElement>('.o-sec');
+    target?.scrollIntoView({ block: target.classList.contains('o-mate') ? 'center' : target.offsetHeight > 360 ? 'start' : 'end' });
+    target?.animate([{ background: 'transparent', boxShadow: '0 0 0 12px transparent', borderRadius: '6px' }, { background: 'rgb(156 203 95 / .16)', boxShadow: '0 0 0 12px rgb(156 203 95 / .16)', borderRadius: '6px' }, { background: 'transparent', boxShadow: '0 0 0 12px transparent', borderRadius: '6px' }], { duration: 900, iterations: 2 });
+  }
 
   const send = (action: Action) => { dirty = true; return ctx.dispatch(action); };
   function openTab(tab: Tab, branch?: string): void {
     ui.tab = tab;
+    point = ui.fresh.includes(tab) || (tab === 'staff' && state.business.branches.some((x) => x.staff.some((p) => p.morale < QUIT_MORALE)));
     ui.fresh = ui.fresh.filter((t) => t !== tab);
     ui.closed = false;
     ui.tool = ui.pick = ui.peek = null;
     ui.refusal = null;
     showTip(null);
     if (branch) ui.branchId = branch;
+    // The mark on the tab leads to the person it is about.
+    const leaver = tab === 'staff' && !ui.branchId ? state.business.branches.find((x) => x.staff.some((p) => p.morale < QUIT_MORALE)) : undefined;
+    if (leaver) ui.branchId = leaver.id;
     if (tab === 'city') ui.site ??= bestSite(state.business);
   }
   function run(command: Command): void {
+    ui.trip = 0;
+    ui.wide = false;
     apply(command);
     cardIn = 0;
     // Whoever is still deciding gets the full pause again.
@@ -79,7 +114,17 @@ export function createOfficeUi(): UiModule {
       case 'ui/trend': ui.trend = command.trend; return;
       case 'ui/reportBranch': ui.reportBranch = command.branchId; return;
       case 'ui/loan': ui.loan = command.amount; return;
-      case 'ui/batch': queue.push(...command.actions); ui.buyCount = 1; return drain();
+      case 'ui/batch': {
+        queue.push(...command.actions);
+        ui.buyCount = 1;
+        // Nine cafes at once deserve the whole map, not the panel.
+        const many = command.actions.length, first = command.actions[0];
+        drain();
+        ui.trip = TRIP_SECONDS + many * 0.13;
+        ui.wide = true;
+        if (first.type === 'office/buyBranch') toasts.show({ big: true, title: `${many} new cafes!`, text: `${DISTRICTS[first.district - 1].name} belongs to you`, art: districtArt(first.district, 7, many) });
+        return;
+      }
       case 'ui/pick': return select(command.pick);
       case 'ui/build': {
         const spot = ui.pick?.kind === 'cell' ? spotAt(state.business, command.kind, ui.pick) : null;
@@ -101,8 +146,14 @@ export function createOfficeUi(): UiModule {
         return;
       }
       default: {
-        const done = send(command);
-        if (command.type !== 'office/promote' || !done.ok) return;
+        const from = findBranch(state.business, state.business.homeBranchId)?.name ?? '';
+        if (!send(command).ok) return;
+        if (command.type === 'office/chooseBranch' && state.phase === 'office') {
+          const to = findBranch(state.business, command.branchId)!;
+          ui.closed = true;
+          toasts.show({ title: to.name, text: `Your head barista left ${from} for this one`, art: districtArt(to.district, 3, 3) });
+        }
+        if (command.type !== 'office/promote') return;
         const s = findBranch(state.business, command.branchId)?.staff.find((x) => x.id === command.staffId);
         if (s) toasts.show({ big: true, title: 'Level up!', text: `${s.name}: ${STAFF_LEVELS[(s.level ?? 1) - 1]}`, art: face(s.look) });
       }
@@ -123,38 +174,77 @@ export function createOfficeUi(): UiModule {
   const element = (e: Event) => (e.target instanceof Element ? e.target : null);
   root.addEventListener('click', (e) => {
     const target = element(e)?.closest<HTMLElement>('[data-cmd]');
+    quiet = element(e)?.closest<HTMLElement>('[data-tip]') ?? null;
+    showTip(null);
     if (target && !target.hasAttribute('disabled')) run(JSON.parse(target.dataset.cmd!) as Command);
   });
   root.addEventListener('change', (e) => {
     const select = element(e)?.closest<HTMLSelectElement>('select[data-change]');
     if (select) run({ type: 'ui/branch', branchId: select.value });
   });
-  function showTip(text: string | null, x = 0, y = 0): void {
+  /** What the pointer rests on, and what was just clicked: a click is an answer, so its hint stays away. */
+  let hinted: HTMLElement | null = null, quiet: HTMLElement | null = null;
+  function showTip(text: string | null, x = 0, y = 0, beside = false, below = false, right = false): void {
     tip.hidden = !text;
     if (!text) return;
     if (tip.textContent !== text) tip.textContent = text;
+    if (right) { tip.style.transform = `translate(${Math.min(x + 10, innerWidth - tip.offsetWidth - 8)}px, ${Math.max(tip.offsetHeight / 2 + 8, y)}px) translate(0, -50%)`; return; }
+    if (beside) { tip.style.transform = `translate(${x}px, ${y}px) translate(calc(-100% - 10px), -50%)`; return; }
     const half = tip.offsetWidth / 2 + 8;
+    if (below) { tip.style.transform = `translate(${Math.min(innerWidth - half, Math.max(half, x))}px, ${y + 14}px) translate(-50%, 0)`; return; }
     tip.style.transform = `translate(${Math.min(innerWidth - half, Math.max(half, x))}px, ${Math.max(tip.offsetHeight + 10, y)}px) translate(-50%, calc(-100% - 8px))`;
   }
   root.addEventListener('pointerover', (e) => {
     const peek = (element(e)?.closest<HTMLElement>('[data-peek]')?.dataset.peek ?? null) as FurnitureKind | null;
     if (peek !== ui.peek) { ui.peek = peek; dirty = true; }
     const target = element(e)?.closest<HTMLElement>('[data-tip]');
-    if (!target) return showTip(null);
-    const box = target.getBoundingClientRect();
-    showTip(target.getAttribute('data-tip'), box.left + box.width / 2, box.top);
+    if (target !== quiet) quiet = null;
+    hinted = target ?? null;
+    hint();
   });
-  root.addEventListener('pointerleave', () => showTip(null));
+  function hint(): void {
+    if (!hinted?.isConnected || hinted === quiet) return showTip(null);
+    const box = hinted.getBoundingClientRect(), text = hinted.getAttribute('data-tip'), corner = hinted.closest('.o-corner > *');
+    if (hinted.closest('.o-top')) { showTip(text, box.left + box.width / 2, box.bottom, false, true); return; }
+    const panel = hinted.closest('.o-menu:not(.m-shop, .m-city)');
+    if (panel) { showTip(text, panel.getBoundingClientRect().right, box.top + box.height / 2, false, false, true); return; }
+    if (corner) showTip(text, corner.getBoundingClientRect().left, box.top + box.height / 2, true);
+    else showTip(text, box.left + box.width / 2, box.top);
+  }
+  root.addEventListener('pointerleave', () => { hinted = null; showTip(null); });
 
   /** Something earned travels from the guest to the place that counts it. */
-  function fly(kind: string, text: string, from: PickId, to: string): void {
+  function fly(kind: string, text: string, from: PickId, to: string, side = 0): void {
     const start = ctx.project(from), box = root.querySelector(to)?.getBoundingClientRect();
     if (state.phase !== 'shift' || !start?.visible || !box || onMap()) return;
+    start.x += side;
     const node = Object.assign(document.createElement('span'), { className: `o-fly ${kind}`, textContent: text });
     node.setAttribute('aria-hidden', 'true');
     root.append(node);
-    const x = box.left + 24, y = box.top + box.height / 2;
-    node.animate([{ transform: `translate(${start.x}px, ${start.y - 60}px) scale(.6)`, opacity: 0 }, { transform: `translate(${start.x}px, ${start.y - 90}px) scale(1.25)`, opacity: 1, offset: 0.25 }, { transform: `translate(${start.x}px, ${start.y - 90}px) scale(1.1)`, opacity: 1, offset: 0.45 }, { transform: `translate(${x}px, ${y}px) scale(.6)`, opacity: 0.6 }], { duration: 1100, easing: 'ease-in-out' }).finished.finally(() => node.remove());
+    const x = box.left + 8, y = box.top + box.height / 2;
+    node.animate([{ transform: `translate(${start.x}px, ${start.y - 60}px) scale(.6)`, opacity: 0 }, { transform: `translate(${start.x}px, ${start.y - 90}px) scale(1.25)`, opacity: 1, offset: 0.25 }, { transform: `translate(${start.x}px, ${start.y - 90}px) scale(1.1)`, opacity: 1, offset: 0.45 }, { transform: `translate(${x}px, ${y}px) scale(.35)`, opacity: 0 }], { duration: 1100, easing: 'ease-in-out' }).finished.finally(() => node.remove());
+  }
+  const HELLO_REACH = 62;
+  /** The guest under the pointer. Heads are far above the picked floor, so distance on screen decides. */
+  function guestAt(at: { x: number; y: number }): number | null {
+    let best: number | null = null, near = HELLO_REACH;
+    for (const c of state.shift?.customers ?? []) {
+      const p = c.stage === 'gone' || c.stage === 'queueing' ? null : ctx.project(`customer:${c.id}`), away = p?.visible ? Math.hypot(p.x - at.x, p.y + 34 - at.y) : Infinity;
+      if (away < near) { near = away; best = c.id; }
+    }
+    return best;
+  }
+  function greet(): void {
+    const id = pointer && guestAt(pointer);
+    if (id !== null && !state.business.till?.greeted.includes(id)) send({ type: 'office/greet', customerId: id });
+  }
+  function hello(id: number): void {
+    const p = ctx.project(`customer:${id}`), guest = state.shift?.customers.find((c) => c.id === id);
+    if (!p?.visible || !guest) return;
+    const node = Object.assign(document.createElement('span'), { className: 'o-fly o-hello', textContent: `${guest.name.split(' ')[0]}: ${HELLOS[id % HELLOS.length]}` });
+    root.append(node);
+    node.animate([{ transform: `translate(${p.x}px, ${p.y - 40}px) translate(-50%, 0) scale(.6)`, opacity: 0 }, { transform: `translate(${p.x}px, ${p.y - 62}px) translate(-50%, 0)`, opacity: 1, offset: 0.12 }, { transform: `translate(${p.x}px, ${p.y - 66}px) translate(-50%, 0)`, opacity: 1, offset: 0.85 }, { transform: `translate(${p.x}px, ${p.y - 80}px) translate(-50%, 0)`, opacity: 0 }], { duration: 2200 }).finished.finally(() => node.remove());
+    fly('o-star', '★', `customer:${id}`, '[data-testid="tip-jar"]');
   }
   /** Takings of the other cafes drop in under the cash. */
   function bonus(text: string): void {
@@ -162,7 +252,15 @@ export function createOfficeUi(): UiModule {
     if (!box) return;
     const node = Object.assign(document.createElement('span'), { className: 'o-fly o-bonus num', textContent: text });
     root.append(node);
-    node.animate([{ transform: `translate(${box.left - 20}px, ${box.bottom + 46}px)`, opacity: 0 }, { opacity: 1, offset: 0.15 }, { opacity: 1, offset: 0.7 }, { transform: `translate(${box.left - 20}px, ${box.bottom + 2}px)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.finally(() => node.remove());
+    node.animate([{ transform: `translate(${box.right + 44}px, ${box.top - 2}px)`, opacity: 0 }, { transform: `translate(${box.right + 14}px, ${box.top - 2}px)`, opacity: 1, offset: 0.15 }, { transform: `translate(${box.right + 14}px, ${box.top - 2}px)`, opacity: 1, offset: 0.75 }, { transform: `translate(${box.right - 10}px, ${box.top - 2}px) scale(.6)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.finally(() => node.remove());
+  }
+  /** A gain pops up under the number it changed. */
+  function gain(text: string, to: string): void {
+    const box = root.querySelector(to)?.getBoundingClientRect();
+    if (!box) return;
+    const node = Object.assign(document.createElement('span'), { className: 'o-fly o-bonus num', textContent: text });
+    root.append(node);
+    node.animate([{ transform: `translate(${box.left}px, ${box.bottom + 40}px) scale(.6)`, opacity: 0 }, { transform: `translate(${box.left}px, ${box.bottom + 14}px) scale(1.3)`, opacity: 1, offset: 0.2 }, { transform: `translate(${box.left}px, ${box.bottom + 14}px)`, opacity: 1, offset: 0.75 }, { transform: `translate(${box.left}px, ${box.bottom - 6}px) scale(.7)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.finally(() => node.remove());
   }
   /** Cash counts up or down to its new value. */
   let cashShown: number | null = null;
@@ -175,10 +273,12 @@ export function createOfficeUi(): UiModule {
     if (node.textContent !== text) node.textContent = text;
     node.classList.toggle('up', gap > 3);
     node.classList.toggle('down', gap < -3);
+    node.classList.toggle('o-bad', target < 0);
   }
 
   /** The room can be clicked whenever it shows, before opening and during the day. */
-  const inRoom = () => (state?.phase === 'office' || state?.phase === 'shift') && !onMap();
+  const inOffice = () => state?.phase === 'office' || state?.phase === 'shift';
+  const inRoom = () => inOffice() && !onMap();
   function turn(): void {
     const { tool } = ui;
     if (!tool) return;
@@ -248,10 +348,12 @@ export function createOfficeUi(): UiModule {
     const person = hovered?.startsWith('staff:') ? homeBranch(state.business).staff.find((s) => s.role === hovered!.slice(6))?.name : hovered === 'player' ? 'Head barista' : null;
     showTip(ui.tool ? ui.refusal ?? previewOf(state.business, ui.tool).problem : standing ? FURNITURE[standing.kind].name : person ?? null, pointer.x, pointer.y - 8);
   }
-  const onMove = (e: PointerEvent) => { pointer = e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY } : null; moved = true; };
+  let read = 0;
+  const onMove = (e: PointerEvent) => { if (e.type === 'pointerdown' && ui.trip > 0) { ui.trip = 0; dirty = true; } if (e.target instanceof Element && e.target.closest('.o-menu, .o-dock, .o-desk, .o-report')) read = READING_SECONDS; pointer = e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY } : null; moved = true; };
   const running = () => state?.phase === 'office' || state?.phase === 'shift' || state?.phase === 'report';
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && inRoom() && (ui.tool || ui.pick)) { if (!e.repeat) run({ type: 'ui/putDown' }); return; }
+    if (e.key === 'Escape' && inOffice() && !ui.closed && !state.clock.paused) { if (!e.repeat) run({ type: 'ui/close' }); return; }
     if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && running() && !e.repeat) { send({ type: 'shell/setPaused', paused: !state.clock.paused }); return; }
     if (!inRoom() || !ui.tool || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === 'r' || e.key === 'R') run({ type: 'ui/turn' });
@@ -268,15 +370,16 @@ export function createOfficeUi(): UiModule {
     showTip(point?.visible ? `${DISTRICTS[site.district - 1].name} ${site.site + 1}: ${owned ? owned.healthReason : b.districts[site.district - 1].status === 'locked' ? 'locked' : money(branchCost(site.district))}` : null, point?.x, point?.y);
   }
   /** The map shows while the Map panel is open, the cafe otherwise. */
-  const onMap = () => (state?.phase === 'office' || state?.phase === 'shift') && !ui.closed && ui.tab === 'city';
+  const onMap = () => ui.trip > 0 ? running() : (state?.phase === 'office' || state?.phase === 'shift') && !ui.closed && ui.tab === 'city';
   function syncWorld(): void {
-    if (state.phase !== 'office' && state.phase !== 'shift') return;
+    if (!running()) return;
     const camera = onMap() ? 'map' : 'counter';
     if (state.view.camera !== camera) ctx.dispatch({ type: 'shell/setCamera', camera });
     const ghost = inRoom() ? ghostNow() : null;
     if (!sameGhost(state.view.ghost, ghost)) ctx.dispatch({ type: 'shell/setGhost', ghost });
     const now = state.view.selectedSite, want = onMap() ? ui.site : null;
-    if (want && (now?.district !== want.district || now.site !== want.site)) ctx.dispatch({ type: 'shell/selectSite', ...want });
+    const closeUp = ui.trip > 0 && !ui.wide;
+    if (want && (now?.district !== want.district || now.site !== want.site || !!now.closeUp !== closeUp)) ctx.dispatch({ type: 'shell/selectSite', ...want, closeUp });
     else if (!want && now) ctx.dispatch({ type: 'shell/clearSite' });
   }
   function ghostNow(): DecorGhost | null {
@@ -302,7 +405,7 @@ export function createOfficeUi(): UiModule {
     switch (state.phase) {
       case 'title': return titleView(context);
       case 'office': case 'shift': return officeView(context);
-      case 'report': return reportView(context);
+      case 'report': return ui.trip > 0 ? h`<div></div>` : reportView(context);
       case 'ending': return endingView(context);
       case 'gameover': return gameOverView(context);
       default: return null;
@@ -313,8 +416,9 @@ export function createOfficeUi(): UiModule {
     syncWorld();
     const next = view();
     root.classList.toggle('empty', !next);
+    root.classList.toggle('trip', ui.trip > 0);
     // Opening the doors must not redraw the panel the boss is reading.
-    const group = state.phase === 'shift' ? 'office' : state.phase;
+    const group = state.phase === 'shift' ? 'office' : ui.trip > 0 ? 'trip' : state.phase;
     if (shown !== group) { screen.replaceChildren(); showTip(null); }
     shown = group;
     if (next) patch(screen, next);
@@ -333,16 +437,23 @@ export function createOfficeUi(): UiModule {
       if (state !== next) dirty = true;
       state = next;
       if (queue.length) drain();
+      if (ui.trip > 0 && !next.clock.paused && (ui.trip -= dt) <= 0) { dirty = true; ui.wide = false; toasts.clear(); }
+      // Nobody loses the page they are reading to the countdown.
+      read -= dt;
+      if ((read > 0 || ui.trip > 0) && (next.phase === 'office' || next.phase === 'report') && !next.auto.held && next.auto.left < READING_SECONDS) send({ type: 'shell/setAuto', held: false });
       if (moved && inRoom() && ui.tool) aim(cellOf(hovered));
       moved = false;
       // The doors stay shut while a piece of furniture is in hand and the boss is here.
       if (next.phase === 'office' && ui.tool && !document.hidden && document.hasFocus() && !next.auto.held && next.auto.left < AUTO.officeSeconds / 2) send({ type: 'shell/setAuto', held: false });
       if ((cardIn -= dt) <= 0) {
         cardIn = CARD_SECONDS;
-        patch(card, next.phase === 'office' || next.phase === 'shift' ? h`<div class="o-corner">${next.phase === 'office' ? requestCard(next.business) : ''}${runCard(next)}</div>` : h``);
+        patch(card, next.phase === 'office' || next.phase === 'shift' ? h`<div class="o-corner">${next.phase === 'office' && !onMap() ? requestCard(next.business) : ''}${next.phase === 'shift' ? chanceCard(next) : ''}${runCard(next)}</div>` : h``);
         if (next.phase === 'report') dirty = true;
       }
       if (dirty) draw();
+      if (point) pointOut();
+      if (hinted) hint();
+      if (next.phase === 'shift' && !onMap() && !ui.tool && pointer) document.querySelector('canvas')!.style.cursor = guestAt(pointer) !== null ? 'pointer' : '';
       countCash(dt);
       if (inRoom()) decorTip();
       placeBubbles();
@@ -361,21 +472,51 @@ export function createOfficeUi(): UiModule {
         toasts.clear();
       } else if (event.type === 'phaseChanged') {
         root.querySelectorAll('.o-fly').forEach((n) => n.remove());
-        const { tab, closed, branchId, site, open, trend, pick, fresh } = ui;
-        ui = { ...createUiState(), tab, closed, branchId, site, open, trend, pick, fresh };
-        toasts.clear();
+        const { tab, closed, branchId, site, open, trend, pick, fresh, working, trip } = ui;
+        ui = { ...createUiState(), tab, closed, branchId, site, open, trend, pick, fresh, working, trip };
+        ui.open = { ...open, report: false };
+        if (event.to !== 'shift') toasts.clear();
+      }
+      if (event.type === 'phaseChanged' && event.from === 'report') ui.working = [];
+      if (event.type === 'branchOpened' && next.phase !== 'ending' && !queue.length) {
+        const place = siteOf(`branch:${event.branchId}`);
+        if (place) ui.site = place;
+        if (!onMap() && (event.count <= TRIPS_UNTIL || place?.site === 0 || next.business.milestones.includes(event.count))) ui.trip = TRIP_SECONDS;
       }
       if (event.type === 'systemUnlocked' && NEWS_TABS[event.system] && !ui.fresh.includes(NEWS_TABS[event.system]!)) ui.fresh.push(NEWS_TABS[event.system]!);
-      if (event.type === 'drinkServed') fly('o-coin', CURRENCY, `customer:${event.customerId}`, '[data-testid="cash"]');
+      if (event.type === 'drinkServed' && next.business.week === 1 && next.shift?.totals.served === 1) toasts.show({ title: `1 guest = ${ORDERS_PER_CUSTOMER}`, text: 'Each one you see stands for a crowd', art: optionArt('roster', 'full') });
+      if (event.type === 'drinkServed') {
+        const whole = (event.paid + event.tip) * ORDERS_PER_CUSTOMER, kept = whole * keptShare(next.business);
+        if (whole - kept > 1) fly('o-coin bill', money(whole - kept), `customer:${event.customerId}`, '[data-testid="costs"]', -34);
+        if (kept > 1) fly('o-coin', `+${money(kept)}`, `customer:${event.customerId}`, '[data-testid="cash"]', whole - kept > 1 ? 34 : 0);
+      }
+      if (event.type === 'greeted') hello(event.customerId);
+      if (event.type === 'chanceTaken') {
+        const e = chanceEffects(next.business, event.kind)[event.choice];
+        if (e.cash) gain(`${e.cash > 0 ? '+' : ''}${money(e.cash)}`, '[data-testid="cash"]');
+        if (e.stars) gain('★ up', '[data-testid="rating"]');
+        if (e.jar) gain(`+${e.jar} ★`, '[data-testid="tip-jar"]');
+        if (e.morale) toasts.show({ title: e.morale > 0 ? 'The team is happier' : 'The team is tired', text: `Mood ${e.morale > 0 ? '+' : '−'}${Math.round(Math.abs(e.morale) * 100)}. Happy people work better and stay`, bad: e.morale < 0 });
+      }
       if (event.type === 'guestRated') fly('o-star', '★'.repeat(event.stars), `customer:${event.customerId}`, '[data-testid="tip-jar"]');
-      if (event.type === 'branchTill') bonus(`+${money(event.amount)} ${findBranch(next.business, event.branchId)?.name ?? ''}`);
+      if (event.type === 'branchTill') bonus(`+${money(event.amount)}${innerWidth >= WIDE ? ` ${findBranch(next.business, event.branchId)?.name ?? ''}${event.cafes > 1 ? ` and ${event.cafes - 1} more` : ''}` : ''}`);
       if (next.phase === 'title' || (event.type === 'actionRejected' && event.action.startsWith('shift/'))) return;
-      const toast = toastFor(event, next);
+      const toast = event.type === 'branchOpened' && ui.wide ? null : toastFor(event, next);
       if (toast) toasts.show(toast);
+      if (event.type === 'purchase' && toast?.art && toast.title && event.what !== 'help' && event.what !== 'raise') ui.working = [...ui.working, { what: event.what, id: event.id, name: event.what === 'course' ? COURSES[next.business.courses - 1].name : toast.title, art: toast.art, gain: gainOf(event.what, event.id, next.business) }];
+      if (event.type === 'branchOpened') {
+        const cafes = Number(ui.working.find((x) => x.what === 'branch')?.id ?? 0) + 1, x = findBranch(next.business, event.branchId);
+        ui.working = [{ what: 'branch', id: String(cafes), name: 'New cafes', art: districtArt(x?.district ?? 1, 3, 3), gain: `${cafes} cafe${cafes > 1 ? 's' : ''}` }, ...ui.working.filter((b) => b.what !== 'branch')];
+      }
+      if (event.type === 'purchase' && event.what === 'course') gain(`+${Math.round(drinkQuality(next.business) * 100) - Math.round((drinkQuality(next.business) - BARISTA.lift) * 100)}%`, '[data-testid="quality"]');
     },
     onPick(id, kind) {
       if (kind === 'hover' && inRoom()) { hovered = id; moved = true; return; }
-      if (kind === 'down' && inRoom()) return press(id);
+      if (kind === 'down' && inRoom()) {
+        const guest = state.phase === 'shift' && !ui.tool && pointer && id !== 'player' && !id?.startsWith('staff:') ? guestAt(pointer) : null;
+        if (guest !== null && !state.business.till?.greeted.includes(guest)) return greet();
+        return press(id);
+      }
       if (!onMap()) return;
       if (kind === 'hover') { hovered = id; if (!id) showTip(null); }
       const site = kind === 'down' ? siteOf(id) : null;

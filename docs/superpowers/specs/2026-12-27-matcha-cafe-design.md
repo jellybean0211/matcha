@@ -82,7 +82,7 @@ The city has 10 districts with 10 branch sites each. You fill one district befor
 
 | Rule | Value |
 |---|---|
-| Cost of a branch | RM7,000 × 1.36^(district − 1). About RM111,000 in district 10 |
+| Cost of a branch | RM7,000 × 1.56^(district − 1). About RM383,000 in district 10. Opening stock is included |
 | District multiplier | 1.0 in district 1, +0.05 per district, 1.45 in district 10 |
 | Opening ramp | 80% of normal demand in week 1, 90% in week 2, then 100% |
 | Branch drink quality | 60% house standard + 40% staff skill |

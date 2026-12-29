@@ -58,7 +58,11 @@ function boot(pipeline: Pipeline): void {
   }
   function initialState(): GameState {
     const fixture = params.get('fixture') as FixtureName | null;
-    if (fixture && FIXTURES.includes(fixture)) return Object.assign(makeFixture(fixture, Number.isFinite(seedParam) ? seedParam : 1), { clock: { tick: 0, paused: false, speed: fixedSpeed ?? 1 } });
+    if (fixture && FIXTURES.includes(fixture)) {
+      const s = makeFixture(fixture, Number.isFinite(seedParam) ? seedParam : 1);
+      s.clock = { tick: 0, paused: false, speed: fixedSpeed ?? s.settings.speed };
+      return s;
+    }
     const loaded = readSave();
     if (loaded.kind === 'ok') {
       const s = loaded.state;
@@ -98,7 +102,7 @@ function boot(pipeline: Pipeline): void {
     if (state.phase === from) return;
     // The 100th cafe can be bought in the middle of a week. That week starts again after the ending.
     if (state.phase !== 'shift') { state.shift = null; businessSim.closeTill(state.business); }
-    state.auto = { left: state.phase === 'report' ? AUTO.reportSeconds : AUTO.officeSeconds, held: state.phase === 'office' && state.business.week === 1 && !state.business.history.length };
+    state.auto = { left: state.phase !== 'report' ? AUTO.officeSeconds : state.business.history.length <= AUTO.slowReports ? AUTO.slowSeconds : AUTO.reportSeconds, held: state.phase === 'office' && state.business.week === 1 && !state.business.history.length };
     emit({ type: 'phaseChanged', from, to: state.phase });
     setCamera(state.phase === 'ending' ? 'flyover' : 'counter');
   }
@@ -119,12 +123,12 @@ function boot(pipeline: Pipeline): void {
 
   function startShift(): ActionResult {
     if (state.phase !== 'office') return fail('Finish what you are doing first.');
-    const setup = businessSim.prepareShift(state, emit);
+    const cash = state.business.cash, setup = businessSim.prepareShift(state, emit);
     state.shift = shiftSim.create(setup);
     state.phase = 'shift';
     state.view.ghost = null;
     emit({ type: 'shiftStarted', week: setup.week, branchId: setup.branchId });
-    businessSim.openTill(state.business, setup.branchId, emit);
+    businessSim.openTill(state.business, setup.branchId, cash - state.business.cash);
     return OK;
   }
   function apply(action: Action): ActionResult {
@@ -160,7 +164,7 @@ function boot(pipeline: Pipeline): void {
         return OK;
       case 'shell/setAuto': state.auto = { left: state.phase === 'report' ? AUTO.reportSeconds : AUTO.officeSeconds, held: action.held }; return OK;
       case 'shell/setCamera': setCamera(action.camera); return OK;
-      case 'shell/selectSite': state.view.selectedSite = { district: action.district, site: action.site }; return OK;
+      case 'shell/selectSite': state.view.selectedSite = { district: action.district, site: action.site, closeUp: action.closeUp }; return OK;
       case 'shell/setGhost': state.view.ghost = action.ghost; return OK;
       case 'shell/clearSite': state.view.selectedSite = null; return OK;
       default: {
@@ -264,7 +268,8 @@ function boot(pipeline: Pipeline): void {
         tell(id, 'hover');
       }
     }
-    if (draw) pipeline.render(sceneNow(), rig.camera, view.night, rig.tilt);
+    // The UI may have changed the view after the worlds moved their cameras, so this frame still shows the old one.
+    if (draw) pipeline.render(onMap ? mapScene : streetScene, rig.camera, view.night, rig.tilt);
   }
   let wasMap = isMapView(state.view.camera);
   let last = performance.now(), owed = 0;

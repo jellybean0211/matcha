@@ -141,13 +141,14 @@ export function promote(b: BusinessState, branchId: string, staffId: string): Ac
   lift(s, PROMOTION.morale);
   return OK;
 }
-export function raise(b: BusinessState, branchId: string, staffId: string): ActionResult {
+export function raise(b: BusinessState, branchId: string, staffId: string, emit: Emit): ActionResult {
   const s = memberOf(b, branchId, staffId)?.s;
   if (!s) return fail('This person does not work here.');
   const allowed = canRaise(b, s);
   if (!allowed.ok) return allowed;
   s.wage = Math.round(s.wage * RAISE.wage);
   lift(s, RAISE.morale);
+  emit({ type: 'purchase', what: 'raise', id: s.name, cost: 0 });
   return OK;
 }
 /** Fills empty roles by policy. Nobody hand-picks these people, so they start at lower skill. */

@@ -6,11 +6,13 @@ import { makeRandom, pick } from '../../rng';
 import { FLOOR_H } from './layout';
 
 const W = 26, D = 20, CX = 0, CZ = -11;
+const tiles = (color: number) => (b: BrickBatch): void => {
+  const rand = makeRandom(6);
+  for (let c = 0; c < 13; c++) for (let r = 0; r < 10; r++) b.block(-12 + c * 2, -0.2, -20 + r * 2, 1.95, 0.2, 1.95, { color: shade(color, (rand() - 0.5) * 0.045) });
+};
+const bricks = (color: number, dark: number, edge: number) => (b: BrickBatch, w: number): void => { brickWall(b, { w, h: FLOOR_H, color, accents: [edge, dark], finish: 'matte', seed: 11 + w }); };
 const FLOOR: Record<FloorId, (b: BrickBatch) => void> = {
-  charcoal(b) {
-    const rand = makeRandom(6);
-    for (let c = 0; c < 13; c++) for (let r = 0; r < 10; r++) b.block(-12 + c * 2, -0.2, -20 + r * 2, 1.95, 0.2, 1.95, { color: shade(0x474d50, (rand() - 0.5) * 0.045) });
-  },
+  charcoal: tiles(0x474d50), sage: tiles(0x66755f), sand: tiles(0x9a8568),
   'dark-oak'(b) {
     const rand = makeRandom(9);
     for (let row = 0; row < 20; row++) for (let i = -1; i < 7; i++) {
@@ -42,7 +44,7 @@ const FLOOR: Record<FloorId, (b: BrickBatch) => void> = {
 };
 /** Each wall is drawn in its own frame: x along it, y up, +z into the room. */
 const WALL: Record<WallId, (b: BrickBatch, w: number) => void> = {
-  'black-brick'(b, w) { brickWall(b, { w, h: FLOOR_H, color: 0x2a2e30, accents: [PALETTE.blackEdge, 0x1c1f20], finish: 'matte', seed: 11 + w }); },
+  'black-brick': bricks(0x2a2e30, 0x1c1f20, PALETTE.blackEdge), 'navy-brick': bricks(0x2b4262, 0x22354f, 0x36527a), 'plum-brick': bricks(0x5a3048, 0x472538, 0x6d3d59), 'forest-brick': bricks(0x2c4a38, 0x223a2c, 0x385c47),
   'slat-wood'(b, w) {
     b.block(0, 0, -0.2, w, FLOOR_H, 0.2, { color: 0x15110e, finish: 'matte' });
     const n = w * 2;
@@ -59,13 +61,13 @@ const WALL: Record<WallId, (b: BrickBatch, w: number) => void> = {
   },
   'moss-wall'(b, w) {
     b.block(0, 0, -0.2, w, FLOOR_H, 0.24, { color: 0x1e3018, finish: 'matte' });
-    const rand = makeRandom(8), n = Math.round(w * 26), greens = [0x3f7a2e, 0x579a3c, 0x2f6428, 0x78b04a, 0x8fbf5c];
+    const rand = makeRandom(8), n = Math.round(w * 40), greens = [0x3f7a2e, 0x579a3c, 0x2f6428, 0x78b04a, 0x8fbf5c];
     for (let i = 0; i < n; i++) {
       const x = (rand() - 0.5) * (w - 0.8), y = 0.2 + rand() * (FLOOR_H - 0.7);
-      b.leaf(x, y, 0.05, 0.8 + rand() * 0.7, { color: greens[Math.floor((Math.sin(x * 0.7) + Math.cos(y * 0.9 + x * 0.3) + 2) * 0.9 + rand() * 1.3) % 5], rot: [-0.5 - rand() * 0.7, (rand() - 0.5) * 2.4, rand() * 6.3] });
+      b.leaf(x, y, 0, 0.45 + rand() * 0.35, { color: greens[Math.floor((Math.sin(x * 0.7) + Math.cos(y * 0.9 + x * 0.3) + 2) * 0.9 + rand() * 1.3) % 5], rot: [-0.5 - rand() * 0.7, (rand() - 0.5) * 2.4, rand() * 6.3] });
     }
-    for (let i = 0; i < w; i++) b.sphere((rand() - 0.5) * (w - 2), 0.8 + rand() * (FLOOR_H - 2), 0.05, 0.45 + (i % 3) * 0.12, { color: greens[i % 5], faceted: true, finish: 'matte' });
-    for (let i = 0; i < w * 0.7; i++) b.sphere((rand() - 0.5) * (w - 1), 1 + rand() * (FLOOR_H - 2), 0.5, 0.13, { color: i % 2 ? PALETTE.white : 0xf0b8cc });
+    for (let i = 0; i < w; i++) b.sphere((rand() - 0.5) * (w - 2), 0.8 + rand() * (FLOOR_H - 2), -0.12, 0.3 + (i % 3) * 0.08, { color: greens[i % 5], faceted: true, finish: 'matte' });
+    for (let i = 0; i < w * 0.7; i++) b.sphere((rand() - 0.5) * (w - 1), 1 + rand() * (FLOOR_H - 2), 0.2, 0.1, { color: i % 2 ? PALETTE.white : 0xf0b8cc });
   },
 };
 const buildWalls = (id: WallId) => (b: BrickBatch) => {

@@ -14,10 +14,10 @@ export const stars = (value: number): Html =>
   h`<span class="o-stars" role="img" aria-label="${value.toFixed(1)} of 5 stars"><i style="width:${(value / 5) * 100}%">★★★★★</i>★★★★★</span>`;
 export const bar = (value: number, label: string, low = 0.4, icon?: GlyphId): Html =>
   h`<span class="o-bar ${value < low ? 'low' : ''}" role="img" aria-label="${label} ${percent(value)}" data-tip="${label} ${percent(value)}"><b>${icon ? glyph(icon) : label}</b><i><u style="width:${percent(Math.min(1, Math.max(0, value)))}"></u></i><em class="num">${Math.round(value * 100)}</em></span>`;
-export interface Choice { label: string; command: Command; active: boolean; id?: string; detail?: string; disabled?: boolean; art?: Html }
+export interface Choice { label: string; command: Command; active: boolean; id?: string; detail?: string; disabled?: boolean; art?: Html; chips?: Html | '' }
 export const segmented = (name: string, choices: Choice[]): Html =>
   h`<div class="o-seg ${choices.some((c) => c.art) ? 'art' : ''}" role="group" aria-label="${name}">${choices.map((c) =>
-    h`<button type="button" aria-pressed="${c.active ? 'true' : 'false'}" ${c.id ? h`data-testid="${c.id}"` : ''} ${c.detail ? h`data-tip="${c.detail}" aria-description="${c.detail}"` : ''} ${off(!!c.disabled)} ${on(c.command)}>${c.art ? h`<span class="o-art">${c.art}</span>` : ''}${c.label}</button>`)}</div>`;
+    h`<button type="button" aria-pressed="${c.active ? 'true' : 'false'}" ${c.id ? h`data-testid="${c.id}"` : ''} ${c.detail ? h`data-tip="${c.detail}" aria-description="${c.detail}"` : ''} ${off(!!c.disabled)} ${on(c.command)}>${c.art ? h`<span class="o-art">${c.art}</span>` : ''}${c.label}${c.chips ? h`<span class="o-chips">${c.chips}</span>` : ''}</button>`)}</div>`;
 export interface ButtonOptions { kind?: 'primary' | 'ghost' | 'plain'; id?: string; disabled?: boolean; small?: boolean; title?: string }
 export const button = (label: Part, command: Command, o: ButtonOptions = {}): Html =>
   h`<button type="button" class="btn ${o.kind === 'primary' ? 'btn-primary' : o.kind === 'ghost' ? 'btn-ghost' : ''} ${o.small ? 'o-small' : ''}" ${o.id ? h`data-testid="${o.id}"` : ''} ${o.title ? h`title="${o.title}"` : ''} ${off(!!o.disabled)} ${on(command)}>${label}</button>`;
@@ -46,7 +46,7 @@ export const talk = (t: Talk): Html => h`<div class="o-talk"><div class="o-speak
 export const empty = (text: string): Html => h`<div class="o-empty">${emptyArt}<p>${text}</p></div>`;
 const HEALTH_NAMES = { green: 'Healthy', amber: 'Problem', red: 'Losing money' } as const;
 const HEALTH_FACES = { green: 'smile', amber: 'meh', red: 'frown' } as const;
-export const health = (x: Branch): Html => h`<span class="o-health ${x.status === 'open' ? x.health : 'off'}">${glyph(x.status === 'open' ? HEALTH_FACES[x.health] : x.status === 'closed' ? 'lock' : 'clock')}${x.status === 'closed' ? 'Closed' : x.status === 'pending' ? 'Not opened yet' : HEALTH_NAMES[x.health]}</span>`;
+export const health = (x: Branch): Html => h`<span class="o-health ${x.status === 'open' ? x.health : 'off'}">${glyph(x.status === 'open' ? HEALTH_FACES[x.health] : x.status === 'closed' ? 'lock' : 'clock')}${x.status === 'closed' ? 'Closed' : x.status === 'pending' ? 'Getting ready to open' : HEALTH_NAMES[x.health]}</span>`;
 
 export function branchPicker(b: BusinessState, selected: string, label: string, id: string): Html {
   if (b.branches.length < 2) return h`<strong>${b.branches[0].name}</strong>`;
@@ -113,4 +113,5 @@ export function wordmark(text: string, className: string, color: string): Html {
   }));
   return h`<svg class="${className}" viewBox="0 0 ${text.length * 60 - 10} 73" role="img" aria-label="${text}"><defs><g id="o-stud-${text}"><rect y="2.6" width="10" height="10" fill="#000" opacity=".5"/><rect width="9.6" height="9.6" rx="1" fill="${color}"/><circle cx="4.8" cy="5.4" r="2.7" fill="#000" opacity=".22"/><circle cx="4.8" cy="4.6" r="2.7" fill="${color}"/><path d="M2.7 3.9 a2.4 2.4 0 0 1 3.8 -1" stroke="#fff" stroke-width=".7" fill="none" opacity=".5"/></g></defs>${cells}</svg>`;
 }
+export const confetti: Html = h`<span class="o-confetti" aria-hidden="true">${Array.from({ length: 24 }, (_, i) => h`<i style="--a:${i * 15 + (i % 3) * 5}deg;--d:${120 + ((i * 37) % 90)}px;--c:${['#9ccb5f', '#e6c25a', '#ec9fb2', '#8fc6dc'][i % 4]}"></i>`)}</span>`;
 export const peopleText = (n: number): string => count(n, 'person', 'people');

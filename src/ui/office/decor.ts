@@ -1,6 +1,6 @@
 /** The tool in the player's hand while decorating: a new piece, or one that already stands in the room. */
 import type { BusinessState, CafeLayout, DecorGhost, FurnitureKind, GridCell, PickId, PlacedItem, ScreenPoint } from '../../contract';
-import { FURNITURE, GRID, itemCells, layoutProblem, sameCell } from '../../floor';
+import { DOOR, FURNITURE, GRID, itemCells, layoutProblem, sameCell } from '../../floor';
 
 export type Rot = PlacedItem['rot'];
 export interface Tool {
@@ -17,12 +17,27 @@ export const itemOf = (b: BusinessState, id: string | null): PlacedItem | undefi
 export const itemAt = (b: BusinessState, cell: GridCell): PlacedItem | undefined => b.layout.items.find((i) => itemCells(i).some((c) => sameCell(c, cell)));
 export const pickUp = (item: PlacedItem, grabbed: Tool['grabbed']): Tool => ({ kind: item.kind, rot: item.rot, itemId: item.id, cell: null, grabbed });
 
-/** The first place in the room where a new piece fits without blocking anybody. */
+/** The cashier and the floor hand stand here. */
+const CREW: GridCell[] = [{ col: 11, row: 2 }, { col: 1, row: 9 }];
+/** Room to breathe: tables keep away from everything, decor hugs a wall away from the chairs. */
+function comfort(b: BusinessState, item: PlacedItem): number {
+  const cells = itemCells(item), others = b.layout.items.flatMap((i) => itemCells(i));
+  const near = Math.min(4, ...cells.flatMap((c) => others.map((o) => Math.max(Math.abs(c.col - o.col), Math.abs(c.row - o.row)))));
+  const wall = cells.some((c) => c.col === 0 || c.col === GRID.cols - 1), door = Math.min(3, ...cells.map((c) => Math.abs(c.col - DOOR.col) + (GRID.lastFreeRow - c.row)));
+  const table = FURNITURE[item.kind].seats.length > 0;
+  const crew = cells.some((c) => CREW.some((p) => Math.max(Math.abs(c.col - p.col), Math.abs(c.row - p.row)) <= 1));
+  return (crew ? -30 : 0) + Math.min(near, table ? 3 : 2) * 10 + (wall === table ? 0 : 6) + door * 2 + (item.rot === 0 ? 1 : 0) - (table ? 0 : item.row * 0.1);
+}
+/** The most comfortable place in the room where a new piece fits without blocking anybody. */
 export function freeSpot(b: BusinessState, kind: FurnitureKind): (GridCell & { rot: Rot }) | null {
+  let best: (GridCell & { rot: Rot }) | null = null, most = -Infinity;
   for (let row: number = GRID.firstFreeRow; row <= GRID.lastFreeRow; row++) for (let col = 0; col < GRID.cols; col++) for (const rot of [0, 1, 2, 3] as const) {
-    if (!layoutProblem({ ...b.layout, items: [...b.layout.items, { id: 'new', kind, col, row, rot }] })) return { col, row, rot };
+    const item: PlacedItem = { id: 'new', kind, col, row, rot };
+    if (layoutProblem({ ...b.layout, items: [...b.layout.items, item] })) continue;
+    const score = comfort(b, item);
+    if (score > most) { most = score; best = { col, row, rot }; }
   }
-  return null;
+  return best;
 }
 /** Turns and shifts a new piece until it covers this tile and blocks nobody. */
 export function spotAt(b: BusinessState, kind: FurnitureKind, cell: GridCell): (GridCell & { rot: Rot }) | null {

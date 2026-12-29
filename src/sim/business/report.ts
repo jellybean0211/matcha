@@ -1,7 +1,7 @@
 /** Plain-language reasons for the weekly report. */
 import type { BranchReport, BusinessState, ChangeReason, PnL, PnLLine, ShiftResult } from '../../contract';
-import { SEASONS, WEATHER } from '../../data';
-import { calendar, clamp, formatMoney, seasonOf } from '../../selectors';
+import { ORDERS_PER_CUSTOMER, SEASONS, WEATHER } from '../../data';
+import { calendar, clamp, formatMoney, pnlTotal, seasonOf } from '../../selectors';
 import type { DemandFactors } from './books';
 import type { BranchWeek } from './week';
 
@@ -22,7 +22,7 @@ function salesReason(b: BusinessState, row: BranchReport, now: DemandFactors | u
     case 'ramp': return 'A new branch is finding its customers.';
     case 'events': return event ? `${event.replace(/[.!]$/, '')}.` : up ? 'Local events helped.' : 'The boost from last week ended.';
     case 'rival': return up ? 'The rival lost interest.' : 'The rival next door took customers.';
-    case 'room': return up ? 'A nicer room brought people in.' : 'Fewer seats, fewer guests.';
+    case 'room': return up ? row.handMade ? 'More seats and a nicer room.' : b.districts[Number(row.branchId.split('-')[1]) - 1]?.perks ? 'The district upgrade.' : 'More guests.' : 'Fewer seats, fewer guests.';
     case 'menu': return up ? 'The menu suits more people.' : 'A dearer menu brings fewer people, who spend more.';
     case 'stock': return up ? 'Everything was in stock again.' : 'Drinks were sold out.';
     case 'staff': return up ? 'The team was complete.' : row.handMade ? 'People gave up waiting.' : 'There were not enough hands.';
@@ -31,7 +31,7 @@ function salesReason(b: BusinessState, row: BranchReport, now: DemandFactors | u
 function lineReason(line: PnLLine, up: boolean, sales: string): string {
   switch (line) {
     case 'sales': return sales;
-    case 'tips': return up ? 'Guests tipped more.' : 'Tips were lower.';
+    case 'tips': return up ? 'Happy guests left tips.' : 'Tips were lower.';
     case 'refunds': return up ? 'Fewer refunds.' : 'More refunds and free drinks.';
     case 'ingredients': return up ? 'Less spent on ingredients.' : 'Ingredients cost more.';
     case 'waste': return up ? 'Less stock was thrown away.' : 'Expired or spoiled stock was thrown away.';
@@ -67,20 +67,35 @@ export function explainCompany(b: BusinessState, company: PnL, before: PnL | und
     return moved ? salesReason(b, moved, factors[moved.branchId], old[moved.branchId], up, first ? NORMAL_ORDERS : rowsBefore?.find((x) => x.branchId === moved.branchId)?.orders) : 'Sales changed.';
   };
   const list = differences(company, before ?? BASE, sales).filter((c) => !first || !['rent', 'overheads', 'wages'].includes(c.line));
-  const [ingredients, rest] = [list.filter((c) => c.line === 'ingredients'), list.filter((c) => c.line !== 'ingredients')];
-  return [...rest, ...ingredients].slice(0, 5);
+  const [ingredients, others] = [list.filter((c) => c.line === 'ingredients'), list.filter((c) => c.line !== 'ingredients')];
+  const isNew = (r: BranchReport) => !rowsBefore?.some((x) => x.branchId === r.branchId), added = first ? [] : rows.filter(isNew);
+  const oldHome = rowsBefore?.find((r) => r.handMade), left = oldHome && rows.find((r) => r.branchId === oldHome.branchId && !r.handMade);
+  if (added.length || left) {
+    const was = (r: BranchReport) => rowsBefore!.find((x) => x.branchId === r.branchId)!, kept = rows.filter((r) => !isNew(r));
+    const fresh = Math.round(added.reduce((n, r) => n + r.profit, 0)), tax = Math.round(company.tax - before!.tax), missed = left ? Math.round(left.profit - was(left).profit) : 0;
+    const rest = Math.round(pnlTotal(company) - pnlTotal(before!)) - fresh - tax - missed, others = kept.filter((r) => r !== left);
+    const list: ChangeReason[] = [
+      { line: 'sales', amount: fresh, text: added.length === 1 ? `Profit of ${added[0].name}.` : `Profit of ${added.length} new cafes.` },
+      { line: 'sales', amount: missed, text: left ? (missed < 0 ? `${left.name} misses your head barista.` : `${left.name} does fine alone.`) : '' },
+      { line: 'sales', amount: rest, text: others.length === 1 ? `${others[0].name}. ${others[0].biggestChange && others[0].biggestChange.amount > 0 === rest > 0 ? others[0].biggestChange.text : ''}`.trim() : 'Your other cafes.' },
+      { line: 'tax', amount: tax, text: tax < 0 ? 'More profit means more tax.' : 'Less tax.' },
+    ];
+    return list.filter((c) => c.amount !== 0);
+  }
+  if (first) return [{ line: 'sales' as const, amount: Math.round(company.sales + company.tips), text: 'Everything your guests paid.' }, { line: 'wages' as const, amount: Math.round(company.wages + company.rent + company.overheads), text: 'The team and the room.' }, ...ingredients.map((c) => ({ ...c, amount: Math.round(company.ingredients + company.waste), text: 'Milk, leaf and cups.' }))];
+  return [...others, ...ingredients].slice(0, 5);
 }
 
 /** Worst first. */
 export function writeNotes(b: BusinessState, result: ShiftResult, weeks: BranchWeek[], staffNotes: string[]): string[] {
   const bad: string[] = [], good: string[] = [];
   const { totals } = result;
-  const people = (n: number) => (n === 1 ? 'One person' : `${n} people`);
+  const people = (n: number) => `${(n * ORDERS_PER_CUSTOMER).toLocaleString('en-US')} guests`;
   const outOf = result.experiences.filter((e) => e.causes.includes('out-of-stock')).length;
-  if (totals.walkedOut > 0) bad.push(`${people(totals.walkedOut)} left your cafe without a drink. That is ${totals.walkedOut * 100} orders.`);
+  if (totals.walkedOut > 0) bad.push(`${people(totals.walkedOut)} left your cafe without a drink.`);
   if (totals.turnedAway > 0) bad.push(`${people(totals.turnedAway)} found every seat taken and walked on.`);
   if (outOf > 0) bad.push(`${people(outOf)} wanted something you had run out of.`);
-  if (totals.sentBack > 0) bad.push(totals.sentBack === 1 ? 'One drink was sent back.' : `${totals.sentBack} drinks were sent back.`);
+  if (totals.sentBack > 0) bad.push(`${(totals.sentBack * ORDERS_PER_CUSTOMER).toLocaleString('en-US')} drinks were sent back.`);
   const flaws = new Map<string, number>();
   for (const d of result.drinks) for (const f of d.flaws) flaws.set(f, (flaws.get(f) ?? 0) + 1);
   const worst = [...flaws].sort((x, y) => y[1] - x[1])[0];

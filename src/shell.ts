@@ -23,8 +23,10 @@ export function createShell(dispatch: (a: Action) => void): Shell {
     update(state) {
       muted = state.settings.muted;
       const label = muted ? 'Sound off' : 'Sound on';
-      if (mute.textContent !== label) {
-        mute.textContent = label;
+      if (mute.getAttribute('aria-label') !== label) {
+        mute.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9 h4 l5 -4 v14 l-5 -4 h-4 Z"/>${muted ? '<path d="M16.500 9.500 l5 5 M21.500 9.500 l-5 5"/>' : '<path d="M16.500 9 q2 3 0 6 M19 6.500 q4 5.500 0 11"/>'}</svg>`;
+        mute.setAttribute('aria-label', label);
+        mute.title = label;
         mute.setAttribute('aria-pressed', String(muted));
       }
       const text = state.boot.notice ?? '';

@@ -27,6 +27,7 @@ export type SupplierId = 'morning-leaf' | 'dockside' | 'green-hollow';
 export type SystemId =
   | 'core' | 'difficult-customers' | 'review-replies' | 'hiring' | 'suppliers' | 'contracts' | 'equipment'
   | 'policies' | 'district-managers' | 'inspections' | 'warehouse' | 'bulk-contracts' | 'rival';
+export type ChanceKind = 'tour' | 'film' | 'meeting' | 'music' | 'birthday' | 'break' | 'wedding' | 'school' | 'painter' | 'market' | 'runner' | 'chef' | 'gran' | 'dog';
 export type StaffRole = 'till' | 'floor' | 'wash';
 export type EquipmentKind = 'fridge' | 'kettle' | 'dishwasher';
 export type PayLevel = 'below' | 'market' | 'above';
@@ -44,8 +45,8 @@ export type StationId = 'sink' | 'shelf' | 'powder' | 'kettle' | 'whisk' | 'pour
 export type FurnitureKind =
   | 'table-one' | 'table-two' | 'booth-four' | 'bamboo-pot' | 'bonsai' | 'stone-lantern' | 'paper-lamp' | 'tea-shelf'
   | 'zen-garden' | 'koi-tank' | 'record-player' | 'cat-tree';
-export type FloorId = 'charcoal' | 'dark-oak' | 'checker' | 'tatami';
-export type WallId = 'black-brick' | 'slat-wood' | 'matcha-tile' | 'moss-wall';
+export type FloorId = 'charcoal' | 'sage' | 'sand' | 'dark-oak' | 'checker' | 'tatami';
+export type WallId = 'black-brick' | 'navy-brick' | 'plum-brick' | 'forest-brick' | 'slat-wood' | 'matcha-tile' | 'moss-wall';
 export interface GridCell { col: number; row: number }
 /** col and row are the smallest cell of the turned footprint. rot is in quarter turns. */
 export interface PlacedItem { id: string; kind: FurnitureKind; col: number; row: number; rot: 0 | 1 | 2 | 3 }
@@ -345,8 +346,15 @@ export interface BusinessState {
   contracts: SupplyContract[];
   /** Investments, minus money back from sales. `week` is the open week only. */
   capex: { total: Capex; week: Capex };
-  /** Open week only: what was already paid into or out of `cash` before the week closes. */
-  till: { paid: number; sales: number; rated: number[]; visits: number } | null;
+  /** Bills that came on top of the week's costs. They join the next week, so cash only falls when the boss buys something. */
+  owed?: number;
+  /** Open week only. `paid` is already in `cash` before the week closes, `due` is what the week will cost, `share` the part of each sale that is kept,
+   * `covered` what the costs already got, `kept` the rest, `others` what the other cafes hand over. */
+  till: { paid: number; sales: number; rated: number[]; visits: number; due: number; share: number; covered: number; kept: number; others: number; chances: number; greeted: number[]; handed: number; known: number } | null;
+  /** Somebody at the door with an offer. Gone when the shift clock reaches `until`. */
+  chance?: { kind: ChanceKind; until: number } | null;
+  /** What an investor owns, and what they were paid so far. */
+  investor?: { share: number; paid: number };
   /** Stars from guests. A full jar pays out. */
   jar: { have: number; filled: number };
   orders: PurchaseOrder[];
@@ -399,6 +407,9 @@ export interface Branch {
   equipment: Equipment[];
   health: 'green' | 'amber' | 'red';
   healthReason: string;
+  helpedWeek?: number;
+  /** How this cafe was decorated when it was last on screen. */
+  style?: { floor: FloorId; wall: WallId };
   lastProfit: number;
   /** Rival chain cafe nearby. */
   rivalNearby: boolean;
@@ -411,8 +422,12 @@ export interface DistrictState {
   attempts: number;
   manager: string | null;
   policyOverride: Partial<Policies> | null;
+  /** Upgrades for the whole district, bought in order. */
+  perks?: number;
 }
 export interface Staff {
+  /** The last week they came with a request. */
+  askedWeek?: number;
   id: string; name: string; look: MinifigLook; role: StaffRole;
   skill: number; speed: number; morale: number;
   /** Per week. */
@@ -496,6 +511,10 @@ export interface WeeklyReport {
   /** Tax and loan interest appear only here. */
   company: PnL; profit: number;
   cashBefore: number; cashAfter: number; loanPayment: number; capitalSpend: number;
+  /** Paid to the investor out of the profit. */
+  dividend?: number;
+  /** Cash on screen when the doors closed, and after everything was settled. */
+  cashShown?: { before: number; after: number };
   ratingBefore: number; ratingAfter: number;
   /** The house standard used for every branch row. It already includes this week's shift. */
   houseStandard: number;
@@ -523,6 +542,8 @@ export interface TestOverrides {
   /** The barista stands still, so a test can work the bar step by step. */
   manualBar?: boolean;
   /** 0 stops random events. */
+  /** Midday offers stay away while `eventChance` is 0, unless this is set. */
+  chances?: boolean;
   eventChance?: number;
 }
 export interface ForcedCustomer { type?: CustomerType; drink?: DrinkId; situation?: SituationId | null; at?: number }
@@ -545,7 +566,7 @@ export interface GameState {
   /** Owner: main. For the title screen and notices. `notice` is shown by the shell, not by UI modules. */
   boot: { hasSave: boolean; canSave: boolean; notice: string | null };
   /** Owner: main. `selectedSite` is for the map highlight. */
-  view: { camera: ViewId; selectedSite: { district: number; site: number } | null; ghost: DecorGhost | null };
+  view: { camera: ViewId; selectedSite: { district: number; site: number; closeUp?: boolean } | null; ghost: DecorGhost | null };
   /** Owner: shift sim. null outside the shift phase. */
   shift: ShiftState | null;
   /** Owner: business sim. */
@@ -596,9 +617,18 @@ export type BusinessAction =
   | { type: 'office/buyCourse' }
   /** The first site in an available district opens as pending and becomes homeBranchId. */
   | { type: 'office/buyBranch'; district: number; site: number }
+  /** The team visits a struggling cafe: cover, practice and a clean-up. */
+  | { type: 'office/helpBranch'; branchId: string }
+  | { type: 'office/takeChance'; choice: number }
+  | { type: 'office/buyPerk'; district: number }
+  /** The boss waves at a guest. One star each. */
+  | { type: 'office/greet'; customerId: number }
   | { type: 'office/sellBranch'; branchId: string }
   | { type: 'office/takeLoan'; amount: number }
   | { type: 'office/repayLoan' }
+  /** One slice of the company for cash now. */
+  | { type: 'office/sellShares' }
+  | { type: 'office/buyBackShares' }
   | { type: 'office/hire'; applicantId: string; branchId: string; role: StaffRole }
   | { type: 'office/fire'; branchId: string; staffId: string }
   /** One-off fee, higher wage, more skill. */
@@ -632,7 +662,7 @@ export type ShellAction =
   /** Also starts the countdown again, so nothing moves on under the boss's hands. */
   | { type: 'shell/setAuto'; held: boolean }
   | { type: 'shell/setCamera'; camera: ViewId }
-  | { type: 'shell/selectSite'; district: number; site: number }
+  | { type: 'shell/selectSite'; district: number; site: number; closeUp?: boolean }
   | { type: 'shell/clearSite' };
 export type Action = ShiftAction | BusinessAction | ShellAction;
 /** `reason` is a short sentence the UI can show. */
@@ -666,10 +696,14 @@ export type GameEvent =
   | { type: 'shiftClosing' }
   | { type: 'shiftDone' }
   // business sim
-  | { type: 'purchase'; what: 'upgrade' | 'course' | 'furniture' | 'surface' | 'recipe' | 'branch' | 'stock' | 'service' | 'manager'; id: string; cost: number }
-  | { type: 'billsPaid'; amount: number }
+  | { type: 'purchase'; what: 'upgrade' | 'course' | 'furniture' | 'surface' | 'recipe' | 'branch' | 'stock' | 'service' | 'manager' | 'help' | 'perk' | 'raise'; id: string; cost: number }
+  /** The sales of this week have paid for all its costs. */
+  | { type: 'costsCovered'; amount: number }
   | { type: 'guestRated'; customerId: number; stars: number }
-  | { type: 'branchTill'; branchId: string; amount: number }
+  /** `cafes`: how many cafes sent this together. */
+  | { type: 'branchTill'; branchId: string; amount: number; cafes: number }
+  | { type: 'greeted'; customerId: number }
+  | { type: 'chanceTaken'; kind: ChanceKind; choice: number }
   | { type: 'tipJar'; cash: number }
   | { type: 'branchOpened'; branchId: string; count: number }
   | { type: 'branchSold'; branchId: string; forced: boolean; refund: number }
@@ -715,7 +749,8 @@ export interface BusinessSim {
   /** Applies unanswered inbox defaults, then describes the shift. main then creates the shift and sets phase 'shift'. */
   prepareShift(state: GameState, emit: Emit): ShiftSetup;
   /** Pays the week's bills when the doors open. */
-  openTill(b: BusinessState, homeId: string, emit: Emit): void;
+  /** `advance`: deliveries already paid this morning. They join the week's costs instead of draining the cash. */
+  openTill(b: BusinessState, homeId: string, advance?: number): void;
   /** Runs after every shift tick: takings, stars and the other branches. */
   runTill(b: BusinessState, shift: ShiftState, emit: Emit): void;
   closeTill(b: BusinessState): void;

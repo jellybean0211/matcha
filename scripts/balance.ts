@@ -6,7 +6,7 @@
  */
 import type { GameState } from '../src/contract';
 import { COURSES, DRINK_IDS, EMPIRE, RECIPES, UPGRADES, UPGRADE_IDS } from '../src/data';
-import { branchCost, canBuyCourse, canBuyRecipe, canBuySite, districtMultiplier } from '../src/selectors';
+import { branchCost, canBuyCourse, canBuyPerk, canBuyRecipe, canBuySite, districtMultiplier, perkCost } from '../src/selectors';
 import { FURNITURE } from '../src/floor';
 import { businessSim } from '../src/sim/business';
 import { shiftSim } from '../src/sim/shift';
@@ -36,6 +36,7 @@ function play(style: Style, seed: number): Run {
       while (canBuyCourse(b).ok && COURSES[b.courses].cost < spare() && b.branches.length > b.courses * 3) act({ type: 'office/buyCourse' });
       if (b.branches.length >= 3) for (const d of DRINK_IDS) if (canBuyRecipe(b, d).ok && RECIPES[d].unlockCost < spare()) act({ type: 'office/buyRecipe', drink: d });
       if (b.branches.length >= 12) for (const u of UPGRADE_IDS) if (UPGRADES[u].cost < spare()) act({ type: 'office/buyUpgrade', upgrade: u });
+      for (const d of b.districts) if (canBuyPerk(b, d.id).ok && perkCost(b, d.id) < spare()) act({ type: 'office/buyPerk', district: d.id });
       if (b.branches.length >= 5) for (const d of b.districts) if (!d.manager && b.branches.filter((x) => x.district === d.id).length >= 5) act({ type: 'office/hireManager', district: d.id });
     }
     if (style !== 'Idle') {
@@ -47,8 +48,8 @@ function play(style: Style, seed: number): Run {
     }
     for (const n of [2, 10, 50, 100]) if (at[n] === null && b.branches.length >= n) at[n] = b.week;
     if (b.branches.length >= EMPIRE.goal) break;
-    const shift = shiftSim.create(businessSim.prepareShift(state, () => {}));
-    businessSim.openTill(b, shift.setup.branchId, () => {});
+    const cash = b.cash, shift = shiftSim.create(businessSim.prepareShift(state, () => {}));
+    businessSim.openTill(b, shift.setup.branchId, cash - b.cash);
     for (let guard = 0; shift.status !== 'done'; guard++) {
       if (guard > 600 / TICK) throw new Error(`The barista is stuck in week ${b.week}, seed ${seed}`);
       shiftSim.tick(shift, TICK, () => {});

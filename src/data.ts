@@ -9,7 +9,7 @@ export const CURRENCY = 'RM';
 export const SAVE_KEY = 'kuro-matcha-save';
 export const TICK = 1 / 60;
 /** Weeks follow each other on their own. These are the pauses in between, in real seconds. */
-export const AUTO = { officeSeconds: 6, reportSeconds: 10 } as const;
+export const AUTO = { officeSeconds: 6, reportSeconds: 18, /** There is a lot to read in the first reports. */ slowReports: 3, slowSeconds: 25 } as const;
 export const SPEEDS = [1, 2, 4, 8] as const;
 
 export const SHIFT = {
@@ -18,7 +18,9 @@ export const SHIFT = {
   queueSlots: 4, patienceSeconds: 45, walkInSeconds: 3, walkOutSeconds: 3,
   /** Time an employee needs to take an order, clear a table or wash a load, before speed. */
   staffTaskSeconds: 3,
-  choreSeconds: 2, vessels: 6, seatedSeconds: 30,
+  choreSeconds: 2, vessels: 6, seatedSeconds: 48,
+  /** With people waiting outside, somebody who finished gets up after this long. */
+  politeSeconds: 16,
   patienceLowAt: 0.3,
 } as const;
 export const ORDERS_PER_CUSTOMER = 100;
@@ -112,12 +114,14 @@ export const MONEY = {
   /** Weekly ringgit, at district multiplier 1. KL market: pay is RM2,000 a month, rent RM13,000 a month for a ground-floor shop lot. */
   rent: 3000, overheads: 1200, wagePerPerson: (2000 * 12) / 52, trainingPerPerson: 100, managerPerBranch: 100,
   forcedSaleShare: 0.5, negativeWeeksAllowed: 2, profitableWeeksForSecondBranch: 2,
-  startRating: 4.4, demandPerTenthStar: 0.025,
+  normalRating: 4.2, startRating: 3.7, demandPerTenthStar: 0.025,
 } as const;
 
 /** What the price of a new cafe pays for. The deposit is the landlord's and utilities' share. */
 export const BRANCH_CAPEX = { renovation: 0.5, deposit: 0.3, equipment: 0.2 } as const;
 
+/** The company is worth this many weeks of recent profit. Buying shares back costs `premium` times the price. */
+export const INVESTOR = { slice: 0.1, most: 0.4, weeks: 14, history: 3, premium: 1.25 } as const;
 export const STAFF_PER_BRANCH = 3;
 export const ROLES: StaffRole[] = ['till', 'floor', 'wash'];
 export const ROLE_NAMES: Record<StaffRole, string> = { till: 'Orders', floor: 'Tables', wash: 'Washing up' };
@@ -127,7 +131,7 @@ export const PAY: Record<PayLevel, { name: string; factor: number }> = {
 export const STAFF_LEVELS = ['Junior', 'Senior', 'Team lead'] as const;
 /** `fee` is times the current level and the district multiplier. */
 export const PROMOTION = { fee: 900, wage: 1.15, skill: 0.12, speed: 0.1, morale: 0.2 } as const;
-export const RAISE = { wage: 1.05, morale: 0.12, enough: 0.95 } as const;
+export const RAISE = { wage: 1.05, morale: 0.35, enough: 0.95 } as const;
 export const ROSTER: Record<RosterLevel, { name: string; wageFactor: number }> = {
   lean: { name: 'Lean', wageFactor: 2 / 3 }, normal: { name: 'Normal', wageFactor: 1 }, full: { name: 'Full', wageFactor: 1.2 },
 };
@@ -149,12 +153,14 @@ export const UPGRADES: Record<UpgradeId, { name: string; effect: string; cost: n
   insulated: { name: 'Insulated kettle', effect: 'Less waiting for hot water', cost: 3400 },
   'second-tray': { name: 'Second tray', effect: 'Almost no pause between drinks', cost: 7700 },
   terrace: { name: 'Terrace seats', effect: 'Patience +15%', cost: 6900 },
-  neon: { name: 'Neon sign', effect: 'One extra customer per shift, plus a rooftop sign', cost: 6900 },
+  neon: { name: 'Neon sign', effect: '100 more guests a week, plus a rooftop sign', cost: 6900 },
 };
 export const UPGRADE_IDS = Object.keys(UPGRADES) as UpgradeId[];
 /** gooseneck widens both water and pour bands. */
 export const UPGRADE_EFFECTS = { whiskSpeed: 1.3, sieveBand: 1.4, gooseneckBand: 1.3, insulatedCooling: 0.5, terracePatience: 1.15, neonCustomers: 1 } as const;
 
+/** The measured gain in drink quality of the tools that improve the drink itself. */
+export const TOOL_LIFT: Partial<Record<UpgradeId, number>> = { sieve: 0.02, gooseneck: 0.02 };
 /** Taken in order. The barista trains every branch, so the house standard follows. */
 export const COURSES: { name: string; detail: string; cost: number }[] = [
   { name: 'Whisking basics', detail: 'Steadier hands on every pour', cost: 2100 },
@@ -163,11 +169,19 @@ export const COURSES: { name: string; detail: string; cost: number }[] = [
   { name: 'A season in Uji', detail: 'Drinks most cafes cannot match', cost: 25700 },
   { name: 'Master certificate', detail: 'As good as it gets', cost: 51400 },
 ];
-export const BARISTA = { baseSkill: 0.35, perCourse: 0.09 } as const;
+/** Offers during the open week, in shift seconds. The team lets them go when nobody answers. */
+export const CHANCES = { at: [48, 112], stay: 44, bigWeek: 4300 } as const;
+/** `lift`: the measured gain in drink quality per course. The house standard shows it at once and the next shifts confirm it. */
+export const BARISTA = { baseSkill: 0.35, perCourse: 0.09, lift: 0.045 } as const;
+/** Bought in order for one district. Each brings guests to every cafe there. `price` is in cafes of that district. */
+export const PERKS = [{ name: 'Delivery bikes', price: 1.8 }, { name: 'Loyalty cards', price: 2.6 }, { name: 'Lantern square', price: 3.6 }] as const;
+export const PERK = { guests: 0.08, minCafes: 5 } as const;
+/** One paid visit a week gets a struggling cafe back on its feet. */
+export const HELP = { cost: 850, skill: 0.05, morale: 0.2, stars: 0.2 } as const;
 
 export const EMPIRE = {
-  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 7000, costGrowth: 1.36, multiplierStep: 0.05,
-  ramp: [0.8, 0.9, 1], grandOpeningQuality: 0.7, houseWeight: 0.6, skillWeight: 0.4, standardShifts: 3,
+  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 7000, costGrowth: 1.56, multiplierStep: 0.05,
+  ramp: [0.95, 1, 1], grandOpeningQuality: 0.7, houseWeight: 0.6, skillWeight: 0.4, standardShifts: 3,
   /** Serving a smaller share of the guests than this lowers what a shift counts for. */
   fullShiftServed: 0.5,
   milestones: [1, 5, 10, 25, 50, 75, 100], maxInbox: 3,

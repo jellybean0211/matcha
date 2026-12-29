@@ -80,7 +80,7 @@ test('3b. a half-made drink whose guest left never blocks the next guest', async
 
 test('12. a lukewarm drink gets a review that names the temperature and the rating falls', async ({ page }) => {
   // The kettle cools 0.5°C a second, so a guest at 55 s finds it below 60°C.
-  await prepare(page, '', { manualBar: true, reviewChance: 1, customers: [{ type: 'regular', drink: 'usucha', situation: null, at: 55 }] });
+  await prepare(page, 's.business.rating = s.business.branches[0].rating = 4.4', { manualBar: true, reviewChance: 1, customers: [{ type: 'regular', drink: 'usucha', situation: null, at: 55 }] });
   const before = (await state(page)).business.rating;
   await openShift(page);
   await waitForTicket(page);

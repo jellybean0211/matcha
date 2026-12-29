@@ -42,6 +42,6 @@ export function addPnL(target: PnL, extra: PnL): void {
   for (const key of Object.keys(target) as PnLLine[]) target[key] += extra[key];
 }
 export function openWeek(b: BusinessState): void {
-  Object.assign(books(b), { cashAtStart: b.cash, entries: [] });
+  Object.assign(books(b), { cashAtStart: b.cash - (b.owed ?? 0), entries: [] });
   b.capex.week = emptyCapex();
 }

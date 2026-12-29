@@ -5,7 +5,17 @@ import type { Action, GameState, PickId, TestOverrides } from '../../src/contrac
 declare global { interface Window { __game?: GameHook } }
 
 /** Every test fails on any console error or uncaught exception. */
-export const test = base.extend<{ consoleGuard: void }>({
+export const test = base.extend<{ consoleGuard: void; softwareGl: void }>({
+  /** Without a GPU each frame takes seconds and clicks time out. No test reads pixels, so only the draw calls are skipped. */
+  softwareGl: [async ({ page }, use) => {
+    if (process.platform !== 'darwin') {
+      await page.addInitScript(() => {
+        const gl = WebGL2RenderingContext.prototype;
+        gl.drawArrays = gl.drawElements = gl.drawArraysInstanced = gl.drawElementsInstanced = gl.drawRangeElements = () => {};
+      });
+    }
+    await use();
+  }, { auto: true }],
   consoleGuard: [async ({ page }, use) => {
     const errors: string[] = [];
     page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });

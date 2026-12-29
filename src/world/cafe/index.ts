@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { GameEvent, PickId, WorldContext, WorldModule } from '../../contract';
 import { TICK } from '../../data';
 import { BrickBatch, disposeGroup, MinifigCrowd, PALETTE } from '../../bricks';
+import { Parcels } from './parcels';
 import { cellCenter } from '../../floor';
 import { RoomCamera } from './camera';
 import { ChoreProps } from './chores';
@@ -37,10 +38,10 @@ export function createCafe(ctx: WorldContext): WorldModule {
   people.add(crowd.group);
   const lights = new RoomLights(), pools = new Pools(), finishes = new Finishes(), dressing = new Dressing({ front, lid: shell });
   const decor = new Decor(room, pools, puffs), stations = new Stations(puffs, pools), chores = new ChoreProps(room, crumbs, puffs);
-  const trays = new Trays(), player = new PlayerView(crowd);
+  const parcels = new Parcels(), trays = new Trays(), player = new PlayerView(crowd);
   const guests = new Guests(room, crowd, people, crumbs, puffs, (i) => trays.views[i]?.group.position ?? new THREE.Vector3(0, 3, -18));
   const staff = new StaffCrew(room, crowd, puffs);
-  group.add(front, shell, cutaway, finishes.group, people, lights.group, pools.group, decor.group, stations.group, trays.group, player.group, chores.group, crumbs.mesh, puffs.points);
+  group.add(front, shell, cutaway, finishes.group, people, lights.group, pools.group, decor.group, parcels.group, stations.group, trays.group, player.group, chores.group, crumbs.mesh, puffs.points);
 
   /** 0 closed building .. 1 open room. */
   let open = 0, wait = 0, first = true;
@@ -72,6 +73,7 @@ export function createCafe(ctx: WorldContext): WorldModule {
       pools.update(view.night);
       dressing.update(state, view);
       decor.update(state, view, dt, layoutChanged);
+      parcels.update(state, dt, view.lowDetail);
       trays.remember(state);
       guests.update(state, view, dt, gameDt);
       staff.update(state, view, dt, gameDt, layoutChanged);
@@ -119,7 +121,7 @@ export function createCafe(ctx: WorldContext): WorldModule {
     },
     dispose() {
       guests.reset();
-      for (const part of [camera, trays, player, stations, chores, decor, finishes, pools, dressing, crowd, glass, crumbs, puffs]) part.dispose();
+      for (const part of [parcels, camera, trays, player, stations, chores, decor, finishes, pools, dressing, crowd, glass, crumbs, puffs]) part.dispose();
       disposeGroup(group);
     },
   };

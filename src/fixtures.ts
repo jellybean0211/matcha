@@ -91,6 +91,8 @@ function fillOffice(state: GameState): void {
   home.staff[1].morale = 0.3;
   home.equipment[0].condition = 0.35;
   b.history = Array.from({ length: b.week - 1 }, (_, i) => ({ week: i + 1, sales: 9600 + i * 290, profit: 500 + Math.round(Math.sin(i * 1.3) * 860) + i * 150, cash: 17_000 + i * 1060, branches: b.branches.length, rating: 4.2 + (i % 5) * 0.06, quality: 0.7 + (i % 4) * 0.04 }));
+  b.rating = 4.3;
+  for (const x of b.branches) x.rating = 4.1 + ((x.site * 3) % 5) / 10;
   b.qualityHistory = [0.74, 0.8, 0.83];
   b.houseStandard = 0.79;
 }
@@ -191,7 +193,7 @@ export function makeFixture(name: FixtureName, seed = 1): GameState {
   switch (name) {
     case 'fresh': break;
     case 'title': state.phase = 'title'; break;
-    case 'office-rich': b.cash = 14_250; enrich(8); break;
+    case 'office-rich': b.cash = 14_250; enrich(8); b.reports = [sampleReport(state)]; break;
     case 'report': growTo(state, 3); enrich(9); b.reports = [sampleReport(state)]; state.phase = 'report'; break;
     case 'shift-busy': case 'shift-dialogue': case 'shift-night':
       enrich(8);
@@ -200,9 +202,16 @@ export function makeFixture(name: FixtureName, seed = 1): GameState {
       state.shift = busyShift(state, name === 'shift-dialogue');
       if (name === 'shift-night') Object.assign(state.shift, { time: 165, hour: 19 });
       break;
-    case 'district-full': empire(10, 16, 60_000); break;
+    case 'district-full':
+      empire(10, 16, 60_000);
+      // What a player really owns by now.
+      Object.assign(b, { courses: 2, upgrades: ['sieve', 'whisk'] });
+      if (!b.recipes.includes('hojicha-latte')) b.recipes.push('hojicha-latte');
+      b.layout = { floor: 'dark-oak', wall: 'black-brick', items: [...b.layout.items, { id: 'f-20', kind: 'table-two', col: 8, row: 7, rot: 0 }, { id: 'f-21', kind: 'booth-four', col: 5, row: 5, rot: 0 }, { id: 'f-22', kind: 'paper-lamp', col: 12, row: 6, rot: 0 }, { id: 'f-23', kind: 'bonsai', col: 0, row: 5, rot: 0 }] };
+      restock(state);
+      b.reports = [sampleReport(state)]; break;
     case 'empire-12': empire(12, 22, 48_000); break;
-    case 'empire-99': empire(99, 60, 250_000); break;
+    case 'empire-99': empire(99, 60, 850_000); break;
     case 'empire-100': case 'ending':
       empire(100, 61, 250_000);
       if (name === 'ending') Object.assign(state, { phase: 'ending', view: { camera: 'flyover', selectedSite: null, ghost: null } });

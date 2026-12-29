@@ -40,7 +40,7 @@ export function admitArrivals(shift: SimShift, emit: Emit): void {
     emit({ type: 'customerArrived', customerId: customer.id });
   }
 }
-export function seatFromQueue(shift: SimShift): void {
+export function seatFromQueue(shift: SimShift, emit: Emit): void {
   const line = queue(shift);
   while (line.length) {
     const table = freeSeat(shift, line[0].stageTime >= TUNING.dirtySeatAfter);
@@ -48,6 +48,9 @@ export function seatFromQueue(shift: SimShift): void {
     sendToSeat(shift, line.shift()!, table);
   }
   line.forEach((c, i) => { c.slot = i; });
+  if (!line.length || shift.customers.some((c) => c.stage === 'leaving')) return;
+  const done = (shift.customers as SimCustomer[]).filter((c) => c.stage === 'seated' && !c.talk && c.stageLength > 0 && c.stageTime > SHIFT.politeSeconds).sort((x, y) => y.stageTime - x.stageTime)[0];
+  if (done) leave(shift, done, visitOf(shift, done).angry ? 'angry' : 'happy', emit);
 }
 /** Prepared states may leave out who sits where. */
 export function seatStrays(shift: SimShift): void {

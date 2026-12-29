@@ -124,3 +124,24 @@ test('the week ends with up to three stars', async ({ page }) => {
     await expect(page.getByTestId('week-stars')).toHaveAttribute('data-stars', String(stars));
   }
 });
+
+test('an investor pays for a slice of the company and gets that slice of each profit until it is bought back', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 5); s.business.cash = 9000; s.business.history = []');
+  await page.getByTestId('open-bank').click();
+  await expect(page.getByTestId('sell-shares')).toBeDisabled();
+  await page.evaluate(() => { const g = window.__game!, s = g.state(); s.business.history = [2, 3, 4].map((week) => ({ week, sales: 9000, profit: 2000, cash: 9000, branches: 1, rating: 4, quality: 0.7 })); g.load(s); });
+  await page.getByTestId('open-bank').click();
+  await page.getByTestId('sell-shares').click();
+  let { business: b } = await state(page);
+  expect(b.cash).toBe(9000 + 2800);
+  expect(b.investor).toEqual({ share: 0.1, paid: 0 });
+  await completeShift(page, 0.9);
+  ({ business: b } = await state(page));
+  const report = b.reports.at(-1)!;
+  expect(report.profit).toBeGreaterThan(0);
+  expect(report.dividend).toBeCloseTo(report.profit * 0.1, 4);
+  await page.evaluate(() => { const g = window.__game!, s = g.state(); s.phase = 'office'; s.business.inbox = []; s.business.cash = 90000; g.load(s); });
+  await page.getByTestId('open-bank').click();
+  await page.getByTestId('buy-shares').click();
+  expect((await state(page)).business.investor!.share).toBe(0);
+});

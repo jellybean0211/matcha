@@ -3,7 +3,7 @@ import type {
   ActionResult, Branch, BusinessState, Capex, CapexLine, DrinkId, PnL, Policies, Season, ShiftResult, StaffRole, StockId, SupplierId, SystemId, UpgradeId,
 } from './contract';
 import {
-  BARISTA, BRANCH_CAPEX, CONTRACT_PRICE, COURSES, CURRENCY, DRINK_IDS, DRINK_STOCK, EMERGENCY_PRICE, EMPIRE, METERS, MONEY, ORDERS_PER_CUSTOMER, PAY, RECIPES, ROLES, SEASONS, SEASON_ORDER,
+  BARISTA, BRANCH_CAPEX, CONTRACT_PRICE, COURSES, CURRENCY, DRINK_IDS, DRINK_STOCK, EMERGENCY_PRICE, EMPIRE, HELP, INVESTOR, METERS, MONEY, ORDERS_PER_CUSTOMER, PAY, PERK, PERKS, RECIPES, ROLES, SEASONS, SEASON_ORDER,
   ROOM, SHIFT, STOCK, STOCK_COVER, STOCK_IDS, SUPPLIERS, UPGRADES, UPGRADE_EFFECTS, WAREHOUSE, WEEKS_PER_SEASON, WEEKS_PER_YEAR,
 } from './data';
 import { ambienceOf, DECOR, seatsOf } from './floor';
@@ -107,14 +107,26 @@ export function orderWeight(drink: DrinkId, season: Season): number {
   return base * (RECIPES[drink].iced ? s.icedWeight : s.hotWeight) * (drink === 'hojicha-latte' ? s.hojichaWeight : 1);
 }
 export function demandFromRating(rating: number): number {
-  return 1 + ((rating - MONEY.startRating) / 0.1) * MONEY.demandPerTenthStar;
+  return 1 + ((rating - MONEY.normalRating) / 0.1) * MONEY.demandPerTenthStar;
 }
-/** Expected servings of one item per week at base demand, for reorder suggestions. */
+export const perkCost = (b: BusinessState, district: number): number => Math.round((branchCost(district) * (PERKS[b.districts[district - 1].perks ?? 0]?.price ?? 0)) / 100) * 100;
+export function canBuyPerk(b: BusinessState, district: number): ActionResult {
+  if ((b.districts[district - 1].perks ?? 0) >= PERKS.length) return fail('This district has everything.');
+  if (branchesIn(b, district).length < PERK.minCafes) return fail(`Open ${PERK.minCafes} cafes here first.`);
+  return b.cash < perkCost(b, district) ? fail('Not enough cash.') : OK;
+}
+export const helpCost = (branch: Branch): number => HELP.cost * districtMultiplier(branch.district);
+export function canHelpBranch(b: BusinessState, branch: Branch): ActionResult {
+  if (branch.status !== 'open') return fail('This cafe is not open.');
+  if (branch.helpedWeek === b.week) return fail('Help is already on the way.');
+  return b.cash < helpCost(branch) ? fail('Not enough cash.') : OK;
+}
 /** A bigger, nicer room draws more people. Only the cafe on screen has your furniture. */
 export function roomFactor(b: BusinessState, branch: Branch): number {
-  if (branch.id !== b.homeBranchId) return 1;
+  const perks = 1 + PERK.guests * (b.districts[branch.district - 1]?.perks ?? 0);
+  if (branch.id !== b.homeBranchId) return perks;
   const seats = Math.min(ROOM.most, Math.max(ROOM.least, (seatsOf(b.layout).length - ROOM.seats) * ROOM.perSeat));
-  return 1 + seats + (ROOM.ambience * ambienceOf(b.layout)) / DECOR.maxAmbience;
+  return perks * (1 + seats + (ROOM.ambience * ambienceOf(b.layout)) / DECOR.maxAmbience);
 }
 export function weeklyUse(b: BusinessState, branch: Branch, item: StockId, week = b.week): number {
   const p = policiesFor(b, branch.district);
@@ -178,3 +190,12 @@ export const zeroStock = (): Record<StockId, number> => Object.fromEntries(STOCK
 const [WHOLE, CENTS] = [0, 2].map((digits) => new Intl.NumberFormat('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }));
 export const formatMoney = (v: number, cents = false): string => `${v < 0 ? '−' : ''}${CURRENCY}${(cents ? CENTS : WHOLE).format(Math.abs(v))}`;
 export const nextMilestone = (branches: number): number | null => EMPIRE.milestones.find((m) => m > branches) ?? null;
+
+/** null while there is too little profit to put a price on. */
+export function companyValue(b: BusinessState): number | null {
+  const last = b.history.slice(-INVESTOR.history), profit = last.reduce((s, w) => s + w.profit, 0) / INVESTOR.history;
+  return last.length < INVESTOR.history || profit <= 0 ? null : Math.round((profit * INVESTOR.weeks) / 100) * 100;
+}
+export const investorShare = (b: BusinessState): number => b.investor?.share ?? 0;
+export const sharePrice = (b: BusinessState): number => Math.round((companyValue(b) ?? 0) * INVESTOR.slice);
+export const buyBackPrice = (b: BusinessState): number => Math.round((companyValue(b) ?? 0) * investorShare(b) * INVESTOR.premium);

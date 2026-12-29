@@ -146,6 +146,7 @@ export const houseMark = new Html('<svg viewBox="0 0 20 18" aria-hidden="true"><
 
 const face = (mouth: string) => '<circle cx="10" cy="10" r="7.800"/><path d="M7.300 8 v.6 M12.700 8 v.6"/>' + `<path d="${mouth}"/>`;
 const GLYPHS = {
+  jar: '<path d="M5.500 6.500 h9 q2 1.500 2 3.500 v5 q0 2.500 -2.500 2.500 h-8 q-2.500 0 -2.500 -2.500 v-5 q0 -2 2 -3.500 Z M6 3 h8 v3.500 h-8 Z"/>',
   smile: face('M6.500 11.800 q3.500 3.600 7 0'), meh: face('M7 13 h6'), frown: face('M6.500 14 q3.500 -3.600 7 0'),
   guest: '<circle cx="10" cy="6.500" r="3.500"/><path d="M3.500 17.500 q0 -6 6.500 -6 t6.500 6 Z"/>', star: '<path d="M10 2.500 l2.300 4.900 5.200 .6 -3.900 3.600 1.100 5.300 -4.700 -2.700 -4.700 2.700 1.100 -5.300 -3.900 -3.600 5.200 -.6 Z"/>',
   clock: '<circle cx="10" cy="10" r="7.800"/><path d="M10 5.500 V10 l3 2"/>', coin: '<circle cx="10" cy="10" r="7.800"/><path d="M12.500 7.300 q-1 -1.200 -2.700 -1.200 q-2.300 0 -2.300 1.900 t2.500 2 t2.500 2 t-2.500 1.900 q-1.800 0 -2.800 -1.300 M10 4.500 v11"/>',
@@ -172,12 +173,29 @@ const bricks = (w: number, hh: number, color: string, gap = 2) => Array.from({ l
 /** A close look at each floor and wall. */
 const SURFACES: Record<FloorId | WallId, string> = {
   charcoal: rect(0, 0, 96, 64, '#1d2022') + Array.from({ length: 12 }, (_, i) => rect((i % 4) * 24 + 1, Math.floor(i / 4) * 22 + 1, 22, 20, i % 3 ? '#3a3f42' : '#454b4e', 1)).join(''),
+  sage: rect(0, 0, 96, 64, '#3d4739') + Array.from({ length: 12 }, (_, i) => rect((i % 4) * 24 + 1, Math.floor(i / 4) * 22 + 1, 22, 20, i % 3 ? '#66755f' : '#728269', 1)).join(''),
+  sand: rect(0, 0, 96, 64, '#6b5b45') + Array.from({ length: 12 }, (_, i) => rect((i % 4) * 24 + 1, Math.floor(i / 4) * 22 + 1, 22, 20, i % 3 ? '#9a8568' : '#a89376', 1)).join(''),
   'dark-oak': rect(0, 0, 96, 64, '#2b1b11') + bricks(48, 11, '#5d3f2b', 1.4) + line('M6 5 h22 M54 17 h26 M12 27 h20 M60 38 h20 M10 50 h26 M56 60 h20', '#4a301f', 1.4),
   checker: Array.from({ length: 24 }, (_, i) => rect((i % 6) * 16, Math.floor(i / 6) * 16, 16, 16, (i + Math.floor(i / 6)) % 2 ? '#1a1b1b' : '#e6dcc4')).join(''),
   tatami: rect(0, 0, 96, 64, '#b4b173') + line(Array.from({ length: 22 }, (_, i) => `M0 ${i * 3} H96`).join(''), '#a19e62', 0.8) + rect(0, 30, 96, 4, '#59612f') + rect(46, 0, 4, 32, '#59612f') + rect(22, 32, 4, 32, '#59612f') + rect(70, 32, 4, 32, '#59612f'),
   'black-brick': rect(0, 0, 96, 64, '#121414') + bricks(24, 11, '#3a3f41'),
+  'navy-brick': rect(0, 0, 96, 64, '#16243a') + bricks(24, 11, '#34507a'),
+  'plum-brick': rect(0, 0, 96, 64, '#2f1826') + bricks(24, 11, '#6b3a56'),
+  'forest-brick': rect(0, 0, 96, 64, '#14251b') + bricks(24, 11, '#385c47'),
   'slat-wood': rect(0, 0, 96, 64, '#1c120b') + Array.from({ length: 11 }, (_, i) => rect(i * 9 + 1, 0, 6, 64, i % 3 ? '#8a5f3f' : '#9b6e4b')).join(''),
   'matcha-tile': rect(0, 0, 96, 64, '#dfe8cf') + Array.from({ length: 40 }, (_, i) => rect((i % 8) * 12 + 1, Math.floor(i / 8) * 13 + 1, 10, 11, ['#7ba14a', '#94bb60', '#88ae55'][(i * 7) % 3], 1.5)).join(''),
   'moss-wall': rect(0, 0, 96, 64, '#33591f') + Array.from({ length: 60 }, (_, i) => dot((i * 37) % 97, (i * 23) % 65, 5 + (i % 4), ['#4a7a30', '#5f9440', '#7bb053', '#3f6b2c'][i % 4])).join(''),
 };
 export const surfaceArt = (id: FloorId | WallId): Html => new Html(`<svg class="o-scene" viewBox="0 0 96 64" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${SURFACES[id]}</svg>`);
+
+const PERK_ART: Html[] = [
+  scene(shade(48, 34) + `<circle cx="28" cy="46" r="11" fill="none" stroke="${K}" stroke-width="4"/><circle cx="68" cy="46" r="11" fill="none" stroke="${K}" stroke-width="4"/>` + line('M28 46 L42 28 H60 L68 46 M42 28 L50 46 H28 M60 28 L58 20 H66', G, 4) + rect(16, 14, 22, 18, DG, 3) + rect(16, 21, 22, 4, CREAM)),
+  scene(shade(48, 26) + `<g transform="rotate(-9 48 34)">` + rect(20, 16, 56, 34, CREAM, 4) + rect(20, 16, 56, 9, DG, 4) + Array.from({ length: 8 }, (_, i) => dot(29 + (i % 4) * 13, 33 + Math.floor(i / 4) * 10, 4, i < 5 ? G : '#cfd3c6')).join('') + '</g>'),
+  scene(shade(48, 34) + line('M8 14 Q48 30 88 14', K, 2) + [20, 40, 58, 76].map((x, i) => rect(x - 6, 21 + (i % 2) * 3, 13, 16, i % 2 ? '#d8432f' : '#e6c25a', 5)).join('') + rect(30, 46, 36, 8, DW, 2) + rect(34, 40, 28, 6, WOOD, 2)),
+];
+export const perkArt = (level: number): Html => PERK_ART[level] ?? PERK_ART[0];
+/** A cake in ten slices. The investor's are pink. */
+export const shareArt = (share: number): Html => h`<svg viewBox="0 0 100 100" role="img" aria-label="${Math.round(share * 100)}% belongs to the investor">${Array.from({ length: 10 }, (_, i) => {
+  const at = (n: number) => `${(50 + 44 * Math.sin((n * Math.PI) / 5)).toFixed(1)} ${(50 - 44 * Math.cos((n * Math.PI) / 5)).toFixed(1)}`;
+  return h`<path d="M50 50 L${at(i)} A44 44 0 0 1 ${at(i + 1)} Z" fill="${i < Math.round(share * 10) ? '#e763ad' : '#8cc152'}" stroke="#2a1708" stroke-width="3" stroke-linejoin="round"/>`;
+})}<circle cx="50" cy="50" r="13" fill="#fff8e6" stroke="#2a1708" stroke-width="3"/></svg>`;

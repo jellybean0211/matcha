@@ -107,7 +107,7 @@ export function readSave(): LoadResult {
 /** Quitting while the cafe is open restarts that week. Everything bought during it is kept. */
 export function writeSave(state: GameState): boolean {
   try {
-    const b = state.business, business = { ...b, cash: b.cash - (b.till?.paid ?? 0), till: null };
+    const b = state.business, business = { ...b, cash: b.cash - (b.till?.paid ?? 0), till: null, chance: null };
     localStorage.setItem(SAVE_KEY, JSON.stringify({ ...state, business, phase: state.phase === 'shift' ? 'office' : state.phase, shift: null, clock: { ...state.clock, paused: false } }));
     return true;
   } catch {

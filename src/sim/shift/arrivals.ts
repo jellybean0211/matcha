@@ -7,13 +7,17 @@ import { stepCount, TUNING } from './model';
 
 const SITUATIONS = (Object.keys(SITUATION_OPTIONS) as SituationId[]).filter((id) => id !== 'sent-back');
 
+/** Two guests are waiting when the doors open, so the week starts with something to do. */
+/** With so few guests a rush only means a long wait after it. */
+const CALM_COUNT = 12;
+const SECOND_GUEST_AT = 2.5;
 /** Morning and afternoon rushes: guests bunch up instead of coming at an even pace. */
 function arrivalTimes(count: number, rand: () => number): number[] {
   const span = SHIFT.seconds * TUNING.lastArrivalAt;
   return Array.from({ length: count }, (_, i) => {
-    const u = count === 1 ? 0 : (i + (i ? (rand() - 0.5) * 0.6 : 0)) / count;
-    return 1 + Math.max(0, u - 0.045 * Math.sin(u * Math.PI * 4)) * span;
-  }).sort((a, b) => a - b);
+    const u = count === 1 ? 0 : (i + (i ? (rand() - 0.5) * (count > CALM_COUNT ? 0.6 : 0.3) : 0)) / count;
+    return 0.2 + Math.max(0, u - (count > CALM_COUNT ? 0.045 : 0.015) * Math.sin(u * Math.PI * 4)) * span;
+  }).sort((a, b) => a - b).map((t, i) => (i === 1 ? Math.min(t, SECOND_GUEST_AT) : t));
 }
 function situationFor(setup: ShiftSetup, type: CustomerType, index: number, used: Set<SituationId>, rand: () => number): SituationId | null {
   if (rand() >= setup.difficultRate) return null;

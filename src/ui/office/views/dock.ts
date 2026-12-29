@@ -1,6 +1,6 @@
 /** The bar at the bottom: what you clicked in the room, and what you can do with it. */
 import type { Applicant, Branch, BusinessState, GridCell, Staff } from '../../../contract';
-import { COURSES, PROMOTION, QUIT_MORALE, RAISE, ROLE_NAMES, STAFF_LEVELS } from '../../../data';
+import { BARISTA, COURSES, PROMOTION, QUIT_MORALE, RAISE, ROLE_NAMES, STAFF_LEVELS } from '../../../data';
 import { FURNITURE, FURNITURE_KINDS, layoutProblem } from '../../../floor';
 import { hasSystem, homeBranch } from '../../../selectors';
 import { canPromote, canRaise, hireFee, levelOf, promotionFee } from '../../../sim/business/labor';
@@ -71,5 +71,5 @@ function barista(b: BusinessState): Html {
       <ol class="o-medals">${COURSES.map((c, i) => h`<li class="${i < b.courses ? 'done' : i === b.courses ? 'next' : ''}" data-tip="${c.name}. ${c.detail}">${i < b.courses ? glyph('check') : h`<b>${i + 1}</b>`}</li>`)}</ol>
       <div class="o-acts">${next ? h`<span class="o-art o-course">${courseArt(b.courses)}</span>${act({ id: 'buy-course', icon: 'skill', name: 'Train', price: money(next.cost), tip: `${next.name}. ${next.detail}`, problem: next.cost > b.cash ? `${money(next.cost - b.cash)} more needed` : null, command: { type: 'office/buyCourse' } })}` : ''}
       ${act({ id: 'dock-look', icon: 'brush', name: 'Look', command: { type: 'ui/tab', tab: 'look' } })}
-      ${act({ id: 'dock-staff', icon: 'guest', name: 'Team', price: 'Pay, roster', command: { type: 'ui/tab', tab: 'staff' } })}</div></div>`, next ? `Next: ${next.name}` : 'Master of matcha');
+      ${act({ id: 'dock-staff', icon: 'guest', name: 'Team', price: 'Pay, roster', command: { type: 'ui/tab', tab: 'staff' } })}</div></div>`, next ? `Next: ${next.name}, +${Math.round(BARISTA.lift * 100)}% quality` : 'Master of matcha');
 }

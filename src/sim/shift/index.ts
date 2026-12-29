@@ -58,7 +58,7 @@ export const shiftSim: ShiftSim = {
       emit({ type: 'shiftClosing' });
     }
     seatStrays(shift);
-    seatFromQueue(shift);
+    seatFromQueue(shift, emit);
     if (shift.status === 'running') admitArrivals(shift, emit);
     if (!shift.setup.overrides.manualBar) tickBarista(shift, dt, emit);
     tickPlayer(shift, dt, emit);

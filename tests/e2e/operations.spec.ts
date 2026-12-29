@@ -89,6 +89,7 @@ test('the books show what was invested: renovation, deposit, equipment, menu and
   for (const action of [
     { type: 'office/buyBranch', district: 1, site: 2 }, { type: 'office/buyCourse' }, { type: 'office/setFloor', floor: 'checker' },
   ] as const) expect(await dispatch(page, action), action.type).toEqual({ ok: true });
+  await expect(page.locator('[data-testid^="books-capex-"]'), 'the map shows the new cafe first').toHaveCount(6);
   const { business: b } = await state(page), spent = cash - b.cash, bought = await parts();
   expect(bought).toMatchObject({ renovation: 10_500, deposit: 6300, equipment: 4200 });
   expect(bought.menu).toBeGreaterThan(0);

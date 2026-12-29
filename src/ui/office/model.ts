@@ -3,15 +3,18 @@ import type { Action, Branch, BusinessState, Policies, StockId, StockLot } from 
 import { EMPIRE, MONEY, SHIFT, STOCK, UPGRADE_EFFECTS } from '../../data';
 import {
   branchCost, branchId, canBuySite, clamp, districtMultiplier, findBranch, formatMoney, homeBranch, policiesFor,
-  stockOnHand, weeklyUse,
+  stockOnHand, wageFor, weeklyUse,
 } from '../../selectors';
 import { expectedGuests } from '../../sim/business/demand';
+import { likelyProfit } from '../../sim/business/outlook';
 import type { Site, UiState } from './uiState';
 
 export const money = (v: number, cents = false): string => formatMoney(cents ? v : Math.round(v) || 0, cents);
 export const signed = (v: number): string => (Math.round(v) > 0 ? `+${money(v)}` : money(v));
 export const percent = (v: number): string => `${Math.round(v * 100)}%`;
 export const count = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+/** The one number for drink quality on every screen. It averages three weeks, so one lucky or clumsy week does not hide what a course did. */
+export const drinkQuality = (b: BusinessState): number => b.houseStandard;
 export const shownBranch = (b: BusinessState, ui: UiState): Branch => (ui.branchId && findBranch(b, ui.branchId)) || homeBranch(b);
 
 export const expectedCustomers = (b: BusinessState, branch: Branch): number =>
@@ -57,14 +60,16 @@ export function nextFreeSites(b: BusinessState, district: number, from: number, 
 /** The site a new visitor to the map should look at first. */
 export function bestSite(b: BusinessState): Site {
   const districts = b.districts.filter((d) => d.status === 'open' || d.status === 'available');
-  const free = districts.map((d) => nextFreeSites(b, d.id, 0, 1)[0]).filter(Boolean);
+  const pending = b.districts.filter((d) => d.status === 'pending');
+  const free = [...districts, ...pending].map((d) => nextFreeSites(b, d.id, 0, 1)[0]).filter(Boolean);
   const home = homeBranch(b);
   return free.find((s) => canBuySite(b, s.district, s.site).ok) ?? free[0] ?? { district: home.district, site: home.site };
 }
-export function expectedSiteProfit(b: BusinessState, district: number): number {
-  const known = b.branches.filter((x) => x.id !== b.homeBranchId && x.lastProfit !== 0).map((x) => x.lastProfit / districtMultiplier(x.district));
-  const base = known.length ? known.reduce((s, v) => s + v, 0) / known.length : 1700;
-  return base * districtMultiplier(district);
+/** After tax, for a cafe that has been open for `age` weeks. */
+export function expectedSiteProfit(b: BusinessState, district: number, age: number): number {
+  const base = b.branches.find((x) => x.id !== b.homeBranchId && x.status === 'open') ?? homeBranch(b), wage = wageFor(district, policiesFor(b, district));
+  const v = likelyProfit(b, { ...base, id: 'new', district, status: 'open', openedWeek: b.week - age, rivalNearby: false, rating: b.rating, staff: base.staff.map((s) => ({ ...s, wage })) });
+  return Math.round((v > 0 ? v * (1 - MONEY.taxRate) : v) / 10) * 10;
 }
 
 const HEALTH_RANK = { red: 0, amber: 1, green: 2 } as const;
