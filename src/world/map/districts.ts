@@ -4,7 +4,7 @@ import { DISTRICTS } from '../../data';
 import { makeRandom, pick } from '../../rng';
 import { districtCenter, LOT } from './layout';
 import type { MapBatch } from './mapBatch';
-import { bicycleRack, house, type HouseOptions, lamp, nameBoard, pane, parasol, spire, stripes, tree } from './props';
+import { bicycleRack, house, type HouseOptions, lamp, nameBoard, pane, parasol, palmTree, stripes, tree } from './props';
 
 const BACK = -9.1;
 type Dress = (b: MapBatch, walls: number[], accent: number) => void;
@@ -166,7 +166,7 @@ export function buildDistricts(b: MapBatch): void {
         for (let i = 0; i < 9; i++) b.block(-12 + i * 3, 0.14, 0, 1.3, 0.03, 0.12, { color: WHITE, finish: 'matte' });
         DRESS[id](b, walls, accent);
         for (let i = 0; i < 4; i++) lamp(b, (i - 1.5) * LOT, i % 2 ? 1.2 : -1.2, i % 2 ? Math.PI : 0);
-        if (id === 10) spire(b, 13.2, 7.4, 2.6);
+        if (id === 10) palmTree(b, 13.2, 7.4, 2.6);
         else tree(b, 13.1, 7.4, id * 10 + 1, { h: 2, r: 0.8, blossom: id === 8 || id === 1 });
         nameBoard(b, name, 1.2, 8, 1.75, PALETTE.cream, shade(accent, -0.24), 20);
       });

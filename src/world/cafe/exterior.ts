@@ -3,7 +3,7 @@
  * (front, +x wall and all upper floors, lifted off in the room view) and `buildCutaway` (the low edge that replaces it).
  */
 import * as THREE from 'three';
-import { awning, BrickBatch, brickSign, brickWall, brickWindow, cornice, flowerBox, PALETTE, railing, roofVent, shade, signWidth, skylight } from '../../bricks';
+import { awning, BrickBatch, brickSign, brickWall, brickWindow, cornice, flowerBox, PALETTE, palm, railing, roofVent, shade, signWidth, skylight } from '../../bricks';
 import { FLOOR_H } from './layout';
 
 const BLACK = PALETTE.black, SOFT = PALETTE.blackSoft, EDGE = PALETTE.blackEdge;
@@ -116,10 +116,7 @@ export function buildCutaway(b: BrickBatch): void {
 function planter(b: BrickBatch, x: number, z: number, seed: number): void {
   b.block(x, 0, z, 1.3, 1.1, 1.3, { color: EDGE });
   b.block(x, 1.1, z, 1.1, 0.06, 1.1, { color: 0x3a2a1e });
-  for (let i = 0; i < 20; i++) {
-    const a = i * 2.4 + seed, up = i / 20;
-    b.leaf(x + Math.cos(a) * 0.15, 1.1 + up * 1.7, z + Math.sin(a) * 0.15, 1.05 - up * 0.45, { color: PALETTE.cypress[i % 3], rot: [-0.5 - up * 0.5, a, 0] });
-  }
+  b.at(x, 1.1, z, seed, () => palm(b, { h: 1.7, r: 1.45, seed }));
 }
 
 /** Large panes need far clearer glass than the kit's, or the street behind them turns grey. */

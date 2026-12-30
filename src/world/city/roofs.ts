@@ -44,7 +44,7 @@ function deck(b: CityBatch, s: RoofSpec, y: number, zFront: number, zBack: numbe
   const parts: ((x: number, z: number) => void)[] = [
     (x, z) => b.at(x, y, z, 0, () => roofVent(b)), (x, z) => b.at(x, y, z, 0, () => skylight(b)), (x, z) => airUnit(b, x, y, z),
     (x, z) => { b.block(x, y, z, 3, 3.4, 2.6, { color: s.wall }); b.block(x, y + 3.4, z, 3.4, 0.35, 3, { color: s.trim }); b.block(x, y, z + 1.32, 1.4, 2.6, 0.1, { color: 0x3f4b45 }); },
-    (x, z) => { b.block(x, y, z, 3.6, 0.7, 1.4, { color: PALETTE.wood }); for (let i = -1; i <= 1; i++) b.round(x + i, y + 0.7, z, 0.62, 1, { color: PALETTE.cypress[(i + 1) % 3], rTop: 0.2, segments: 6, flat: true }); },
+    (x, z) => { b.block(x, y, z, 3.6, 0.7, 1.4, { color: PALETTE.wood }); for (let i = -1; i <= 1; i++) b.round(x + i, y + 0.7, z, 0.62, 1, { color: PALETTE.palm[(i + 1) % 3], rTop: 0.2, segments: 6, flat: true }); },
   ];
   if (s.low) parts.splice(3, 1);
   const used = s.plain ? 2 : 4;

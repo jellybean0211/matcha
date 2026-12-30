@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { FigurePose, HairStyle, WorldModule } from '../contract';
 import {
-  awning, BrickBatch, brickDoor, brickSign, brickWall, brickWindow, cafeTable, chair, cornice, cypress, flowerBox, lampPost, leafTree, MinifigCrowd, PALETTE, paving,
+  awning, BrickBatch, brickDoor, brickSign, brickWall, brickWindow, cafeTable, chair, cornice, flowerBox, lampPost, leafTree, MinifigCrowd, PALETTE, palm, paving,
   railing, roofVent, skylight, stoop, studdedPlate,
 } from '../bricks';
 import { randomLook, staffLook } from '../looks';
@@ -40,7 +40,7 @@ export function createGallery(): WorldModule {
   b.at(14, 0, 18, 0, () => leafTree(b, { season: 'bloom', seed: 4 }));
   b.at(23, 0, 18, 0, () => leafTree(b, { season: 'bloom', blossom: true, seed: 5 }));
   b.at(-20, 0, 18, 0, () => leafTree(b, { season: 'rainy', seed: 6 }));
-  b.at(-27, 0, 18, 0, () => cypress(b));
+  b.at(-27, 0, 18, 0, () => palm(b));
   b.at(0, 0, 18, 0, () => { cafeTable(b, { parasol: [PALETTE.matcha, PALETTE.cream] }); b.at(-2.2, 0, 0, Math.PI / 2, () => chair(b)); });
   b.at(18, 0, 10, 0, () => railing(b, { length: 8 }));
   b.brick(20, 0, 4, 4, 2, { color: PALETTE.ochre }).slope(20, 1.38, 4, 4, 1.2, 2, { color: PALETTE.brickRed });

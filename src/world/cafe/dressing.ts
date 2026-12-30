@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { EMPIRE } from '../../data';
 import type { GameState, Season, UpgradeId, WorldView } from '../../contract';
-import { BrickBatch, brickSign, cafeTable, chair, cypress, disposeGroup, leafTree, PALETTE, railing } from '../../bricks';
+import { BrickBatch, brickSign, cafeTable, chair, disposeGroup, leafTree, PALETTE, palm, railing } from '../../bricks';
 import { buildNeon, buildWindowBoxes, ROOF_HIGH, ROOF_LOW, TOWER } from './exterior';
 import { COUNTER, FLOOR_H } from './layout';
 
@@ -62,7 +62,7 @@ const luckyCat = (b: BrickBatch) => b.at(10.4, COUNTER_TOP, -20.4, 0.5, () => {
 });
 const roofGarden = (b: BrickBatch) => {
   const y = ROOF_LOW + 0.6;
-  for (const [x, z] of [[12.4, -2.8], [12.4, -13]]) b.at(x, y, z, 0, () => { b.block(0, 0, 0, 1.6, 1, 1.6, { color: PALETTE.blackEdge }); b.at(0, 0.9, 0, 0, () => cypress(b, { h: 6, r: 0.8 })); });
+  for (const [x, z] of [[12.4, -2.8], [12.4, -13]]) b.at(x, y, z, 0, () => { b.block(0, 0, 0, 1.6, 1, 1.6, { color: PALETTE.blackEdge }); b.at(0, 0.9, 0, 0, () => palm(b, { h: 4.4, r: 1.8 })); });
   b.at(9, y, -11, 0, () => { b.block(0, 0, 0, 2.6, 1.1, 2.6, { color: PALETTE.blackEdge }); b.at(0, 0.9, 0, 0, () => leafTree(b, { h: 5.6, r: 2.1, colors: PALETTE.blossom, seed: 4 })); });
   b.at(9.4, y, -5.8, 0.3, () => cafeTable(b, { top: PALETTE.cream, r: 1.2, leg: PALETTE.black, parasol: [PALETTE.matcha, PALETTE.cream] }));
 };
@@ -141,7 +141,7 @@ const seasonal: Record<Season, (b: BrickBatch) => void> = {
     for (let i = 0; i < 20; i++) b.leaf(-13 + ((i * 29) % 26), 0.03, 0.4 + ((i * 17) % 7), 0.4, { color: PALETTE.leafFallen[i % 3], rot: [0, i, 0] });
   },
   monsoon: (b) => {
-    for (const x of [-4.2, 10.6]) b.at(x, 0, 1.2, 0, () => { b.block(0, 0, 0, 1.3, 0.9, 1.3, { color: PALETTE.blackEdge }); cypress(b, { h: 4.6, r: 0.9 }); for (let i = 0; i < 8; i++) b.sphere(Math.cos(i * 2.4) * 0.7, 1.3 + i * 0.36, Math.sin(i * 2.4) * 0.7, 0.1, { color: PALETTE.lampLight, finish: 'neon' }); });
+    for (const x of [-4.2, 10.6]) b.at(x, 0, 1.2, 0, () => { b.block(0, 0, 0, 1.3, 0.9, 1.3, { color: PALETTE.blackEdge }); palm(b, { h: 3.4, r: 1.5 }); for (let i = 0; i < 8; i++) b.sphere(Math.cos(i * 2.4) * 0.7, 1.3 + i * 0.36, Math.sin(i * 2.4) * 0.7, 0.1, { color: PALETTE.lampLight, finish: 'neon' }); });
     umbrellaStand(b, -6, 1.3);
     b.round(COUNTER_X, COUNTER_TOP, COUNTER_Z, 0.24, 0.7, { color: PALETTE.cream, segments: 14 });
     b.round(COUNTER_X, COUNTER_TOP + 0.7, COUNTER_Z, 0.08, 0.2, { color: 0xffb347, rTop: 0, finish: 'neon', segments: 8 });

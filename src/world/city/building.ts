@@ -2,6 +2,7 @@ import { awning, brickDoor, brickSign, brickWall, brickWindow, cornice, flowerBo
 import { makeRandom, pick } from '../../rng';
 import type { CityBatch } from './cityBatch';
 import { roof } from './roofs';
+import { FIVE_FOOT_WAY, shophouseFront, shophouseSide } from './shophouse';
 import type { BodyKind, RoofKind, Theme } from './themes';
 
 export const GROUND_H = 8.8, FLOOR_H = 7.2;
@@ -22,13 +23,20 @@ export function building(b: CityBatch, t: Theme, s: BuildingSpec): number {
   const rand = makeRandom(s.seed * 97 + 13);
   const h = GROUND_H + (s.floors - 1) * FLOOR_H;
   const c: Ctx = { b, s, t, h, trim: pick(t.trims, rand()), rand };
-  b.block(0, 0, -s.d / 2 - 0.4, s.w - 1.2, h, s.d - 0.8, { color: shade(s.wall, -0.1), finish: 'matte' });
+  const local = s.body === 'house' || s.body === 'shop', way = local && !s.plain ? FIVE_FOOT_WAY : 0;
+  // The core stands back behind the covered walkway on the ground floor.
+  if (way) b.block(0, 0, -s.d / 2 - 0.4 - way / 2, s.w - 1.2, GROUND_H, s.d - 0.8 - way, { color: shade(s.wall, -0.1), finish: 'matte' });
+  b.block(0, way ? GROUND_H : 0, -s.d / 2 - 0.4, s.w - 1.2, h - (way ? GROUND_H : 0), s.d - 0.8, { color: shade(s.wall, -0.1), finish: 'matte' });
   if (s.body === 'glass') glassFronts(c);
-  else {
+  else if (local) {
+    const name = s.sign ? null : t.signs[(s.seed * 5 + 3) % t.signs.length];
+    shophouseFront(b, { w: s.w, floors: s.floors, ground: GROUND_H, storey: FLOOR_H, wall: s.wall, trim: c.trim, accent: t.accent, awning: pick(t.awnings, rand()), name, neon: t.neonSigns, plain: s.plain, seed: s.seed, rand });
+    sides(c);
+  } else {
     front(c);
     sides(c);
   }
-  if (!s.plain && s.floors > 2 && s.body !== 'glass') b.block(0, GROUND_H - 0.5, 0.05, s.w + 0.1, 0.5, 0.5, { color: c.trim });
+  if (!s.plain && !local && s.floors > 2 && s.body !== 'glass') b.block(0, GROUND_H - 0.5, 0.05, s.w + 0.1, 0.5, 0.5, { color: c.trim });
   roof(b, { kind: s.roof, w: s.w, d: s.d, y: h, wall: s.wall, trim: c.trim, color: pick(t.roofColors, rand()), accent: t.accent, plain: s.plain, low: s.low ?? false, sign: s.sign, neon: t.neonSigns, rand });
   return h;
 }
@@ -159,7 +167,9 @@ function columnsAndPediment(b: CityBatch, w: number, h: number, trim: number): v
 function sides({ b, s, t, h, trim, rand }: Ctx): void {
   const list = s.sides === 'both' ? [1, -1] : s.sides === 'right' ? [1] : s.sides === 'left' ? [-1] : [];
   for (const side of [1, -1]) {
-    if (list.includes(side)) {
+    if (list.includes(side) && (s.body === 'house' || s.body === 'shop')) {
+      b.at((side * s.w) / 2, 0, -s.d / 2, (side * Math.PI) / 2, () => shophouseSide(b, { w: s.d, h, ground: GROUND_H, storey: FLOOR_H, floors: s.floors, wall: s.wall, trim, accent: t.accent, plain: s.plain, seed: s.seed, rand }));
+    } else if (list.includes(side)) {
       b.at((side * s.w) / 2, 0, -s.d / 2, (side * Math.PI) / 2, () => {
         const openings: Opening[] = [];
         for (let f = 0; f < s.floors; f++) for (const x of [-s.d / 4, s.d / 4]) if (rand() < 0.75) openings.push({ x, y: (f ? GROUND_H + (f - 1) * FLOOR_H : 0) + (s.plain ? 1.6 : 2.4), w: 2.5, h: s.plain ? 4.8 : 4 });

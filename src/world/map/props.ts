@@ -104,13 +104,14 @@ export function tree(b: MapBatch, x: number, z: number, seed: number, o: { h?: n
     });
   });
 }
-export function spire(b: MapBatch, x: number, z: number, h = 4.4, y = 0): void {
+/** A palm in map size. */
+export function palmTree(b: MapBatch, x: number, z: number, h = 3.6, y = 0): void {
   b.at(x, y, z, x * 3 + z, () => {
-    b.round(0, 0, 0, 0.16, 0.5, { color: 0x5b4030, segments: 8 });
+    b.round(0, 0, 0, 0.2, h, { color: 0x8f7350, rTop: 0.13, segments: 7 });
     b.as('evergreen', () => {
-      for (let i = 0; i < 5; i++) {
-        const r = [0.62, 0.72, 0.62, 0.46, 0.28][i];
-        b.round(0, 0.35 + (i * (h - 0.4)) / 5, 0, r, (h - 0.4) / 5 + 0.05, { color: PALETTE.cypress[i % 3], rTop: r * 0.75, segments: 8, flat: true, rot: [0, i * 0.4, 0] });
+      for (let f = 0; f < 8; f++) for (let k = 0; k < 2; k++) {
+        const a = (f * Math.PI) / 4, out = 0.55 + k * 0.75;
+        b.leaf(Math.cos(a) * out, h + 0.16 - k * k * 0.5 + (f % 2) * 0.16, Math.sin(a) * out, 1.25 - k * 0.25, { color: PALETTE.palm[f % 3], rot: [-0.2 - k * 0.5, Math.PI / 2 - a, 0] });
       }
     });
   });

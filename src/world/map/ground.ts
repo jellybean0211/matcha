@@ -4,7 +4,7 @@ import { PALETTE, shade } from '../../bricks';
 import { makeRandom, pick } from '../../rng';
 import { AVENUE, CANAL, PARK, QUAY } from './layout';
 import type { MapBatch } from './mapBatch';
-import { house, lamp, parasol, spire, tree } from './props';
+import { house, lamp, parasol, palmTree, tree } from './props';
 
 const EDGE = 0xb7b2a6;
 export function buildGround(b: MapBatch): void {
@@ -76,7 +76,7 @@ function park(b: MapBatch): void {
     const rand = makeRandom(41);
     for (let i = 0; i < 22; i++) {
       const side = i % 2 ? 1 : -1, x = side * (3 + rand() * 10), z = i < 14 ? -10.4 + rand() * 2.4 : 8 + rand() * 0.8;
-      if (i % 5 === 4) spire(b, x, z, 3.6, 0.3); else tree(b, x, z, 200 + i, { blossom: i % 3 === 0, y: 0.3, h: i < 14 ? 3 : 1.9, r: i < 14 ? 1.3 : 0.8 });
+      if (i % 5 === 4) palmTree(b, x, z, 3.6, 0.3); else tree(b, x, z, 200 + i, { blossom: i % 3 === 0, y: 0.3, h: i < 14 ? 3 : 1.9, r: i < 14 ? 1.3 : 0.8 });
     }
     for (const [x, z] of [[-4, -4], [4, 4], [-4, 4], [4, -4]]) lamp(b, x, z);
   });
@@ -101,7 +101,7 @@ function hills(b: MapBatch): void {
   for (let i = 0; i < 130; i++) {
     const back = i % 3 !== 0, x = back ? -100 + rand() * 146 : -66 - rand() * 50, z = back ? -64 - rand() * 12 : -50 + rand() * 120;
     if ((z > 17 && z < 33) || (back && x > 6 && x < 58)) continue;
-    if (i % 3 === 1) spire(b, x, z, 4 + rand() * 2.4); else tree(b, x, z, 400 + i, { h: 3 + rand(), r: 1.3 });
+    if (i % 3 === 1) palmTree(b, x, z, 4 + rand() * 2.4); else tree(b, x, z, 400 + i, { h: 3 + rand(), r: 1.3 });
   }
 }
 export function buildWater(material: THREE.Material): THREE.Mesh {

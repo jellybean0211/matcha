@@ -217,14 +217,19 @@ export function leafTree(b: BrickBatch, o: { h?: number; r?: number; season?: Se
     });
   }
 }
-/** Tall stepped cypress. */
-export function cypress(b: BrickBatch, o: { h?: number; r?: number; colors?: readonly number[] } = {}): void {
-  const h = o.h ?? 14, r = o.r ?? 1.7, colors = o.colors ?? PALETTE.cypress;
-  b.round(0, 0, 0, 0.4, 1, { color: 0x5b4030, segments: 8 });
-  const tiers = Math.round(h / 1.1);
-  for (let i = 0; i < tiers; i++) {
-    const t = i / (tiers - 1), radius = r * (t < 0.2 ? 0.75 + t * 1.25 : 1 - ((t - 0.2) / 0.8) ** 1.5 * 0.88), y = 0.8 + (i * (h - 1)) / tiers;
-    b.round(0, y, 0, radius, (h - 1) / tiers, { color: colors[i % colors.length], rTop: radius * 0.74, segments: 8, flat: true, rot: [0, i * 0.39, 0] });
+/** Coconut palm: a ringed trunk with a slight lean and a crown of drooping fronds. */
+export function palm(b: BrickBatch, o: { h?: number; r?: number; colors?: readonly number[]; seed?: number } = {}): void {
+  const h = o.h ?? 13, r = o.r ?? 3.4, colors = o.colors ?? PALETTE.palm, rand = makeRandom(o.seed ?? Math.round(h * 7)), lean = h * 0.05, rings = Math.max(4, Math.round(h / 0.9)), thick = Math.min(0.42, h * 0.04 + 0.06);
+  const bend = (t: number) => lean * t * t;
+  for (let i = 0; i < rings; i++) b.round(bend(i / rings), (i * h) / rings, 0, thick * (1.15 - (i / rings) * 0.4), h / rings + 0.03, { color: shade(0x8f7350, (i % 2) * 0.05 - 0.02), rTop: thick * (1 - (i / rings) * 0.4), segments: 8, flat: true });
+  const x0 = bend(1), fronds = r > 1.5 ? 10 : 8, steps = r > 1.5 ? 7 : 5;
+  if (r > 1.5) for (let i = 0; i < 4; i++) b.sphere(x0 + Math.cos(i * 1.6) * 0.45, h - 0.4, Math.sin(i * 1.6) * 0.45, 0.3, { color: i % 2 ? 0x8fae3a : 0x6b8f2e });
+  for (let f = 0; f < fronds; f++) {
+    const a = (f * Math.PI * 2) / fronds + rand() * 0.25, up = f % 2 ? 0.55 : 0.2, color = pick(colors, rand());
+    for (let k = 0; k < steps; k++) {
+      const t = (k + 0.6) / steps, out = r * t, y = h + out * up - (out * out) / (r * 0.95) * 0.62, tilt = Math.atan2(up - (2 * out) / (r * 0.95) * 0.62, 1), size = r * (0.62 - Math.abs(t - 0.4) * 0.45);
+      for (const side of [-1, 1]) b.leaf(x0 + Math.cos(a) * out - Math.sin(a) * side * size * 0.2, y, Math.sin(a) * out + Math.cos(a) * side * size * 0.2, size, { color: shade(color, side * 0.02), rot: [-Math.PI / 2 * 0.25 - tilt * 0.8, Math.PI / 2 - a - side * 0.75, side * 0.3] });
+    }
   }
 }
 /** Square paving with joints and a few studs. Top is y = 0. */

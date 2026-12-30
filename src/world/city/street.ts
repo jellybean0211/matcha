@@ -165,6 +165,6 @@ function fixtures(b: CityBatch, t: Theme, rand: () => number): void {
 function treePit(b: CityBatch, x: number, z: number, t: Theme, rand: () => number): void {
   b.block(x, 0, z, 2.6, 0.16, 2.6, { color: 0x34393b });
   b.at(x, 0.14, z, 0, () => studdedPlate(b, { w: 2, d: 2, color: 0x5b4030 }));
-  if (t.trees === 'cypress' || (t.trees === 'mixed' && rand() < 0.35)) b.mark('cypress', x, 0.2, z, 12 + Math.floor(rand() * 3) * 1.5, 1.6);
+  if (t.trees === 'palm' || (t.trees === 'mixed' && rand() < 0.6)) b.mark('palm', x, 0.2, z, 11 + Math.floor(rand() * 3) * 1.5, 3.6);
   else { b.mark('tree', x, 0.2, z, 11, 3.2); b.mark('litter', x, 0.03, z, 9, 3.2); }
 }

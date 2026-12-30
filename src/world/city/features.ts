@@ -79,7 +79,7 @@ const BUILDERS: ((b: CityBatch, t: Theme, rand: Rand) => void)[] = [
     for (const [x, z, r] of [[-30, -8, 1.8], [-20, 8.5, 1.5], [3, -8.5, 1.9], [29, -8, 2], [28, 8.5, 1.6]]) bush(b, x, z, r, PALETTE.leafSpring, rand);
     flowerBed(b, -7, -8, 6, 3, [0xe0483a, 0xf2c230, 0xf3f1ea], rand);
     for (const [x, z] of [[-29, 2], [-21, 1.5], [-3, 3], [5, 6.5], [30, 0], [8, -3]]) b.mark('tree', x, 0, z, 11, 3.4);
-    for (const x of [-11, 9.5, 31]) b.mark('cypress', x, 0, 9, 13, 1.6);
+    for (const x of [-11, 9.5, 31]) b.mark('palm', x, 0, 9, 13, 3.4);
   },
   function canal(b, t, rand) {
     water(b, 0, 0, 64, 14, 0x2f6f86, rand);
@@ -103,7 +103,7 @@ const BUILDERS: ((b: CityBatch, t: Theme, rand: Rand) => void)[] = [
     for (const [x, z] of [[-22, -8.5], [-12, 8], [12, -8.5], [13, 8.5], [29, -8]]) b.at(x, 0, z, 0, () => stoneLantern(b));
     for (const [x, z] of [[-20, 1.6], [-16, -3], [-24, 5]]) b.sphere(x, 0.5, z, 1.5, { color: 0x6a6862, faceted: true });
     for (const [x, z] of [[-29, 7], [18, 5], [26, 6], [22, -6], [30, -1]]) b.mark('tree', x, 0, z, 9.5, 3);
-    for (const [x, z] of [[15, -4], [28, 2]]) bush(b, x, z, 1.7, PALETTE.cypress, rand);
+    for (const [x, z] of [[15, -4], [28, 2]]) bush(b, x, z, 1.7, PALETTE.palm, rand);
   },
   function campus(b, _t, rand) {
     lawn(b, 0, 0, 64, 22);
@@ -146,7 +146,7 @@ const BUILDERS: ((b: CityBatch, t: Theme, rand: Rand) => void)[] = [
     });
     fountain(b, 12, 0, 0x8a8496);
     for (const x of [21, 26, 31]) b.at(x, 0, -4, 0, () => { b.block(0, 0, 0, 1.6, 0.6, 1.6, { color: 0x1f1b26 }); b.round(0, 0.8, 0, 0.7, 1.6, { color: 0x1f1b26, rTop: 0.9, rot: [0.4, 0, 0] }); b.round(0, 2.3, 0.6, 0.8, 0.1, { color: 0xfff2d6, finish: 'lamp', rot: [0.4, 0, 0] }); });
-    for (const x of [-30, 2, 21, 31]) b.mark('cypress', x, 0, 8, 13, 1.7);
+    for (const x of [-30, 2, 21, 31]) b.mark('palm', x, 0, 8, 13, 3.4);
     for (const x of [3, 21]) b.at(x, 0, -7, 0, () => bench(b));
   },
   function gardens(b, _t, rand) {
@@ -178,8 +178,8 @@ const BUILDERS: ((b: CityBatch, t: Theme, rand: Rand) => void)[] = [
     b.block(-14, 0, 0, 26, 0.7, 9, { color: 0xd5d9db }); water(b, -14, 0, 24, 8, 0x4fa3b4, rand, 0.55);
     for (let i = 0; i < 6; i++) b.block(-24 + i * 4, 0.6, 0, 2.4, 0.3, 2.4, { color: 0x3d4c5c });
     b.at(12, 0, 0, 0, () => { b.round(0, 0, 0, 4.6, 0.8, { color: 0x3d4c5c, segments: 24 }); for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2; b.block(Math.cos(a) * 2.6, 4 + Math.sin(a) * 2.6, 0, 1.4, 1.3, 1.6, { color: i % 2 ? t.accent : PALETTE.steel, finish: i % 2 ? 'gloss' : 'metal', rot: [0, i * 0.22, a + Math.PI / 2] }); } });
-    for (const x of [21, 28]) for (const z of [-7, 0, 7]) { b.block(x, 0, z, 4, 1.2, 4, { color: PALETTE.white }); bush(b, x, z, 1.9, PALETTE.cypress, rand); b.block(x, 0.05, z + 2.06, 3.6, 0.16, 0.1, { color: t.accent, finish: 'lamp' }); }
-    for (const x of [-30, -21, -12, -3, 5]) b.mark('cypress', x, 0, 8, 12, 1.5);
+    for (const x of [21, 28]) for (const z of [-7, 0, 7]) { b.block(x, 0, z, 4, 1.2, 4, { color: PALETTE.white }); bush(b, x, z, 1.9, PALETTE.palm, rand); b.block(x, 0.05, z + 2.06, 3.6, 0.16, 0.1, { color: t.accent, finish: 'lamp' }); }
+    for (const x of [-30, -21, -12, -3, 5]) b.mark('palm', x, 0, 8, 12, 3.2);
     for (const x of [-20, -8]) b.at(x, 0, -7, 0, () => bench(b));
   },
 ];

@@ -51,7 +51,7 @@ Wall frame: x centred on the wall, y up from its base, outer face at z = 0. An o
 | `brickSign(b, text, x, y, z, {height, color, finish, board, legs})` | Raised letters A–Z 0–9 `& ' - . ! $ % + /`. `signWidth(text, height)` |
 
 ## Free-standing
-`stoop`, `railing` (along x), `lampPost` (arm to +z), `leafTree({season, blossom, h, r, seed})`, `cypress`, `paving`, `studdedPlate`, `cafeTable({parasol})`, `chair` (seat height matches the sit pose), `roofVent`, `skylight`. Place them with `b.at`.
+`stoop`, `railing` (along x), `lampPost` (arm to +z), `leafTree({season, blossom, h, r, seed})`, `palm`, `paving`, `studdedPlate`, `cafeTable({parasol})`, `chair` (seat height matches the sit pose), `roofVent`, `skylight`. Place them with `b.at`.
 
 ## Figures (chibi people)
 ```ts

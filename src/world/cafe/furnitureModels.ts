@@ -129,7 +129,7 @@ export const MODELS: Record<FurnitureKind, FurnitureModel> = {
       b.add(bend([[-0.12, 0.65, 0], [-0.5, 0.85, 0.1], [-0.72, 0.95, 0.15]], 0.07, 'bonsai-l'), 0, 2.3, 0, { color: 0x6a4630 });
       b.add(bend([[0.15, 1.1, 0], [0.5, 1.2, -0.05], [0.75, 1.25, 0]], 0.06, 'bonsai-r'), 0, 2.3, 0, { color: 0x6a4630 });
       const pad = (x: number, y: number, z: number, r: number) => {
-        for (let i = 0; i < 12; i++) b.leaf(x + Math.cos(i * 2.4) * r * 0.45, y + (i % 3) * 0.08, z + Math.sin(i * 2.4) * r * 0.45, r * 0.95, { color: PALETTE.cypress[i % 3], rot: [-0.12, i * 2.4, 0] });
+        for (let i = 0; i < 12; i++) b.leaf(x + Math.cos(i * 2.4) * r * 0.45, y + (i % 3) * 0.08, z + Math.sin(i * 2.4) * r * 0.45, r * 0.95, { color: PALETTE.palm[i % 3], rot: [-0.12, i * 2.4, 0] });
         b.sphere(x, y, z, r * 0.55, { color: 0x3c7a44, faceted: true });
       };
       pad(-0.72, 3.3, 0.15, 0.5); pad(0.74, 3.6, 0, 0.46); pad(0.05, 3.95, 0, 0.66); pad(-0.1, 4.25, -0.1, 0.4);
