@@ -33,6 +33,8 @@ export const TUNING = {
   openingStock: { long: 4.3, packaging: 3.3, short: 1.3 },
   stormLateChance: 0.2,
   forecastRight: 0.75,
+  /** From this many cafes on, small requests are settled without the boss. */
+  bigCompany: 20,
   market: { pull: 0.18, noise: 0.05, low: 0.7, high: 2 },
 
   eventSlotChance: 0.4, branchesPerSlot: 14, maxSlots: 8,

@@ -17,8 +17,15 @@ function moveButton(b: BusinessState, to: Branch, armed: string | null, inShift:
 /** The city itself is the menu: a signpost over each district with its ten plots, and the deed of the chosen plot. */
 export function cityView({ state, ui }: ViewContext): Html {
   const b = state.business, picked = ui.site ?? bestSite(b);
-  return h`<div class="o-signs" role="group" aria-label="City sites">${DISTRICTS.map((d) => signpost(b, d, picked))}</div>
+  return h`<div class="o-signs" role="group" aria-label="City sites">${DISTRICTS.map((d) => signpost(b, d, picked))}</div>${trouble(b, picked)}
     ${findBranch(b, branchId(picked.district, picked.site)) ? ownedCard(b, ui.confirm, picked.district, picked.site, state.phase === 'shift') : siteCard(b, ui.buyCount, picked.district, picked.site)}`;
+}
+/** All struggling cafes at once: walk through them, or pay for help everywhere. */
+function trouble(b: BusinessState, picked: { district: number; site: number }): Html | '' {
+  const bad = b.branches.filter((x) => x.status === 'open' && x.health !== 'green'), help = bad.filter((x) => x.helpedWeek !== b.week && b.week - x.openedWeek >= 3), cost = help.reduce((s, x) => s + helpCost(x), 0);
+  if (bad.length < 2) return '';
+  const next = bad[(bad.findIndex((x) => x.district === picked.district && x.site === picked.site) + 1) % bad.length];
+  return h`<div class="o-trouble panel" data-testid="trouble">${glyph('frown')}<b>${bad.length} cafes need you</b>${button('Next', { type: 'ui/site', district: next.district, site: next.site }, { small: true, kind: 'blue', id: 'next-problem' })}${help.length ? h`<span data-tip="${cost > b.cash ? `${money(cost - b.cash)} more needed` : 'Fills gaps, trains and cheers up every team, cleans'}">${button(h`Help all <span class="num">${money(cost)}</span>`, { type: 'ui/batch', actions: help.map((x) => ({ type: 'office/helpBranch', branchId: x.id })) }, { small: true, kind: 'primary', id: 'help-all', disabled: cost > b.cash })}</span>` : ''}</div>`;
 }
 function signpost(b: BusinessState, d: (typeof DISTRICTS)[number], picked: { district: number; site: number }): Html {
   const { status, perks = 0 } = b.districts[d.id - 1], owned = branchesIn(b, d.id), open = status !== 'locked';
@@ -39,8 +46,9 @@ function siteCard(b: BusinessState, wanted: number, district: number, site: numb
   const reason = check.ok ? '' : b.cash < cost && check.reason.startsWith('Not enough cash') ? `Not enough cash. You need ${money(cost - b.cash)} more.` : check.reason;
   const terms = `Grand opening: your barista opens the first cafe here. ${percent(EMPIRE.grandOpeningQuality)} quality unlocks the other nine sites. They try again each week until it works`;
   return h`<div class="o-card o-site-card o-deed panel" data-key="buy-${district}-${site}"><div class="o-deed-art">${districtArt(district, 5, branchesIn(b, district).length)}</div><header><i class="o-stamp">${b.districts[district - 1].status === 'locked' ? 'Locked' : 'For sale'}</i><h3 data-tip="${d.blurb}">${d.name} ${site + 1}</h3>${first ? h`<span data-tip="${terms}">${effectChip('star', `Grand opening ≥ ${percent(EMPIRE.grandOpeningQuality)}`)}</span>` : h`<span data-tip="Guests here pay ${priceMultiplier(district)}× the prices of ${DISTRICTS[0].name}. Rent and wages are ${multiplier}×">${effectChip('coin', `Prices ${priceMultiplier(district)}×`)}</span>`}</header>
-    <div class="o-factbar">${fact('house', 'Rent per week', `${money(MONEY.rent * multiplier)}/wk`)}${fact('chart', first && b.till ? 'It gets ready this week and opens next week' : 'Likely profit: first week, then every week from the third', h`<small>${start < profit * 0.9 ? h`${signed(start)} →` : ''}</small> ${signed(profit)}/wk`, profit < 0 ? 'bad' : 'good')}${fact('clock', 'Pays its price back in', h`<small>Paid back in</small> <span data-testid="site-payback">${profit > 0 ? `${Math.ceil(cost / profit)} wk` : 'Never'}</span>`)}</div>
+    <div class="o-factbar">${fact('house', 'Rent per week', `${money(MONEY.rent * multiplier)}/wk`)}${fact('chart', first && b.till ? 'It gets ready this week and opens next week' : 'Likely profit: first week, then every week from the third', h`<small>${start < profit * 0.9 ? h`${signed(start)} at first,` : ''}</small> ${signed(profit)}/wk`, profit < 0 ? 'bad' : 'good')}${fact('clock', 'Pays its price back in', h`<small>Paid back in</small> <span data-testid="site-payback">${profit > 0 ? `${Math.ceil(cost / profit)} wk` : 'Never'}</span>`)}</div>
     ${b.branches.length < 5 ? h`<p class="o-hint-line">${glyph('skill')} The team runs it. With your head barista there: about ${signed(profitWithBarista(b, district))}/wk</p>` : ''}
+    ${first ? h`<p class="o-hint-line">${glyph('skill')} Your head barista leaves ${homeBranch(b).name} to open it</p>` : ''}
     <div class="o-row">${button(h`${amount > 1 ? `Buy ${amount}` : 'Buy'} <span class="num">${money(cost * amount)}</span>`, amount > 1 ? { type: 'ui/batch', actions: sites.map((s) => ({ type: 'office/buyBranch', ...s })) } : { type: 'office/buyBranch', district, site }, { kind: 'primary', id: 'buy-site', disabled: !check.ok })}
     ${check.ok && most > 1 ? segmented('How many', [...new Set([1, 2, 5, most].filter((n) => n <= most))].sort((x, y) => x - y).map((n) => ({ label: n === most && n > 2 ? `Max ${n}` : String(n), active: amount === n, command: { type: 'ui/buyCount', count: n } }))) : ''}</div>
     <p class="o-bad" data-testid="site-reason">${reason}</p></div>`;

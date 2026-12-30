@@ -4,7 +4,7 @@ import { builtArt, costArt, glyph, houseMark, profitArt, salesArt } from '../art
 import { barChart, pnlTable } from '../charts';
 import { h, type Html, on } from '../html';
 import { count, money, percent, signed } from '../model';
-import { button, empty, section, segmented } from '../parts';
+import { button, cashSteps, empty, section, segmented } from '../parts';
 import type { UiState, ViewContext } from '../uiState';
 
 const WEEKS = 12, CHART = { w: 460, h: 210 }, ENDS = 5;
@@ -29,11 +29,12 @@ export function booksView({ state, ui }: ViewContext): Html {
         ${change === null ? '' : h`<span class="o-chip ${change < 0 ? 'bad' : 'good'}" data-tip="Against the week before"><b class="num">${change < 0 ? '▼' : '▲'} ${money(Math.abs(change))}</b></span>`}</div>
       <div class="o-purse" data-tip="Cash">${glyph('coin')}<b class="num ${b.cash < 0 ? 'o-bad' : ''}" data-testid="books-cash">${money(b.cash)}</b></div></header>
     ${last ? split(last.company, b.reports.at(-2)?.company ?? null) : ''}
+    ${b.branches.length > 1 ? ranking(b.branches, !!ui.open['books-all']) : ''}
+    ${last ? cashSteps(last) : ''}
     ${last ? h`<div class="o-sec">${button(ui.open['books-details'] ? 'Hide the list' : 'Every line', { type: 'ui/toggle', key: 'books-details', open: !ui.open['books-details'] }, { small: true, id: 'books-details' })}${ui.open['books-details'] ? pnlTable(last.company, b.reports.at(-2)?.company ?? null) : ''}</div>` : ''}</div>
     <div class="o-page">
     ${invested(b)}
-    ${section(TRENDS[trend], chart(b, trend), segmented('Trend', (['profit', 'cash', 'invested'] as const).map((id) => ({ label: TRENDS[id], id: `books-trend-${id}`, active: trend === id, command: { type: 'ui/trend', trend: id } }))))}
-    ${b.branches.length > 1 ? ranking(b.branches, !!ui.open['books-all']) : ''}</div>`;
+    ${section(TRENDS[trend], chart(b, trend), segmented('Trend', (['profit', 'cash', 'invested'] as const).map((id) => ({ label: TRENDS[id], id: `books-trend-${id}`, active: trend === id, command: { type: 'ui/trend', trend: id } }))))}</div>`;
 }
 function chart(b: BusinessState, trend: UiState['trend']): Html {
   const points = b.history.slice(-WEEKS);

@@ -117,3 +117,6 @@
 .o-bay .o-deal { flex-wrap: nowrap; gap: 5px; } .o-bay .o-deal > span { flex: 0 1 auto; }
 .m-reviews .o-talk { grid-template-columns: 88px minmax(0, 1fr); } .m-reviews .o-speaker .o-face { width: 84px; height: 92px; }
 @media (max-height: 800px) { .o-report .o-medal-stars small.num { display: none; } .o-report .o-report-hero { gap: 5px; } }
+.o-root > div .o-trouble { pointer-events: auto; position: fixed; left: 100px; bottom: 14px; display: flex; align-items: center; gap: 10px; padding: 8px 14px 10px; } .o-trouble > .o-glyph { width: 28px; height: 28px; color: #d13a1c; } .o-trouble > b { font: 400 17px var(--font-head); }
+.o-steps .edge { font-weight: 700; } .o-steps .o-glyph { width: 18px; height: 18px; }
+.o-prices { border-radius: 10px; background: #fff8e6; color: var(--ink); } .o-prices :is(th, td) { padding: 6px 12px; } .o-prices small { color: #6b4e33; } .o-prices .btn small { display: block; line-height: 1; } .o-prices .o-chip { background: rgb(58 36 19 / .1); color: var(--ink); }

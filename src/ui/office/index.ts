@@ -140,9 +140,10 @@ export function createOfficeUi(): UiModule {
         // Nine cafes at once deserve the whole map, not the panel.
         const many = command.actions.length, first = command.actions[0];
         drain();
+        if (first?.type !== 'office/buyBranch') { toasts.show({ title: `Help for ${many} cafes`, text: 'Staffed, cleaned and happier', art: optionArt('roster', 'full') }); return; }
         ui.trip = TRIP_SECONDS + many * 0.13;
         ui.wide = true;
-        if (first.type === 'office/buyBranch') toasts.show({ big: true, title: `${many} new cafes!`, text: `${DISTRICTS[first.district - 1].name} belongs to you`, art: districtArt(first.district, 7, many) });
+        toasts.show({ big: true, title: `${many} new cafes!`, text: `${DISTRICTS[first.district - 1].name} belongs to you`, art: districtArt(first.district, 7, many) });
         return;
       }
       case 'ui/pick': return select(command.pick);

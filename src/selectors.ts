@@ -198,10 +198,11 @@ export const loanPayment = (amount: number): number => {
   return (amount * rate) / (1 - (1 + rate) ** -MONEY.loanWeeks);
 };
 const recentProfit = (b: BusinessState): number => { const last = b.history.slice(-INVESTOR.smooth); return last.reduce((s, w) => s + w.profit, 0) / Math.max(1, last.length); };
-/** What it earns, averaged over some weeks so one good week does not set the price, plus the cash in the till. null while there is too little profit to put a price on. */
+/** What it earns, averaged over some weeks so one good week does not set the price, plus the cash in the till, minus the loan. null while there is too little profit to put a price on. */
 export function companyValue(b: BusinessState): number | null {
   const profit = recentProfit(b);
-  return b.history.length < INVESTOR.history || profit <= 0 ? null : Math.round((profit * INVESTOR.weeks + Math.max(0, b.cash)) / 100) * 100;
+  const net = profit * INVESTOR.weeks + Math.max(0, b.cash) - (b.loan?.balance ?? 0);
+  return b.history.length < INVESTOR.history || profit <= 0 || net <= 0 ? null : Math.round(net / 100) * 100;
 }
 /** What the investor would get each week for `share`, going by the last weeks. */
 export const likelyDividend = (b: BusinessState, share: number): number => Math.max(0, b.history.at(-1)?.profit ?? 0) * share;

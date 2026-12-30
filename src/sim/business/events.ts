@@ -294,10 +294,10 @@ export function fillInbox(b: BusinessState, news: WeekNews, emit: Emit): void {
   const own: InboxItem[] = [];
   for (const item of news.items) {
     const district = item.branchId ? findBranch(b, item.branchId)?.district : item.district;
-    const managed = district ? b.districts[district - 1].manager : null;
+    const managed = !!district && (!!b.districts[district - 1].manager || b.branches.length >= TUNING.bigCompany);
     const answer = MANAGER_CHOICE[item.kind], routine = STAFF_CHOICE[item.kind];
     if (routine !== undefined) resolveDefault(b, item, emit, routine ?? item.defaultChoiceId);
-    else if (managed && answer && item.stake < 2100 * districtMultiplier(district!)) resolveDefault(b, item, emit, answer);
+    else if (managed && answer && item.stake < Math.max(2100 * districtMultiplier(district!), (b.history.at(-1)?.profit ?? 0) * 0.02)) resolveDefault(b, item, emit, answer);
     else own.push(item);
   }
   own.sort((x, y) => y.stake - x.stake);

@@ -20,6 +20,8 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `next-step`, `step-buy`, `step-wait` | The one thing to save for. `data-step` names it, `step-buy` buys it in one click (gold when little is left after it, disabled for 1.1 s after a change), `step-wait` shows the condition that is still open in `data-have` |
 | `chance`, `chance-0`, `chance-1`, `chance-folded` | Open week: somebody at the door with two offers, one line while a menu is open. Off in tests while `eventChance` is 0, unless `chances` is set |
 | `go-request` | Closes the menu to show the open request |
+| `cash-steps` | Report details and Books: from the cash at the start of the week to the cash now, one `data-value` each |
+| `trouble`, `next-problem`, `help-all` | Map: walk through the struggling cafes, or pay for help in all of them |
 | `cash-flow` | Weekly report: cash when the doors closed and now, in `data-before` and `data-after` |
 | `report-part` | Weekly report: three amounts that add up to the profit, in `data-value` |
 | `opening` | Grand opening week: average drink quality so far, in `data-value` |

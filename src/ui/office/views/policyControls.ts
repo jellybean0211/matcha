@@ -41,11 +41,15 @@ function stockStep(b: BusinessState, to: StockLevel): Html | '' {
 function effects(b: BusinessState, key: Key, value: unknown): Html | '' {
   const people = b.branches.flatMap((x) => x.staff), wages = b.branches.reduce((s, x) => s + marketWage(x.district) * x.staff.length, 0);
   const cost = (v: number) => effectChip('coin', `${v > 0 ? '−' : '+'}${money(Math.abs(v))}/wk`, v > 0 ? 'bad' : 'good');
+  const now = b.policies, pay = (to: Policies['pay']) => wages * (PAY[to].factor - PAY[now.pay].factor), roster = (to: Policies['roster']) => wages * PAY[now.pay].factor * (ROSTER[to].wageFactor - ROSTER[now.roster].wageFactor);
+  if (now[key] === value && (key === 'pay' || key === 'roster')) return '';
   switch (`${key}-${String(value)}`) {
-    case 'pay-below': return h`${cost(-wages * 0.15)}${effectChip('frown', 'Mood', 'bad')}`;
-    case 'pay-above': return h`${cost(wages * 0.15)}${effectChip('smile', 'Mood', 'good')}`;
-    case 'roster-lean': return h`${cost(-wages / 3)}${effectChip('speed', 'Slower', 'bad')}`;
-    case 'roster-full': return h`${cost(wages * 0.2)}${effectChip('speed', 'Faster', 'good')}`;
+    case 'pay-market': return cost(pay('market'));
+    case 'roster-normal': return cost(roster('normal'));
+    case 'pay-below': return h`${cost(pay('below'))}${effectChip('frown', 'Mood', 'bad')}`;
+    case 'pay-above': return h`${cost(pay('above'))}${effectChip('smile', 'Mood', 'good')}`;
+    case 'roster-lean': return h`${cost(roster('lean'))}${effectChip('speed', 'Slower', 'bad')}`;
+    case 'roster-full': return h`${cost(roster('full'))}${effectChip('speed', 'Faster', 'good')}`;
     case 'training-true': return h`${cost(b.branches.reduce((s, x) => s + MONEY.trainingPerPerson * districtMultiplier(x.district) * x.staff.length, 0))}${effectChip('skill', people.length ? 'Skill' : '', 'good')}`;
     case 'stockLevel-low': case 'stockLevel-normal': case 'stockLevel-deep': return h`${stockStep(b, value as StockLevel)}${effectChip(value === 'low' ? 'frown' : 'smile', value === 'low' ? 'Risky' : value === 'deep' ? 'Very safe' : 'Safe', value === 'low' ? 'bad' : 'good')}`;
     case 'reviewReply-ignore': return effectChip('frown', 'Trust', 'bad');

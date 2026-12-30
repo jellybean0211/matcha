@@ -9,7 +9,8 @@ import { expectedGuests } from '../../sim/business/demand';
 import { likelyProfit } from '../../sim/business/outlook';
 import type { Site, UiState } from './uiState';
 
-export const money = (v: number, cents = false): string => formatMoney(cents ? v : Math.round(v) || 0, cents);
+/** Above a million the last digits only take room. */
+export const money = (v: number, cents = false): string => (Math.abs(v) >= 1e6 ? `${formatMoney(v / 1e6, true)}M` : formatMoney(cents ? v : Math.round(v) || 0, cents));
 export const signed = (v: number): string => (Math.round(v) > 0 ? `+${money(v)}` : money(v));
 export const percent = (v: number): string => `${Math.round(v * 100)}%`;
 export const count = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;

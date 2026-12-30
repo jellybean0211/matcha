@@ -194,9 +194,9 @@ test('numbers: the bank keeps its word, drinks with a delivery today are not sol
   await page.getByTestId('open-bank').click();
   await page.getByTestId('loan-10000').click();
   await expect(page.getByTestId('loan-10000')).toHaveAttribute('aria-pressed', 'true');
-  const offered = (await page.locator('.o-contract').innerText()).match(/RM(\d+) ×/)![1];
+  const offered = (await page.locator('.o-contract').innerText()).match(/RM([\d.]+) ×/)![1];
   await page.getByTestId('take-loan').click();
-  expect(Math.round((await state(page)).business.loan!.weeklyPayment)).toBe(Number(offered));
+  expect((await state(page)).business.loan!.weeklyPayment).toBeCloseTo(Number(offered), 2);
   const price = async () => Number((await page.getByTestId('sell-shares').innerText()).replace(/\D/g, '').slice(2));
   const load = (cash: number) => prepare(page, `g.edit.atWeek(s, 5); s.business.cash = ${cash}; s.business.history = [2, 3, 4].map((week) => ({ week, sales: 9000, profit: 2000, cash: 9000, branches: 1, rating: 4, quality: 0.7 }))`);
   await load(1000);
@@ -247,4 +247,27 @@ test('time can be stopped from the first open week on', async ({ page }) => {
   await expect(page.getByTestId('pause-overlay')).toBeVisible();
   await page.mouse.click(200, 200);
   await expect(page.getByTestId('pause-overlay')).toBeHidden();
+});
+
+test('the way from profit to cash is complete, with a loan, a purchase and an investor in the same week', async ({ page }) => {
+  await prepare(page, "g.edit.growTo(s, 3); g.edit.atWeek(s, 6); s.business.cash = 30000; s.business.history = [3, 4, 5].map((week) => ({ week, sales: 9000, profit: 2000, cash: 9000, branches: 3, rating: 4, quality: 0.7 }))");
+  await completeShift(page, 0.8);
+  await page.getByTestId('close-report').click();
+  for (const action of [{ type: 'office/takeLoan', amount: 5000 }, { type: 'office/sellShares' }, { type: 'office/buyCourse' }] as const) expect((await dispatch(page, action)).ok, action.type).toBe(true);
+  await completeShift(page, 0.8);
+  await page.getByTestId('report-details').click();
+  const steps = await page.getByTestId('cash-steps').locator('[data-value]').evaluateAll((all) => all.map((x) => Number(x.getAttribute('data-value')))), end = steps.pop()!;
+  expect(steps.reduce((s, v) => s + v, 0)).toBeCloseTo(end, 0);
+  const r = (await state(page)).business.reports.at(-1)!;
+  expect(r.cashSteps!.raised).toBeGreaterThan(5000);
+  expect(Math.abs(r.cashSteps!.stock), 'only stock and bills are left to explain').toBeLessThan(-r.company.ingredients * 1.5 + 2000);
+});
+
+test('all struggling cafes get help with one button', async ({ page }) => {
+  await prepare(page, "s = g.fixture('empire-99'); s.business.inbox = []");
+  await page.getByTestId('tab-city').click();
+  await page.getByTestId('next-problem').click();
+  await page.getByTestId('help-all').click();
+  await expect(page.getByTestId('help-all')).toHaveCount(0);
+  expect((await state(page)).business.branches.filter((x) => x.helpedWeek === 60).length).toBeGreaterThan(5);
 });

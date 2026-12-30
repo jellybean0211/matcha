@@ -515,6 +515,8 @@ export interface WeeklyReport {
   dividend?: number;
   /** Cash on screen when the doors closed, and after everything was settled. */
   cashShown?: { before: number; after: number };
+  /** From the cash at the start of the week to the cash now. `stock`: goods used that were paid for earlier, minus goods and bills paid for later. The steps add up. */
+  cashSteps?: { start: number; profit: number; stock: number; spent: number; loan: number; investor: number; raised: number; end: number };
   ratingBefore: number; ratingAfter: number;
   /** The house standard used for every branch row. It already includes this week's shift. */
   houseStandard: number;

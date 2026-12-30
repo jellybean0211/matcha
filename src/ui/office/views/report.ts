@@ -4,7 +4,7 @@ import { districtArt, glyph, type GlyphId, optionArt, supplierArt } from '../art
 import { pnlTable } from '../charts';
 import { h, type Html, on } from '../html';
 import { byDistrict, count, drinkQuality, money, percent, signed } from '../model';
-import { button, confetti, drinkArt, empty, fact, talk } from '../parts';
+import { button, cashSteps, confetti, drinkArt, empty, fact, talk } from '../parts';
 import type { ViewContext } from '../uiState';
 import { nextStep, smallStep } from '../steps';
 import { row as offer, stepCard } from './runCard';
@@ -54,7 +54,7 @@ export function reportView({ state, ui }: ViewContext): Html {
       ${ui.working.length ? h`<div class="o-worked" data-testid="report-worked"><small>Bought</small>${[...ui.working.filter((x) => x.what === 'branch'), ...ui.working.filter((x) => x.what !== 'branch').slice(-4)].map((x) => h`<span class="o-got" data-tip="${x.name}"><span class="o-art" role="img" aria-label="${x.name}">${x.art}</span><small>${x.gain}</small></span>`)}</div>` : ''}
     </div>
     ${details ? h`<div class="o-report-body"><div class="o-report-left">
-      <h3>On the floor</h3>${shift(r)}
+      ${cashSteps(r)}<h3>On the floor</h3>${shift(r)}
       ${r.notes.length ? h`<h3>What happened</h3><ul class="o-notes">${r.notes.slice(0, 6).map((n) => h`<li>${n}</li>`)}</ul>` : ''}
       ${r.changes.length > 1 ? h`<h3>Why profit moved</h3><ul class="o-notes">${r.changes.slice(0, 5).map((c) => h`<li><span>${c.text}</span><b class="num">${signed(c.amount)}</b></li>`)}</ul>` : ''}
       ${r.loanPayment || r.capitalSpend || r.dividend ? h`<p class="muted">Also paid: ${[r.loanPayment ? `${money(Math.abs(r.loanPayment))} on the loan` : '', r.dividend ? `${money(r.dividend)} to your investor` : '', r.capitalSpend ? `${money(Math.abs(r.capitalSpend))} on branches and equipment` : ''].filter(Boolean).join(', ')}.</p>` : ''}
@@ -71,7 +71,7 @@ export function reportView({ state, ui }: ViewContext): Html {
     return r?.branches.find((x) => x.branchId === id)?.name ?? `${DISTRICTS[d - 1]?.name ?? 'a branch'} ${s + 1}`;
   }
 }
-const close = ({ auto }: Readonly<GameState>, details = false) => h`<footer>${button(details ? 'Hide details' : 'Details', { type: 'ui/reportDetails' }, { kind: 'ghost', id: 'report-details' })}<button type="button" class="o-key" data-testid="hold-report" aria-label="${auto.held ? 'Go on' : 'Stop time'}" data-tip="${auto.held ? 'Let time run' : 'Stop time'}" ${on({ type: 'shell/setAuto', held: !auto.held })}>${glyph(auto.held ? 'play' : 'pause')}</button>${button(auto.held ? 'Next week' : h`Next week <small class="num">${Math.max(1, Math.ceil(auto.left))}</small>`, { type: 'office/closeReport' }, { kind: 'primary', id: 'close-report' })}</footer>`;
+const close = ({ auto }: Readonly<GameState>, details = false) => h`<footer>${button(details ? 'Hide details' : 'Details', { type: 'ui/reportDetails' }, { kind: 'ghost', id: 'report-details' })}<button type="button" class="o-key" data-testid="hold-report" aria-label="${auto.held ? 'Go on' : 'Stop time'}" data-tip="${auto.held ? 'Let time run' : 'Stop time'}" ${on({ type: 'shell/setAuto', held: !auto.held })}>${glyph(auto.held ? 'play' : 'pause')}</button>${button(auto.held ? 'Next week' : h`Next week <small class="num">in ${Math.max(1, Math.ceil(auto.left))} s</small>`, { type: 'office/closeReport' }, { kind: 'primary', id: 'close-report' })}</footer>`;
 const guests = (n: number): string => (n * ORDERS_PER_CUSTOMER).toLocaleString('en-US');
 function shift(r: WeeklyReport): Html {
   const t = r.shift.totals, lost = t.walkedOut + t.turnedAway;

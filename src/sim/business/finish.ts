@@ -127,10 +127,12 @@ export function finishShift(state: GameState, result: ShiftResult, emit: Emit): 
     emit({ type: 'gameOver' });
     return;
   }
-  const closed = b.cash;
+  const closed = b.cash, start = ledger.cashAtStart, raised = ledger.raised ?? 0;
   openNextWeek(b, newReviews.filter((r) => r.viral).map((r) => r.id), quits, emit);
   postpone(b, closed);
   report.cashShown = { before: shown, after: b.cash };
+  const step = { start, profit, spent: -invested, loan: -loan.principal, investor: -dividend, raised }, end = b.cash - (b.owed ?? 0);
+  report.cashSteps = { ...step, end, stock: end - Object.values(step).reduce((s, v) => s + v, 0) };
   b.history.at(-1)!.cash = b.cash;
   report.ratingAfter = b.rating;
   state.phase = 'report';

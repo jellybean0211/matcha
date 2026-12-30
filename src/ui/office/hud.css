@@ -32,6 +32,8 @@
 .o-key .o-glyph { width: 20px; height: 20px; } .o-key:hover:not([disabled]) { filter: brightness(1.06); } .o-key:active:not([disabled]) { transform: translateY(2px); } .o-key[aria-pressed='true'], .o-key[aria-expanded='true'] { background: var(--sky-face); color: #fff; text-shadow: var(--edge); } .o-key[disabled] { opacity: .4; cursor: default; }
 .o-low { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .o-low strong { font-size: 14px; line-height: 1.25; } .o-start.danger { border-color: #b3261f; background: #ffd9cd; }
 .o-extra { display: grid; gap: 8px; padding-bottom: 10px; border-bottom: 3px dotted #c9a86a; }
+/* A visitor or the map needs the room, and the controls below never leave the screen. */
+.o-corner:has(.o-chance, .o-request) .o-extra, .o-root:has(.m-city) .o-extra { display: none; }
 .o-treat { display: grid; grid-template-columns: 56px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 12px; background: #e6d1a5; } .o-treat .o-art { height: 40px; } .o-treat .o-art > svg { width: 100%; height: 100%; } .o-treat b { display: block; font: 400 15px / 1.15 var(--font-head); } .o-treat small { font-size: 12px; }
 .o-due { padding: 6px 10px; border-radius: 10px; background: #ffe08a; } .o-opening { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; } .o-opening small { display: inline; } .o-opening .o-track { grid-column: 1 / -1; } .o-opening .o-track u { background: linear-gradient(#ffcf5c, #ef9a1a); } .o-opening.good .o-track u { background: linear-gradient(#b8ec6d, #58a01f); } .o-opening .o-track i { position: absolute; top: 0; bottom: 0; width: 3px; background: #fff; }
 
@@ -75,3 +77,4 @@
 @media (min-width: 1760px) and (min-height: 960px) { .o-corner, .o-nav, .o-top, .o-dock, .o-toasts { zoom: 1.2; } .o-side { left: 118px; right: 424px; } .o-menu:not(.m-city) { zoom: 1.15; } .o-report { zoom: 1.15; } .o-root > div .m-city .o-deed { zoom: 1.04; } }
 .o-gold-coin { width: 26px; height: 26px; border: 3px solid #6b4a10; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a8, #ffc928 55%, #d6920f); }
 .o-lvl .o-glyph { position: absolute; left: 60px; z-index: 1; width: 17px; height: 17px; color: #fff; stroke-width: 2.2; } .o-lvl { position: relative; } .o-root .o-lvl small { padding-left: 14px; }
+.o-chance .o-choices { grid-auto-columns: minmax(0, 1fr); } .o-chance .o-choice { min-width: 0; } .o-chance .o-choice > span { min-width: 0; } .o-chance .o-says { min-width: 0; }

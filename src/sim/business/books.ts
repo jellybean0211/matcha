@@ -6,6 +6,8 @@ export interface BookEntry { branchId: string | null; line: PnLLine; amount: num
 export interface DemandFactors { rating: number; season: number; weather: number; ramp: number; events: number; rival: number; room: number; menu: number; stock: number; staff: number }
 export interface Books {
   cashAtStart: number;
+  /** Loans, shares and sold cafes this week, minus what was paid back. */
+  raised?: number;
   /** Costs already taken from cash that still have to appear in this week's P&L. */
   entries: BookEntry[];
   factors: Record<string, DemandFactors>;
@@ -31,6 +33,11 @@ export function spendCapital(b: BusinessState, line: CapexLine, cost: number): v
   b.capex.week[line] += cost;
   b.capex.total[line] += cost;
 }
+/** Money that is neither earned nor spent: loans and shares. */
+export function raise(b: BusinessState, amount: number): void {
+  b.cash += amount;
+  books(b).raised = (books(b).raised ?? 0) + amount;
+}
 /** Entries of one branch, or with null everything that has no living branch. */
 export function paidEntries(b: BusinessState, branchId: string | null): PnL {
   const sum = emptyPnL();
@@ -42,6 +49,6 @@ export function addPnL(target: PnL, extra: PnL): void {
   for (const key of Object.keys(target) as PnLLine[]) target[key] += extra[key];
 }
 export function openWeek(b: BusinessState): void {
-  Object.assign(books(b), { cashAtStart: b.cash - (b.owed ?? 0), entries: [] });
+  Object.assign(books(b), { cashAtStart: b.cash - (b.owed ?? 0), raised: 0, entries: [] });
   b.capex.week = emptyCapex();
 }

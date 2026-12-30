@@ -1,5 +1,5 @@
 import type { StockId } from '../../../contract';
-import { DRINK_IDS, ORDERS_PER_CUSTOMER, RECIPES, STOCK, STOCK_IDS, SUPPLIERS, SUPPLIER_IDS } from '../../../data';
+import { CONTRACT_WEEKS, DRINK_IDS, ORDERS_PER_CUSTOMER, RECIPES, STOCK, STOCK_IDS, SUPPLIERS, SUPPLIER_IDS } from '../../../data';
 import { canBuyRecipe, contractPrice, drinkStockIds, hasSystem, homeBranch, menuFor, policiesFor, priceMultiplier, stockOnHand, weeklyUse } from '../../../selectors';
 import { effectChip, glyph, stockArt, supplierArt } from '../art';
 import { h, type Html } from '../html';
@@ -69,9 +69,9 @@ function contracts({ state, ui }: ViewContext, items: StockId[]): Html {
   const b = state.business, bulk = hasSystem(b, 'bulk-contracts'), active = b.contracts.filter((c) => c.endWeek >= b.week), home = homeBranch(b);
   const open = items.filter((id) => !contractFor(b, id));
   const shown = !!ui.open.contracts;
-  return section('Fixed prices', !shown && !active.length ? '' : h`<table class="o-table"><tbody>
+  return section('Fixed prices', !shown && !active.length ? '' : h`<table class="o-table o-prices"><tbody>
     ${active.map((c) => h`<tr><th scope="row" class="o-with-art"><span class="o-art">${stockArt(c.item)}</span><span>${STOCK[c.item].name}<small>${SUPPLIERS[c.supplier].name}${c.bulk ? ', bulk' : ''}</small></span></th><td class="num">${money(c.unitPrice, true)}</td><td class="end" colspan="2">${effectChip('lock', `wk ${c.endWeek}`, 'good')}</td></tr>`)}
     ${(shown ? open : []).map((item) => { const s = policiesFor(b, home.district).supplier, market = Math.round((b.market[item] - 1) * 100); return h`<tr><th scope="row" class="o-with-art"><span class="o-art">${stockArt(item)}</span><span>${STOCK[item].name}</span></th><td class="num">${money(contractPrice(b, s, item, false), true)}</td><td>${market ? h`<span data-tip="Market price against the usual one">${effectChip('chart', `${market > 0 ? '+' : '−'}${Math.abs(market)}%`, market > 5 ? 'bad' : market < 0 ? 'good' : 'plain')}</span>` : ''}</td>
-      <td class="end">${button('Fix price', { type: 'office/signContract', supplier: s, item, bulk: false }, { small: true })}${bulk ? button('Bulk', { type: 'office/signContract', supplier: s, item, bulk: true }, { small: true }) : ''}</td></tr>`; })}
-    </tbody></table>`, button(shown ? 'Hide' : 'Show', { type: 'ui/toggle', key: 'contracts', open: !shown }, { small: true, kind: 'ghost', id: 'show-contracts' }));
+      <td class="end">${button(h`Fix <small>${CONTRACT_WEEKS} weeks</small>`, { type: 'office/signContract', supplier: s, item, bulk: false }, { small: true })}${bulk ? button(h`Bulk <small>8% less</small>`, { type: 'office/signContract', supplier: s, item, bulk: true }, { small: true }) : ''}</td></tr>`; })}
+    </tbody></table>`, button(shown ? 'Hide' : 'Show', { type: 'ui/toggle', key: 'contracts', open: !shown }, { small: true, id: 'show-contracts' }));
 }

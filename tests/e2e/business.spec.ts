@@ -301,9 +301,9 @@ test('22. the office quotes the price a contract fixes and the guests lost to a 
   await prepare(page, "g.edit.atWeek(s, 30); s.business.cash = 20000; if (!s.business.recipes.includes('strawberry-matcha')) s.business.recipes.push('strawberry-matcha')");
   await page.getByTestId('tab-supply').click();
   await page.getByTestId('show-contracts').click();
-  const row = page.locator('tr', { hasText: 'Strawberr' }).filter({ hasText: 'Fix price' });
+  const row = page.locator('tr', { hasText: 'Strawberr' }).filter({ hasText: '13 weeks' });
   const quoted = Number((await row.locator('td.num').innerText()).replace('RM', ''));
-  await row.getByRole('button', { name: 'Fix price' }).click();
+  await row.getByRole('button', { name: /^Fix/ }).click();
   expect(quoted).toBeCloseTo((await state(page)).business.contracts.at(-1)!.unitPrice, 2);
 
   const guests = async (rival: boolean) => {

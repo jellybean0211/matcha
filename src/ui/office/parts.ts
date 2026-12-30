@@ -1,12 +1,12 @@
 /** Small building blocks used by several office screens. */
-import type { Branch, BusinessState, DrinkId, Expression, MinifigLook } from '../../contract';
+import type { Branch, BusinessState, DrinkId, Expression, MinifigLook, WeeklyReport } from '../../contract';
 import { DISTRICTS, RECIPES } from '../../data';
 import { randomLook } from '../../looks';
 import { photo, portrait } from '../../render/photos';
 import { makeRandom } from '../../rng';
 import { emptyArt, glyph, type GlyphId } from './art';
 import { h, type Html, off, on, type Part } from './html';
-import { count, money, percent } from './model';
+import { count, money, percent, signed } from './model';
 import type { Command } from './uiState';
 
 const hex = (c: number) => `#${c.toString(16).padStart(6, '0')}`;
@@ -44,6 +44,12 @@ export const stranger = (key: string): MinifigLook => randomLook(makeRandom(seed
 export interface Talk { look: MinifigLook; name: string; role?: string; mood: Mood; line: Part; below?: Part }
 export const talk = (t: Talk): Html => h`<div class="o-talk"><div class="o-speaker" data-testid="speaker">${face(t.look, t.mood)}<b>${t.name}</b>${t.role ? h`<small>${t.role}</small>` : ''}</div>
   <div class="o-says"><p data-testid="says">${t.line}</p>${t.below ?? ''}</div></div>`;
+const STEPS: [keyof NonNullable<WeeklyReport['cashSteps']>, GlyphId, string, string][] = [
+  ['start', 'coin', 'Cash when the week began', ''], ['profit', 'chart', 'Profit', 'Loss'], ['stock', 'box', 'Used stock and bills paid earlier', 'Stock bought for later'], ['raised', 'desk', 'Loans and shares', 'Loans and shares paid back'],
+  ['spent', 'house', 'Sold', 'Cafes, tools, courses'], ['loan', 'desk', '', 'Loan paid down'], ['investor', 'guest', '', 'Investor'], ['end', 'coin', 'Cash now', ''],
+];
+/** Why the cash is not simply the profit on top of the old cash. */
+export const cashSteps = (r: WeeklyReport): Html | '' => (r.cashSteps ? h`<div class="o-moved o-steps" data-testid="cash-steps"><small>From profit to cash</small>${STEPS.filter(([key]) => key === 'start' || key === 'end' || Math.abs(r.cashSteps![key]) >= 1).map(([key, icon, up, down]) => { const v = r.cashSteps![key], edge = key === 'start' || key === 'end'; return h`<span class="${edge ? 'edge' : v < 0 ? 'bad' : 'good'}" data-value="${v}">${glyph(icon)}<b class="num">${edge ? money(v) : signed(v)}</b> ${v < 0 && !edge ? down : up}</span>`; })}</div>` : '');
 export const empty = (text: string): Html => h`<div class="o-empty">${emptyArt}<p>${text}</p></div>`;
 const HEALTH_NAMES = { green: 'Healthy', amber: 'Problem', red: 'Losing money' } as const;
 const HEALTH_FACES = { green: 'smile', amber: 'meh', red: 'frown' } as const;
