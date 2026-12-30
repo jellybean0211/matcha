@@ -58,7 +58,7 @@ export const health = (x: Branch): Html => h`<span class="o-health ${x.status ==
 export function branchPicker(b: BusinessState, selected: string, label: string, id: string): Html {
   if (b.branches.length < 2) return h`<strong>${b.branches[0].name}</strong>`;
   const districts = [...new Set(b.branches.map((x) => x.district))].sort((x, y) => x - y);
-  const option = (x: Branch) => h`<option value="${x.id}">${x.name}${x.id === b.homeBranchId ? ' (on screen)' : ''}${x.status === 'closed' ? ', closed' : x.staff.some((s) => s.morale < QUIT_MORALE) ? ' ⚠ may quit' : x.health !== 'green' ? ', needs help' : ''}</option>`;
+  const option = (x: Branch) => h`<option value="${x.id}">${x.name}${x.id === b.homeBranchId ? ' (on screen)' : ''}${x.status === 'closed' ? ', closed' : id === 'staff-branch' && x.staff.some((s) => s.morale < QUIT_MORALE) ? ' ⚠ may quit' : x.health !== 'green' ? ', needs help' : ''}</option>`;
   return h`<select class="o-select" aria-label="${label}" data-testid="${id}" data-change="ui/branch" data-value="${selected}">${districts.map((d) =>
     h`<optgroup label="${DISTRICTS[d - 1].name}">${b.branches.filter((x) => x.district === d).sort((x, y) => x.site - y.site).map(option)}</optgroup>`)}</select>`;
 }

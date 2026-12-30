@@ -32,7 +32,7 @@
 .m-supply .o-tiles.four .o-chips { bottom: auto; top: 0; justify-content: flex-end; }
 .m-supply .o-tiles.four .o-cap { position: relative; z-index: 1; flex-direction: row; justify-content: center; min-height: 58px; padding: 10px 0 0; gap: 8px; } .m-supply .o-tiles.four h4 { min-height: 0; padding: 3px 10px 5px; border: 2px solid var(--ink); border-radius: 6px; background: #fff8e6; }
 .o-cover { padding: 3px 9px 5px; border: 2px solid var(--ink); border-radius: 6px; background: #8cc152; color: #fff; font: 400 15px / 1.2 var(--font-head); text-shadow: var(--edge); white-space: nowrap; } .o-cover.bad { background: #e6492d; } .o-cover.off { background: #b9ab93; }
-.m-supply .o-tiles:not(.four) .o-tile > .o-art { height: 120px; }
+.m-supply .o-tiles:not(.four) .o-tile > .o-art { height: 158px; padding-bottom: 60px; }
 
 /* Settings are paper notes with a picture each. */
 .o-field { grid-template-columns: minmax(0, 1fr); gap: 6px; } .o-field > span { font: 400 18px var(--font-head); }

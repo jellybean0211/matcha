@@ -20,7 +20,7 @@ export function toastFor(event: GameEvent, state: Readonly<GameState>): Toast | 
     case 'districtUnlocked': return { big: true, title: DISTRICTS[event.district - 1].name, text: 'New district for sale', art: districtArt(event.district, 5, 0) };
     case 'milestone': return event.branches > 1 ? { big: true, title: `${event.branches} cafes!`, text: 'Look at what changed on your street', art: districtArt(1, 5, 5) } : null;
     case 'tipJar': return { title: `Star jar +${money(event.cash)}`, text: 'Your guests filled it', art: jarArt(1) };
-    case 'furnitureUpgraded': { const kind = b.layout.items.find((i) => i.id === event.id)?.kind; return kind ? { big: true, title: `Level ${event.level}!`, text: `${FURNITURE[kind].name}: a nicer place to sit`, art: furnitureArt(kind) } : null; }
+    case 'furnitureUpgraded': { const kind = b.layout.items.find((i) => i.id === event.id)?.kind; return kind ? { title: `Level ${event.level}!`, text: `${FURNITURE[kind].name}: a nicer place to sit`, art: furnitureArt(kind) } : null; }
     case 'costsCovered': return { title: 'Costs covered!', text: 'All sales are profit now', art: billArt };
     case 'staffQuit': return event.branchId === home ? { text: `${event.name} quit. ${event.why}`, bad: true } : null;
     case 'staffHired': return event.branchId === home ? { text: 'Somebody new started. They take 3 weeks to settle in.' } : null;

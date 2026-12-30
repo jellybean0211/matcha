@@ -55,6 +55,10 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `furniture-<kind>`, `floor-<id>`, `wall-<id>` | Buys. A piece goes in the first free spot. All are in the Shop |
 | `sell-<kind>`, `sell-upgrade-<upgradeId>` | Sells for half. The first click shows the loss, the second sells |
 | `decorate-status`, `decorate-reason`, `seats`, `ambience` | Totals, and why the piece in hand does not fit |
+| `furniture-upgrade` | Raises the piece in hand by a level, up to 3 |
+| `undo` | On the message after buying a piece: full price back |
+| `keep-game`, `erase-game` | Title: the answers after `new-game` when there is a save |
+| `level`, `sign-<district>` | Cafe count in the header opens the Map. A signpost picks the next free plot |
 | `decorate-turn`, `decorate-sell`, `decorate-cancel` | Actions for the piece in hand |
 | `avatar-<part>-<name>` | Parts: `hair`, `hat`, `hairColor`, `hatColor`, `top`, `bottom`, `apron` |
 | `take-loan`, `repay-loan`, `go-loan` | Loan at the bank, and the way there from the timer when cash is below zero |

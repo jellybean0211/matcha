@@ -52,7 +52,8 @@ const PATH: [number, number, number, number, number, number][] = [
   [0, 13, 12, 8, 1, -14], [34, 14, 12, 34, 1, -14], [54, 15, -6, 34, 2, -34], [30, 14, -12, 20, 3, -38], [0, 15, -11, -6, 6, -40],
   [-32, 14, -11, -34, 1, -40], [-58, 24, 6, -20, 1, -22],
 ];
-const FLIGHT = 26, RISE = 7;
+/** The whole city first, then along its streets and back up. */
+const HOLD = 6, FLIGHT = 26, RISE = 7;
 export class Flyover {
   readonly anchor: CameraAnchor = { position: new THREE.Vector3(), target: new THREE.Vector3(), fov: 34, tilt: { focus: 0.45, blur: 0.5 } };
   private eye = new THREE.CatmullRomCurve3(PATH.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
@@ -62,14 +63,14 @@ export class Flyover {
 
   restart(): void { this.time = 0; }
   /** True once the whole city is in the picture. */
-  get done(): boolean { return this.time >= FLIGHT + RISE; }
+  get done(): boolean { return this.time >= HOLD + FLIGHT + RISE; }
   update(dt: number): void {
     this.time += dt;
     const { anchor, wide, eye, look } = this, height = window.innerHeight;
     // The ending text covers the lower part of the screen.
     const frame = { left: 0.05, right: 0.95, top: 0.2, bottom: Math.max(0.6, 1 - 250 / height) };
-    fitSites(wide, () => frame, window.innerWidth / height, 0.36 + Math.sin(Math.max(0, this.time - FLIGHT) * 0.07) * 0.16, 0.74);
-    const t = Math.min(1, this.time / FLIGHT), rise = THREE.MathUtils.smootherstep(this.time, FLIGHT - 1.5, FLIGHT + RISE);
+    fitSites(wide, () => frame, window.innerWidth / height, 0.36 + Math.sin(Math.max(0, this.time - HOLD - FLIGHT) * 0.07) * 0.16, 0.74);
+    const flown = this.time - HOLD, t = THREE.MathUtils.clamp(flown / FLIGHT, 0, 1), rise = Math.max(1 - THREE.MathUtils.smootherstep(flown, 0, 4), THREE.MathUtils.smootherstep(flown, FLIGHT - 1.5, FLIGHT + RISE));
     // Same parameter on both curves keeps each look-at point paired with its camera point.
     eye.getPoint(t, anchor.position);
     look.getPoint(t, anchor.target);

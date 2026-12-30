@@ -10,9 +10,9 @@ import { nextStep, smallStep } from '../steps';
 import { row as offer, stepCard } from './runCard';
 import { LINE_GLYPHS, LINE_NAMES } from '../words';
 
-const NEWS: Partial<Record<SystemId, { name: string; art: Html }>> = {
+const newsOf = (): Partial<Record<SystemId, { name: string; art: Html }>> => ({
   'review-replies': { name: 'Iced matcha, and answers to reviews', art: drinkArt('iced-matcha-latte') }, hiring: { name: 'Pay, roster and training', art: optionArt('roster', 'full') }, suppliers: { name: 'Pick your supplier', art: supplierArt('green-hollow') },
-};
+});
 /** The first reasons, and whatever is left in one line, so the list always adds up to the change it explains. */
 function reasons(r: WeeklyReport, before: WeeklyReport): { amount: number; icon: GlyphId; text: string }[] {
   const all = r.profit - before.profit, top = r.changes.slice(0, r.changes.length > 3 ? 2 : 3).map((c) => ({ amount: c.amount, icon: LINE_GLYPHS[c.line], text: c.text })), rest = Math.round(all - top.reduce((n, c) => n + c.amount, 0));
@@ -35,7 +35,7 @@ export function reportView({ state, ui }: ViewContext): Html {
   const cost = (...lines: PnLLine[]) => lines.reduce((n, line) => n + r.company[line], 0);
   const parts: { name: string; icon: GlyphId; value: number }[] = [{ name: 'Sales and tips', icon: 'coin', value: cost('sales', 'tips') }, { name: 'Ingredients', icon: 'leaf', value: cost('ingredients', 'waste') }, { name: 'Wages, rent, all else', icon: 'guest', value: 0 }];
   parts[2].value = r.profit - parts[0].value - parts[1].value;
-  const flow = r.cashShown, news = SYSTEM_UNLOCKS.filter((u) => u.week === b.week && NEWS[u.system]), details = !!ui.open.report;
+  const flow = r.cashShown, NEWS = newsOf(), news = SYSTEM_UNLOCKS.filter((u) => u.week === b.week && NEWS[u.system]), details = !!ui.open.report;
   const earned: [string, boolean, string, string][] = [['Good drinks', t.served > 0 && Math.round(drinkQuality(b) * 100) >= GOOD * 100, `Your drink quality. ${percent(GOOD)} earns the star`, `${percent(drinkQuality(b))}, goal ${percent(GOOD)}`], ['Profit', r.profit > 0, 'More earned than spent', r.profit > 0 ? 'yes' : 'not yet'], ['Few left', t.served > 0 && lost <= 1, 'At most 100 guests left without a drink', `${lost * ORDERS_PER_CUSTOMER}, limit ${ORDERS_PER_CUSTOMER}`]];
   return h`<div class="o-report panel ${details ? 'wide' : ''}" data-testid="report">
     <header class="o-report-hero"><h2 class="o-ribbon ${r.profit < 0 ? 'bad' : ''}">Week ${r.week} ${r.profit < 0 ? 'was rough' : 'done!'}</h2>

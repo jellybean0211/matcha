@@ -83,3 +83,5 @@
 .o-meter small, .o-meter b { white-space: nowrap; }
 .o-pop .btn { pointer-events: auto; margin-left: auto; } .o-root:has(.o-report) .o-pop:not(.big) { display: none; }
 .o-lvl { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; } .o-jar .o-jar-art { filter: drop-shadow(0 2px 0 rgb(42 23 8 / .3)); }
+/* News never catches a click meant for the room. */
+.o-root .o-toasts .o-pop { pointer-events: none; } .o-root .o-toasts .o-pop .btn { pointer-events: auto; }

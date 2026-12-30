@@ -26,7 +26,7 @@ export const SHIFT = {
 export const ORDERS_PER_CUSTOMER = 100;
 /** Extra guests in the cafe on screen: per seat above or below `seats`, and for full ambience. */
 export const ROOM = { seats: 6, perSeat: 0.05, most: 0.4, least: -0.3, ambience: 0.3 } as const;
-export const TIP_JAR = { first: 10, step: 1, most: 16, cash: 260, profitShare: 0.04 } as const;
+export const TIP_JAR = { first: 10, step: 1, most: 16, cash: 260, profitShare: 0.02 } as const;
 
 export const QUALITY = { sendBackBelow: 0.4, teaMasterSendBackBelow: 0.7, premiumBonus: 0.05, tipRate: 0.2 } as const;
 

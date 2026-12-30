@@ -570,7 +570,7 @@ export function createOfficeUi(): UiModule {
       // Nobody loses the page they are reading to the countdown.
       read -= dt;
       if ((read > 0 || ui.trip > 0) && (next.phase === 'office' || next.phase === 'report') && !next.auto.held && next.auto.left < READING_SECONDS) send({ type: 'shell/setAuto', held: false });
-      const glow = inRoom() && ui.closed && !ui.tool && !ui.pick && lights(hovered) ? hovered : null;
+      const glow: PickId | null = !inRoom() || !ui.closed || ui.pick ? null : ui.tool ? (ui.tool.itemId ? `furniture:${ui.tool.itemId}` : null) : lights(hovered) ? hovered : null;
       const portrait = inRoom() && !ui.closed && ui.tab === 'look';
       if (!!next.view.portrait !== portrait) ctx.dispatch({ type: 'shell/setPortrait', on: portrait });
       if ((next.view.hover ?? null) !== glow) ctx.dispatch({ type: 'shell/setHover', id: glow });

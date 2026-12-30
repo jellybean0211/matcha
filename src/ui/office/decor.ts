@@ -62,7 +62,9 @@ export function targetOf(b: BusinessState, tool: Tool): GridCell | null {
 }
 export function previewOf(b: BusinessState, tool: Tool | null): { ghost: DecorGhost | null; problem: string | null } {
   const cell = tool && targetOf(b, tool);
-  if (!tool || !cell) return { ghost: null, problem: null };
+  // A piece that was only picked shows itself, not a ghost of itself.
+  const still = tool?.itemId && !tool.cell && itemOf(b, tool.itemId)?.rot === tool.rot;
+  if (!tool || !cell || still) return { ghost: null, problem: null };
   const problem = problemAt(b, tool, cell);
   return { ghost: { kind: tool.kind, rot: tool.rot, col: cell.col, row: cell.row, itemId: tool.itemId, valid: !problem }, problem };
 }

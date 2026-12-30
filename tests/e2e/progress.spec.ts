@@ -238,6 +238,7 @@ test('around midday somebody drops by with a choice that pays either way, and le
 test('drink quality is one number: header, purchase and report agree', async ({ page }) => {
   await prepare(page, 'g.edit.atWeek(s, 3)');
   await completeShift(page, 0.8);
+  await page.getByTestId('report-details').click();
   const report = parseInt((await page.getByTestId('report-quality').getAttribute('data-value'))!);
   await page.getByTestId('close-report').click();
   await expect(page.getByTestId('quality')).toHaveText(`${report}%`);

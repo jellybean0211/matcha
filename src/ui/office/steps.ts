@@ -59,7 +59,7 @@ export function perkStep(b: BusinessState): Step | null {
   return d ? { id: `perk-${d.id}-${(d.perks ?? 0) + 1}`, verb: 'Buy', name: PERKS[d.perks ?? 0].name, why: `+${Math.round(PERK.guests * 100)}% guests, ${DISTRICTS[d.id - 1].name}`, art: perkArt(d.perks ?? 0), cost: perkCost(b, d.id), command: { type: 'office/buyPerk', district: d.id }, tab: 'city' } : null;
 }
 /** Every extra cafe can have a bad week, so the card only lights up with something left in the till. */
-export const reserve = (b: BusinessState, step: Step): number => (step.tab === 'city' && b.branches.length > 1 ? 300 * b.branches.length : 0);
+export const reserve = (b: BusinessState, step: Step): number => (b.branches.length > 1 ? 400 * b.branches.length : step.tab === 'city' ? 1500 : 0);
 export function nextStep(b: BusinessState): Step | null {
   const n = b.branches.length;
   if (n === 1) {

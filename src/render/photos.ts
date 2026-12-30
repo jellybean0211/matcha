@@ -103,6 +103,7 @@ export function portrait(look: MinifigLook, expression: Expression): string | nu
   if (had) return had;
   if (taken >= FACES_AT_ONCE) { waiting++; return null; }
   taken++;
+  if (!studio && !document.createElement('canvas').getContext('webgl2')) return null;
   const { crowd } = (studio ??= open()), fig = crowd.add(look);
   Object.assign(fig, { heading: 0.22, expression, pose: 'hold', time: 0 });
   crowd.update(1);
