@@ -216,7 +216,8 @@ export class Sites {
   }
   getPoint(id: PickId): THREE.Vector3 | null {
     // The signpost of a district stands on its back edge, clear of the roofs.
-    if (id.startsWith('district:')) return districtCenter(Number(id.slice(9))).add(new THREE.Vector3(0, 6, -8));
+    // The one of KLCC keeps off the twin towers.
+    if (id.startsWith('district:')) return districtCenter(Number(id.slice(9))).add(new THREE.Vector3(id.endsWith(':10') ? -10 : 0, 6, -8));
     const m = /^(?:site:(\d+):(\d+)|branch:b-(\d+)-(\d+))$/.exec(id);
     const site = m && SITES[siteIndex(Number(m[1] ?? m[3]), Number(m[2] ?? m[4]))];
     return site ? site.position.clone().setY(this.sites[SITES.indexOf(site)].branchId ? LOT_TOP + CAFE_H + 1.4 : 1.6) : null;

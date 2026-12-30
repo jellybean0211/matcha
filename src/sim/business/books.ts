@@ -6,6 +6,8 @@ export interface BookEntry { branchId: string | null; line: PnLLine; amount: num
 export interface DemandFactors { rating: number; season: number; weather: number; ramp: number; events: number; rival: number; room: number; menu: number; stock: number; staff: number }
 export interface Books {
   cashAtStart: number;
+  /** The amount in the header when the week began. It includes bills that were put off. */
+  shownAtStart?: number;
   /** Loans, shares and sold cafes this week, minus what was paid back. */
   raised?: number;
   /** Costs already taken from cash that still have to appear in this week's P&L. */
@@ -21,22 +23,25 @@ export function books(b: BusinessState): Books {
 }
 export function charge(b: BusinessState, line: PnLLine, cost: number, branchId: string | null): void {
   if (cost === 0) return;
+  const { entries } = books(b);
   b.cash -= cost;
-  books(b).entries.push({ branchId, line, amount: -cost });
+  entries.push({ branchId, line, amount: -cost });
 }
 /** A loss of goods that were paid for earlier: it belongs in the P&L but moves no cash. */
 export function writeOff(b: BusinessState, cost: number, branchId: string): void {
   if (cost > 0) books(b).entries.push({ branchId, line: 'waste', amount: -cost });
 }
 export function spendCapital(b: BusinessState, line: CapexLine, cost: number): void {
+  books(b);
   b.cash -= cost;
   b.capex.week[line] += cost;
   b.capex.total[line] += cost;
 }
 /** Money that is neither earned nor spent: loans and shares. */
 export function raise(b: BusinessState, amount: number): void {
+  const ledger = books(b);
   b.cash += amount;
-  books(b).raised = (books(b).raised ?? 0) + amount;
+  ledger.raised = (ledger.raised ?? 0) + amount;
 }
 /** Entries of one branch, or with null everything that has no living branch. */
 export function paidEntries(b: BusinessState, branchId: string | null): PnL {

@@ -1,7 +1,7 @@
 import type { ArrivalPlan, Customer, CustomerType, DrinkId, ForcedCustomer, RegularMemory, ShiftSetup, ShiftState, SituationId } from '../../contract';
 import { CUSTOMER_TYPES, SHIFT, SITUATION_OPTIONS, UPGRADE_EFFECTS } from '../../data';
 import { DECOR } from '../../floor';
-import { randomLook, randomName } from '../../looks';
+import { randomLook, randomName, suit } from '../../looks';
 import { nextRandom, pick, pickWeighted } from '../../rng';
 import { stepCount, TUNING } from './model';
 
@@ -54,8 +54,9 @@ export function planArrivals(shift: ShiftState): ArrivalPlan[] {
     const order = plan.drink ?? (type === 'tea-master' ? 'usucha' : memory?.favourite ?? rolled ?? 'matcha-latte');
     const planned = situationFor(setup, type, i, used, rand);
     const patienceMax = patienceBase * CUSTOMER_TYPES[type].patience;
+    const name = memory?.name ?? randomName(rand);
     const customer: Customer = {
-      id: shift.nextId++, name: memory?.name ?? randomName(rand), type, look: memory?.look ?? randomLook(rand, setup.season), regularId: memory?.id ?? null,
+      id: shift.nextId++, name, type, look: memory?.look ?? suit(randomLook(rand, setup.season), name), regularId: memory?.id ?? null,
       stage: 'arriving', resumeStage: null, stageTime: 0, stageLength: SHIFT.walkInSeconds, slot: null, tableId: null,
       order, revealedSteps: stepCount(order), patience: patienceMax, patienceMax, expression: 'neutral',
       situation: plan.situation !== undefined ? plan.situation : planned, servedQuality: null, remakes: 0, paid: 0, tip: 0,

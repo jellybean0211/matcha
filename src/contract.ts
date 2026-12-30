@@ -49,7 +49,7 @@ export type FloorId = 'charcoal' | 'sage' | 'sand' | 'dark-oak' | 'checker' | 't
 export type WallId = 'black-brick' | 'navy-brick' | 'plum-brick' | 'forest-brick' | 'slat-wood' | 'matcha-tile' | 'moss-wall';
 export interface GridCell { col: number; row: number }
 /** col and row are the smallest cell of the turned footprint. rot is in quarter turns. */
-export interface PlacedItem { id: string; kind: FurnitureKind; col: number; row: number; rot: 0 | 1 | 2 | 3 }
+export interface PlacedItem { id: string; kind: FurnitureKind; col: number; row: number; rot: 0 | 1 | 2 | 3; /** 1 to FURNITURE_LEVELS. Missing means 1. */ level?: number }
 /** One house design, used at every branch the player works. */
 export interface CafeLayout { items: PlacedItem[]; floor: FloorId; wall: WallId }
 
@@ -357,6 +357,8 @@ export interface BusinessState {
   investor?: { share: number; paid: number };
   /** Stars from guests. A full jar pays out. */
   jar: { have: number; filled: number };
+  /** The furniture bought last, until something else happens to it. */
+  lastBought?: { itemId: string; week: number } | null;
   orders: PurchaseOrder[];
   /** Turns true on its own at 10 branches. */
   warehouse: boolean;
@@ -626,6 +628,10 @@ export type BusinessAction =
   /** The boss waves at a guest. One star each. */
   | { type: 'office/greet'; customerId: number }
   | { type: 'office/openJar' }
+  /** Finer wood and a rug: more ambience on the same spot. */
+  | { type: 'office/upgradeItem'; itemId: string }
+  /** Takes back the piece bought last, for the full price. */
+  | { type: 'office/returnItem'; itemId: string }
   | { type: 'office/sellBranch'; branchId: string }
   | { type: 'office/takeLoan'; amount: number }
   | { type: 'office/repayLoan' }
@@ -714,6 +720,7 @@ export type GameEvent =
   | { type: 'tipJar'; cash: number }
   | { type: 'jarFull' }
   | { type: 'furnitureSold'; id: string; cash: number }
+  | { type: 'furnitureUpgraded'; id: string; level: number }
   /** A promotion or a raise. */
   | { type: 'staffCheered'; branchId: string; role: StaffRole; big: boolean }
   | { type: 'branchOpened'; branchId: string; count: number }
@@ -826,7 +833,7 @@ export type PickId =
   | `station:${StationId}` | `cell:${number}:${number}` | `furniture:${string}` | 'player' | `staff:${StaffRole}`
   | `district:${number}`
   /** The extra hand of a full roster, the menu board on the wall and the fridge under the bar. */
-  | 'helper' | 'board' | 'fridge'
+  | 'helper' | 'board' | 'fridge' | 'parcel'
   | `site:${number}:${number}` | `branch:${string}`;
 export interface WorldContext { renderer: THREE.WebGLRenderer; lowDetail: boolean }
 /**

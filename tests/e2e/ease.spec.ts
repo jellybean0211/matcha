@@ -173,7 +173,7 @@ test('turning a table sticks, and the room opens the menu each thing stands for'
 test('the report says what each star is for', async ({ page }) => {
   await prepare(page, 'g.edit.atWeek(s, 3); g.edit.restock(s)');
   await completeShift(page, 0.95);
-  for (const name of ['Good drinks', 'Profit', 'Nobody left']) await expect(page.getByTestId('week-stars')).toContainText(name);
+  for (const name of ['Good drinks', 'Profit', 'Few left']) await expect(page.getByTestId('week-stars')).toContainText(name);
 });
 
 test('a full star jar waits for a tap', async ({ page }) => {
@@ -270,4 +270,65 @@ test('all struggling cafes get help with one button', async ({ page }) => {
   await page.getByTestId('help-all').click();
   await expect(page.getByTestId('help-all')).toHaveCount(0);
   expect((await state(page)).business.branches.filter((x) => x.helpedWeek === 60).length).toBeGreaterThan(5);
+});
+
+test('a saved game survives fast clicks on New game', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 9)');
+  await page.goto('/');
+  const at = await box(page, 'new-game');
+  for (let i = 0; i < 4; i++) await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  if (await page.getByTestId('keep-game').isVisible()) await page.getByTestId('keep-game').click();
+  await page.getByTestId('continue').click();
+  await expect(page.locator('.o-top')).toContainText('9');
+});
+
+test('a piece bought by accident goes back for the full price', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 9000');
+  const before = (await state(page)).business;
+  await openPanel(page, 'shop');
+  await page.getByTestId('furniture-bonsai').click();
+  await page.getByTestId('undo').click();
+  const after = (await state(page)).business;
+  expect(after.cash).toBe(before.cash);
+  expect(after.layout.items).toHaveLength(before.layout.items.length);
+});
+
+test('Escape closes the details of the report before anything else', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3)');
+  await completeShift(page, 0.8);
+  await page.getByTestId('report-details').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.o-pnl')).toHaveCount(0);
+  await expect(page.getByTestId('pause-overlay')).toBeHidden();
+});
+
+test('the first report starts from the cash the game began with', async ({ page }) => {
+  await prepare(page, '');
+  await page.getByTestId('step-buy').click();
+  await completeShift(page, 0.8);
+  const { cashSteps, cashShown } = (await state(page)).business.reports[0];
+  expect(cashSteps).toMatchObject({ start: 17_000, end: cashShown!.after });
+});
+
+test('furniture can be upgraded twice, looks finer and sells for half of all that was paid', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 9000');
+  await clickObject(page, 'furniture:f-1');
+  const ambience = async () => Number(await page.evaluate(() => window.__game!.state().business.layout.items.find((i) => i.id === 'f-1')!.level ?? 1));
+  for (const level of [2, 3]) {
+    await page.getByTestId('furniture-upgrade').click();
+    await expect.poll(ambience).toBe(level);
+  }
+  await expect(page.getByTestId('furniture-upgrade')).toBeDisabled();
+  const paid = 9000 - (await state(page)).business.cash;
+  expect(paid).toBe(720 + 1440);
+  await page.getByTestId('decorate-sell').click();
+  await page.getByTestId('decorate-sell').click();
+  expect((await state(page)).business.cash).toBe(9000 - paid + (1200 + paid) / 2);
+});
+
+test('a district sign picks its next free plot', async ({ page }) => {
+  await prepare(page, "s = g.fixture('empire-12'); s.business.inbox = []");
+  await page.getByTestId('tab-city').click();
+  await page.getByTestId('sign-2').click();
+  await expect(page.getByTestId('site-2-2')).toHaveAttribute('aria-pressed', 'true');
 });

@@ -24,7 +24,7 @@ import { reportView } from './views/report';
 import { endingView, gameOverView, titleView } from './views/screens';
 
 /** Money leaves with these, so the second half of a double click must not repeat them. */
-const SPENDS = /^(ui\/(build|buyPiece|batch|sell)|office\/(buy|place|set(Floor|Wall)|sell|take|hire|fire|promote|raise|help|sign|choose|resolve|startShift|closeReport))/;
+const SPENDS = /^(ui\/(build|buyPiece|batch|sell)|office\/(buy|upgrade|place|set(Floor|Wall)|sell|take|hire|fire|promote|raise|help|sign|choose|resolve|startShift|closeReport)|shell\/newGame)/;
 /** Only these may repeat as fast as somebody can click. */
 const REPEATS = /^(shell\/setSpeed|ui\/(roll|buyCount|site|trend))/;
 /** After the goal changes, its button waits this long, or a second tap buys something nobody read. */
@@ -44,7 +44,7 @@ const HELLOS = ['Hi, boss!', 'Smells like Monday, only good.', 'My foam has a fa
 const WIDE = 1700;
 const DRAG_PIXELS = 6, CARD_SECONDS = 0.2;
 /** Events of the busy cafe floor. They change nothing on these screens. */
-const BOSS_EVENTS = /^(purchase|costs|chance|jar|furnitureSold|greeted|shiftStarted|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action|tip|guestRated|drinkServed)/;
+const BOSS_EVENTS = /^(purchase|itemOut|costs|chance|jar|furniture|greeted|shiftStarted|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action|tip|guestRated|drinkServed)/;
 /** The one number to remember a purchase by. */
 function gainOf(what: Bought['what'], id: string, b: GameState['business']): string {
   switch (what) {
@@ -77,6 +77,8 @@ export function createOfficeUi(): UiModule {
   root.append(...Object.values(bubbles), pointerHand, screen, card, tip, toasts.el);
   /** The goal on the card, and until when its button waits. */
   let goal = '', settled = 0;
+  /** Help for many cafes is one message, not one each. */
+  let hushed = false;
   let ctx: UiContext;
   let state: Readonly<GameState>;
   let ui: UiState = createUiState();
@@ -139,6 +141,7 @@ export function createOfficeUi(): UiModule {
         ui.buyCount = 1;
         // Nine cafes at once deserve the whole map, not the panel.
         const many = command.actions.length, first = command.actions[0];
+        hushed = first?.type !== 'office/buyBranch';
         drain();
         if (first?.type !== 'office/buyBranch') { toasts.show({ title: `Help for ${many} cafes`, text: 'Staffed, cleaned and happier', art: optionArt('roster', 'full') }); return; }
         ui.trip = TRIP_SECONDS + many * 0.13;
@@ -174,6 +177,8 @@ export function createOfficeUi(): UiModule {
       default: {
         const from = findBranch(state.business, state.business.homeBranchId)?.name ?? '';
         if (!send(command).ok) return;
+        if (command.type === 'office/returnItem') { toasts.drop('[data-testid="undo"]'); toasts.show({ title: 'Taken back', text: 'You got the full price' }); }
+        if (command.type === 'office/setPolicy') toasts.show({ title: 'Agreed!', text: 'It counts when this week closes' });
         if (command.type === 'office/takeLoan') toasts.show({ title: `Loan +${money(command.amount)}`, text: `${money(loanPayment(command.amount))} a week from now on`, art: billArt });
         if (command.type === 'office/chooseBranch' && state.phase === 'office') {
           const to = findBranch(state.business, command.branchId)!;
@@ -225,7 +230,7 @@ export function createOfficeUi(): UiModule {
     const fresh = performance.now() - clicked.at < CALM_MS;
     if (!fresh) { if (calmed) { calmed.classList.remove('settling'); calmed = null; dirty = true; cardIn = 0; } return; }
     const el = document.elementFromPoint(clicked.x, clicked.y)?.closest<HTMLButtonElement>('button[data-cmd]');
-    if (!el || !root.contains(el) || el.dataset.cmd === clicked.command || (el.disabled && el !== calmed) || !SPENDS.test((JSON.parse(el.dataset.cmd!) as Command).type)) return;
+    if (!el || !root.contains(el) || el.dataset.cmd === clicked.command || (el.disabled && el !== calmed) || (!clicked.command.includes('closeReport') && !SPENDS.test((JSON.parse(el.dataset.cmd!) as Command).type))) return;
     calmed = el;
     el.disabled = true;
     el.classList.add('settling');
@@ -264,8 +269,6 @@ export function createOfficeUi(): UiModule {
     if (!hinted?.isConnected || hinted === quiet || resting) return showTip(null);
     const box = hinted.getBoundingClientRect(), text = hinted.getAttribute('data-tip'), corner = hinted.closest('.o-corner > *');
     if (hinted.closest('.o-top')) { showTip(text, box.left + box.width / 2, box.bottom, false, true); return; }
-    const panel = hinted.closest('.o-menu:not(.m-shop, .m-city)');
-    if (panel) { showTip(text, panel.getBoundingClientRect().right, box.top + box.height / 2, false, false, true); return; }
     if (corner) showTip(text, corner.getBoundingClientRect().left, box.top + box.height / 2, true);
     else showTip(text, box.left + box.width / 2, box.top);
   }
@@ -377,7 +380,7 @@ export function createOfficeUi(): UiModule {
   };
   function press(id: PickId | null): void {
     // A click beside an open menu only closes it.
-    if (pointer && performance.now() - clicked.at < CALM_MS / 2 && Math.hypot(pointer.x - clicked.x, pointer.y - clicked.y) < CALM_REACH) return;
+    if (pointer && performance.now() - clicked.at < CALM_MS && Math.hypot(pointer.x - clicked.x, pointer.y - clicked.y) < CALM_REACH) return;
     if (!ui.closed) return run({ type: 'ui/close' });
     use(id);
     if (ui.tool || ui.pick) ui.closed = true;
@@ -392,6 +395,7 @@ export function createOfficeUi(): UiModule {
       if (role) return select({ kind: 'staff', role });
       if (id === 'player') return select({ kind: 'barista' });
       if (id === 'helper') return openTab('staff');
+      if (id === 'parcel') { toasts.show({ title: 'Delivery', text: 'The team unpacks it after closing' }); return; }
       if (id === 'board') return openTab('menu');
       if (id === 'fridge') return openTab('supply');
       if (id?.startsWith('customer:')) return select(null);
@@ -423,13 +427,15 @@ export function createOfficeUi(): UiModule {
   function decorTip(): void {
     if (!pointer) return;
     const standing = !ui.tool && hovered?.startsWith('furniture:') ? itemOf(state.business, hovered.slice('furniture:'.length)) : undefined;
-    const person = hovered?.startsWith('staff:') ? homeBranch(state.business).staff.find((s) => s.role === hovered!.slice(6))?.name : hovered === 'player' ? 'Head barista' : null;
-    showTip(ui.tool ? ui.refusal ?? previewOf(state.business, ui.tool).problem : standing ? FURNITURE[standing.kind].name : person ?? (hovered === 'board' ? 'Menu' : hovered === 'fridge' ? 'Stock' : hovered === 'helper' ? 'Extra hands' : null), pointer.x, pointer.y - 8);
+    const head = hovered && /^(staff|player)/.test(hovered) ? ctx.project(hovered) : null, person = hovered?.startsWith('staff:') ? homeBranch(state.business).staff.find((s) => s.role === hovered!.slice(6))?.name : hovered === 'player' ? 'Head barista' : null;
+    showTip(ui.tool ? ui.refusal ?? previewOf(state.business, ui.tool).problem : standing ? FURNITURE[standing.kind].name : person ?? (hovered === 'board' ? 'Menu' : hovered === 'fridge' ? 'Stock' : hovered === 'helper' ? 'Extra hands' : null), (person && head?.x) || pointer.x, person && head ? head.y - 16 : pointer.y - 8);
   }
   let read = 0;
   const onMove = (e: PointerEvent) => { if (e.type === 'pointermove' && Math.hypot(e.clientX - clicked.x, e.clientY - clicked.y) > 4) resting = false; if (e.type === 'pointerdown' && ui.trip > 0) { ui.trip = 0; dirty = true; } if (e.target instanceof Element && e.target.closest('.o-menu, .o-dock, .o-desk, .o-report')) read = READING_SECONDS; pointer = e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY } : null; moved = true; };
   const running = () => state?.phase === 'office' || state?.phase === 'shift' || state?.phase === 'report';
   const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' && ui.trip > 0) { ui.trip = 0; ui.wide = false; toasts.clear(); dirty = true; return; }
+    if (e.key === 'Escape' && state?.phase === 'report' && ui.open.report) { if (!e.repeat) run({ type: 'ui/reportDetails' }); return; }
     if (e.key === 'Escape' && inRoom() && (ui.tool || ui.pick)) { if (!e.repeat) run({ type: 'ui/putDown' }); return; }
     if (e.key === 'Escape' && inOffice() && !ui.closed && !state.clock.paused) { if (!e.repeat) run({ type: 'ui/close' }); return; }
     if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && running() && !e.repeat) { send({ type: 'shell/setPaused', paused: !state.clock.paused }); return; }
@@ -606,8 +612,8 @@ export function createOfficeUi(): UiModule {
         toasts.clear();
       } else if (event.type === 'phaseChanged') {
         root.querySelectorAll('.o-fly').forEach((n) => n.remove());
-        const { tab, closed, branchId, site, open, trend, pick, fresh, working, trip, seen } = ui;
-        ui = { ...createUiState(), tab, closed, branchId, site, open, trend, pick, fresh, working, trip, seen };
+        const { tab, closed, branchId, site, open, trend, pick, fresh, working, trip, seen, out } = ui;
+        ui = { ...createUiState(), tab, closed, branchId, site, open, trend, pick, fresh, working, trip, seen, out: event.to === 'shift' ? [] : out };
         ui.open = { ...open, report: false };
         if (event.to !== 'shift') toasts.clear();
       }
@@ -615,7 +621,7 @@ export function createOfficeUi(): UiModule {
       if (event.type === 'branchOpened' && next.phase !== 'ending' && !queue.length) {
         const place = siteOf(`branch:${event.branchId}`);
         if (place) ui.site = place;
-        if (!onMap() && (event.count <= TRIPS_UNTIL || place?.site === 0 || next.business.milestones.includes(event.count))) ui.trip = TRIP_SECONDS;
+        if (place?.site === 0 || (!onMap() && (event.count <= TRIPS_UNTIL || next.business.milestones.includes(event.count)))) ui.trip = TRIP_SECONDS;
       }
       if (event.type === 'systemUnlocked' && NEWS_TABS[event.system] && !ui.fresh.includes(NEWS_TABS[event.system]!)) ui.fresh.push(NEWS_TABS[event.system]!);
       if (event.type === 'drinkServed' && next.business.week === 1 && next.shift?.totals.served === 1) toasts.show({ title: `1 guest = ${ORDERS_PER_CUSTOMER}`, text: 'Each one you see stands for a crowd', art: optionArt('roster', 'full') });
@@ -629,20 +635,23 @@ export function createOfficeUi(): UiModule {
       if (event.type === 'chanceTaken') {
         const e = chanceEffects(next.business, event.kind)[event.choice];
         if (e.cash) gain(`${e.cash > 0 ? '+' : ''}${money(e.cash)}`, '[data-testid="cash"]');
-        if (e.stars) gain('★ up', '[data-testid="rating"]');
+        if (e.stars) gain(e.stars > 0 ? '★ up' : '★ down', '[data-testid="rating"]');
         if (e.jar) gain(`+${e.jar} ★`, '[data-testid="tip-jar"]');
         if (e.morale) toasts.show({ title: e.morale > 0 ? 'The team is happier' : 'The team is tired', text: `Mood ${e.morale > 0 ? '+' : '−'}${Math.round(Math.abs(e.morale) * 100)}. Happy people work better and stay`, bad: e.morale < 0 });
       }
       if (event.type === 'guestRated') fly('o-star', '★'.repeat(event.stars), `customer:${event.customerId}`, '[data-testid="tip-jar"]');
       if (event.type === 'branchTill') bonus(`+${money(event.amount)}${innerWidth >= WIDE ? ` ${findBranch(next.business, event.branchId)?.name ?? ''}${event.cafes > 1 ? ` and ${event.cafes - 1} more` : ''}` : ''}`);
       if (next.phase === 'title' || (event.type === 'actionRejected' && event.action.startsWith('shift/'))) return;
-      const toast = event.type === 'branchOpened' && ui.wide ? null : toastFor(event, next);
+      const toast = (event.type === 'branchOpened' && ui.wide) || (hushed && event.type === 'purchase' && event.what === 'help') ? null : toastFor(event, next);
       if (toast) toasts.show(toast);
       if (event.type === 'purchase' && toast?.art && toast.title && event.what !== 'help' && event.what !== 'raise') ui.working = [...ui.working, { what: event.what, id: event.id, name: event.what === 'course' ? COURSES[next.business.courses - 1].name : toast.title, art: toast.art, gain: gainOf(event.what, event.id, next.business) }];
       if (event.type === 'branchOpened') {
         const cafes = Number(ui.working.find((x) => x.what === 'branch')?.id ?? 0) + 1, x = findBranch(next.business, event.branchId);
         ui.working = [{ what: 'branch', id: String(cafes), name: 'New cafes', art: districtArt(x?.district ?? 1, 3, 3), gain: `${cafes} cafe${cafes > 1 ? 's' : ''}` }, ...ui.working.filter((b) => b.what !== 'branch')];
       }
+      if (event.type === 'purchase' && event.what === 'course') ui.seen.barista = true;
+      if (event.type === 'purchase' && event.what === 'furniture') ui.seen.floor = true;
+      if (event.type === 'itemOut' && !ui.out.includes(event.item)) ui.out.push(event.item);
       if (event.type === 'purchase' && event.what === 'course') gain(`+${Math.round(drinkQuality(next.business) * 100) - Math.round((drinkQuality(next.business) - BARISTA.lift) * 100)}%`, '[data-testid="quality"]');
     },
     onPick(id, kind) {

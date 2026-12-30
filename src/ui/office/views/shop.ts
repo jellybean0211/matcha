@@ -20,8 +20,8 @@ export function shopView(view: ViewContext): Html {
   const pieces = (group: string) => FURNITURE_KINDS.filter((k) => FURNITURE[k].group === group).map((k) => furnitureTile(b, k, ui.confirm));
   return h`<header class="o-awning"><h2>Shop</h2>${roomPanel(view)}</header>
     <button type="button" class="o-roll back" data-testid="shelf-back" aria-label="Back" data-roll="-1">${glyph('left')}</button><button type="button" class="o-roll" data-testid="shelf-on" aria-label="More" data-roll="1">${glyph('right')}</button>
-    <div class="o-shelf">${bay('tables', 'Tables', pieces('seating'))}${bay('tools', 'Tools', UPGRADE_IDS.map((id) => tool(b, id, ui.confirm)))}
-      ${bay('decor', 'Decor', pieces('decor'))}${bay('lamps', 'Lamps', pieces('light'))}
+    <div class="o-shelf">${bay('tables', 'Tables, this cafe', pieces('seating'))}${bay('tools', 'Tools, every cafe', UPGRADE_IDS.map((id) => tool(b, id, ui.confirm)))}
+      ${bay('decor', 'Decor, this cafe', pieces('decor'))}${bay('lamps', 'Lamps', pieces('light'))}
       ${bay('floors', 'Floors', (Object.keys(FLOORS) as FloorId[]).map((id) => surface(b, 'floor', id, FLOORS[id], b.layout.floor === id)))}
       ${bay('walls', 'Walls', (Object.keys(WALLS) as WallId[]).map((id) => surface(b, 'wall', id, WALLS[id], b.layout.wall === id)))}</div>`;
 }

@@ -40,7 +40,8 @@ function cafe(b: BusinessState): Step | null {
 /** Costs at most this share of the big step, so it never sets the plan back by much. It stays the same until it is bought. */
 const TREAT_SHARE = 0.45, MOST_SEATS = 14;
 export function smallStep(b: BusinessState, step: Step): Step | null {
-  const limit = step.cost * TREAT_SHARE, has = (k: string) => b.layout.items.some((i) => i.kind === k), seats = seatsOf(b.layout).length;
+  // While the goal waits for something else than money, all of it may go into the cafe.
+  const limit = step.wait ? b.cash : step.cost * TREAT_SHARE, has = (k: string) => b.layout.items.some((i) => i.kind === k), seats = seatsOf(b.layout).length;
   const pieces = FURNITURE_KINDS.filter((k) => (FURNITURE[k].seats.length ? k !== 'table-one' && seats < MOST_SEATS : !has(k))).map((kind): Step => ({ id: `piece-${kind}`, verb: 'Buy', name: FURNITURE[kind].name, why: FURNITURE[kind].seats.length ? `+${FURNITURE[kind].seats.length} seats` : 'A nicer room', art: furnitureArt(kind), cost: FURNITURE[kind].cost, command: { type: 'ui/buyPiece', kind }, tab: 'shop', seats: FURNITURE[kind].seats.length > 0 }));
   const floors = (Object.keys(FLOORS) as FloorId[]).filter((id) => FLOORS[id].ambience > FLOORS[b.layout.floor].ambience).map((id): Step => ({ id, verb: 'Buy', name: FLOORS[id].name, why: 'New floor', art: surfaceArt(id), cost: FLOORS[id].cost, command: { type: 'office/setFloor', floor: id }, tab: 'shop' }));
   const walls = (Object.keys(WALLS) as WallId[]).filter((id) => WALLS[id].ambience > WALLS[b.layout.wall].ambience).map((id): Step => ({ id, verb: 'Buy', name: WALLS[id].name, why: 'New walls', art: surfaceArt(id), cost: WALLS[id].cost, command: { type: 'office/setWall', wall: id }, tab: 'shop' }));

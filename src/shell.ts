@@ -18,8 +18,12 @@ export function createShell(dispatch: (a: Action) => void): Shell {
   const mute = get<HTMLButtonElement>('mute'), notice = get('notice'), warning = get('storage-warning'), pause = get('pause-overlay');
   let muted = false, dismissed = '';
   mute.onclick = () => dispatch({ type: 'shell/setMuted', muted: !muted });
-  get('resume').onclick = () => dispatch({ type: 'shell/setPaused', paused: false });
-  pause.onclick = () => dispatch({ type: 'shell/setPaused', paused: false });
+  // A click on a round button behind the pause goes on time and opens its menu.
+  pause.onclick = (e) => {
+    dispatch({ type: 'shell/setPaused', paused: false });
+    pause.hidden = true;
+    document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLButtonElement>('.o-nav button')?.click();
+  };
   get('notice-close').onclick = () => { dismissed = notice.firstElementChild!.textContent ?? ''; notice.hidden = true; };
   return {
     layer,

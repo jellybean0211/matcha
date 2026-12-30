@@ -26,7 +26,7 @@ export const SHIFT = {
 export const ORDERS_PER_CUSTOMER = 100;
 /** Extra guests in the cafe on screen: per seat above or below `seats`, and for full ambience. */
 export const ROOM = { seats: 6, perSeat: 0.05, most: 0.4, least: -0.3, ambience: 0.3 } as const;
-export const TIP_JAR = { first: 10, step: 1, most: 16, cash: 140, profitShare: 0.02 } as const;
+export const TIP_JAR = { first: 10, step: 1, most: 16, cash: 260, profitShare: 0.04 } as const;
 
 export const QUALITY = { sendBackBelow: 0.4, teaMasterSendBackBelow: 0.7, premiumBonus: 0.05, tipRate: 0.2 } as const;
 
@@ -110,7 +110,7 @@ export const SUPPLIER_IDS = Object.keys(SUPPLIERS) as SupplierId[];
 export const WAREHOUSE = { minBranches: 10, ingredientDiscount: 0.1 } as const;
 
 export const MONEY = {
-  startCash: 17_000, loanMax: 17_000, loanRate: 0.12, loanWeeks: 26, taxRate: 0.2,
+  startCash: 17_000, loanMax: 17_000, loanRate: 0.24, loanWeeks: 26, taxRate: 0.2,
   /** Weekly ringgit, at district multiplier 1. KL market: pay is RM2,000 a month, rent RM13,000 a month for a ground-floor shop lot. */
   rent: 3000, overheads: 1200, wagePerPerson: (2000 * 12) / 52, trainingPerPerson: 100, managerPerBranch: 100,
   forcedSaleShare: 0.5, negativeWeeksAllowed: 2, profitableWeeksForSecondBranch: 2,
@@ -148,7 +148,7 @@ export const EQUIPMENT: Record<EquipmentKind, { name: string; service: number; r
 
 export const UPGRADES: Record<UpgradeId, { name: string; effect: string; cost: number }> = {
   whisk: { name: 'Bamboo whisk', effect: 'Whisking takes 30% less time', cost: 2600 },
-  sieve: { name: 'Fine sieve', effect: 'No more lumps', cost: 2600 },
+  sieve: { name: 'Fine sieve', effect: 'Fewer lumps', cost: 2600 },
   gooseneck: { name: 'Gooseneck kettle', effect: 'Steadier pours', cost: 4300 },
   insulated: { name: 'Insulated kettle', effect: 'Less waiting for hot water', cost: 3400 },
   'second-tray': { name: 'Second tray', effect: 'Almost no pause between drinks', cost: 7700 },

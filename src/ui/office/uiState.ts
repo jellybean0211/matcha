@@ -1,4 +1,4 @@
-import type { Action, FurnitureKind, GameEvent, GameState, GridCell, StaffRole } from '../../contract';
+import type { Action, FurnitureKind, GameEvent, GameState, GridCell, StaffRole, StockId } from '../../contract';
 import type { Tool } from './decor';
 import type { Html } from './html';
 
@@ -62,11 +62,13 @@ export interface UiState {
   working: Bought[];
   /** First-week pointers that were followed. */
   seen: Partial<Record<'floor' | 'team' | 'barista', boolean>>;
+  /** What ran out in the week on screen. */
+  out: StockId[];
   /** Why the last click was refused. Cleared when the piece moves. */
   refusal: string | null;
 }
 export const createUiState = (): UiState => ({
   tab: 'shop', closed: true, branchId: null, site: null, buyCount: 1, confirm: null, open: {}, trend: 'profit',
-  reportBranch: null, loan: 0, fresh: [], pick: null, peek: null, tool: null, refusal: null, trip: 0, wide: false, working: [], seen: {},
+  reportBranch: null, loan: 0, fresh: [], pick: null, peek: null, tool: null, refusal: null, trip: 0, wide: false, working: [], seen: {}, out: [],
 });
 export interface ViewContext { state: Readonly<GameState>; ui: UiState }

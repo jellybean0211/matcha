@@ -66,7 +66,7 @@
 @keyframes o-tap { 50% { transform: translateY(9px) scale(.94); } }
 
 /* Actions. Green buys or helps, gold is special, blue leads on, red hurts, grey is out of reach. */
-.o-act { pointer-events: auto; width: 98px; height: 100px; display: grid; justify-items: center; align-content: center; gap: 0; padding: 2px 4px 6px; border: 3px solid var(--ink); border-radius: 16px; background: var(--leaf); color: #fff; font-family: inherit; cursor: pointer; box-shadow: var(--gloss); transition: transform .1s; }
+.o-act { pointer-events: auto; width: 104px; height: 112px; display: grid; justify-items: center; align-content: center; gap: 0; padding: 2px 4px 6px; border: 3px solid var(--ink); border-radius: 16px; background: var(--leaf); color: #fff; font-family: inherit; cursor: pointer; box-shadow: var(--gloss); transition: transform .1s; }
 .o-act b { font: 400 18px / 1.1 var(--font-head); text-shadow: var(--edge); } .o-root .o-act small { color: #fff; font: 400 13.5px / 1.15 var(--font-head); text-shadow: var(--edge); white-space: nowrap; }
 .o-act .o-glyph { width: 32px; height: 32px; stroke-width: 2.2; filter: drop-shadow(0 2px 0 rgb(42 23 8 / .7)); }
 .o-act.gold { background: var(--amber-face); } .o-act.blue { background: var(--sky-face); } .o-act.bad { background: var(--red-face); }
@@ -78,3 +78,8 @@
 .o-gold-coin { width: 26px; height: 26px; border: 3px solid #6b4a10; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a8, #ffc928 55%, #d6920f); }
 .o-lvl .o-glyph { position: absolute; left: 60px; z-index: 1; width: 17px; height: 17px; color: #fff; stroke-width: 2.2; } .o-lvl { position: relative; } .o-root .o-lvl small { padding-left: 14px; }
 .o-chance .o-choices { grid-auto-columns: minmax(0, 1fr); } .o-chance .o-choice { min-width: 0; } .o-chance .o-choice > span { min-width: 0; } .o-chance .o-says { min-width: 0; }
+.o-have { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 6px; font: 400 15px var(--font-head); color: #35690f; } .o-have .o-glyph { width: 18px; height: 18px; stroke-width: 3.4; }
+.o-choice .o-chip, .o-choice .o-chip b { font: 600 13px / 1.3 var(--font); color: #3a2413; text-shadow: none; } .o-choice .o-chip.good b { color: #35690f; } .o-choice .o-chip.bad b { color: #b52a18; } .o-chance .o-choice { padding: 8px 4px; } .o-chance .o-chip { padding: 2px 6px 2px 4px; }
+.o-meter small, .o-meter b { white-space: nowrap; }
+.o-pop .btn { pointer-events: auto; margin-left: auto; } .o-root:has(.o-report) .o-pop:not(.big) { display: none; }
+.o-lvl { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; } .o-jar .o-jar-art { filter: drop-shadow(0 2px 0 rgb(42 23 8 / .3)); }

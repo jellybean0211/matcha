@@ -26,7 +26,7 @@ const testMode = params.has('test');
 const seedParam = Number(params.get('seed') ?? NaN);
 const fixedSpeed = params.has('speed') ? Number(params.get('speed')) : null;
 const freshSeed = () => (Number.isFinite(seedParam) ? seedParam : (Date.now() % 2 ** 31) | 0);
-const LAYOUT_ACTIONS = new Set<Action['type']>(['office/placeItem', 'office/moveItem', 'office/sellItem', 'office/setFloor', 'office/setWall']);
+const LAYOUT_ACTIONS = new Set<Action['type']>(['office/placeItem', 'office/moveItem', 'office/sellItem', 'office/returnItem', 'office/setFloor', 'office/setWall']);
 const isMapView = (v: ViewId) => v === 'map' || v === 'flyover';
 
 function boot(pipeline: Pipeline): void {

@@ -15,6 +15,7 @@ export class Parcels {
     box.position.set(x, y, z);
     box.rotation.y = (i * 0.37) % 0.5 - 0.2;
     box.visible = false;
+    box.userData.pick = 'parcel';
     this.group.add(box);
     return { box, y, age: 0 };
   });

@@ -14,6 +14,8 @@ import { MapSky } from './sky';
 import { Sparks } from './sparks';
 import { Traffic } from './traffic';
 
+/** A locked district keeps some colour, so the city never looks unfinished. */
+const LOCKED_GREY = 0.55;
 const PAINT_SECONDS = 1.4, FLIGHT_SECONDS = 1.1;
 const CLOSE = new THREE.Vector3(6, 34, 40);
 const FIREWORK = [0x9be05a, 0xffd23c, 0xf3f1ea, 0xff7aa0, 0x7fd8ff];
@@ -38,7 +40,7 @@ export function createMap(ctx: WorldContext): WorldModule {
   function paint(state: Readonly<GameState>, dt: number, seasonKey: string, look: { season: Parameters<typeof city.paint>[0]['season'] }): boolean {
     const moved: number[] = [];
     for (const d of state.business.districts) {
-      const goal = d.status === 'locked' ? 1 : 0, now = grey[d.id];
+      const goal = d.status === 'locked' ? LOCKED_GREY : 0, now = grey[d.id];
       if (now === goal) continue;
       grey[d.id] = fresh ? goal : goal > now ? Math.min(goal, now + dt / PAINT_SECONDS) : Math.max(goal, now - dt / PAINT_SECONDS);
       moved.push(d.id);

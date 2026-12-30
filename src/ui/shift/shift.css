@@ -26,9 +26,9 @@
 .float.is-good { background: var(--matcha-strong); color: var(--on-matcha); }
 .float.is-bad { background: var(--red); color: #1c0805; }
 .toasts { position: absolute; left: 100px; bottom: 14px; display: grid; gap: 6px; justify-items: start; max-width: 340px; }
-.toast { padding: 7px 12px; font-size: var(--fs-s); font-weight: 600; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-s); animation: rise 140ms var(--ease); }
-.toast.is-good { color: var(--matcha-strong); }
-.toast.is-bad { color: #ff9b8c; }
+.toast { padding: 9px 15px 10px; font-size: 15px; font-weight: 600; background: #fff; color: #2a1708; border: 3px solid #2a1708; border-radius: 16px; box-shadow: 0 4px 10px rgb(0 0 0 / .3); animation: rise 140ms var(--ease); }
+.toast.is-good { color: #35690f; }
+.toast.is-bad { color: #b52a18; }
 }
 /* Menus and action bars take this corner. */
 .layer:has(.o-menu, .o-dock, .o-desk) .shift-ui .toasts { display: none; }

@@ -9,7 +9,7 @@ import { resolveInbox } from './decisions';
 import { buyBranch, goHome, fireManager, hireManager, sellBranch } from './empire';
 import { repairEquipment, serviceEquipment } from './equipment';
 import { buyBackShares, repayLoan, sellShares, takeLoan } from './finance';
-import { moveItem, placeItem, sellItem, setAvatar, setFloor, setWall } from './room';
+import { moveItem, placeItem, returnItem, sellItem, setAvatar, setFloor, setWall, upgradeItem } from './room';
 import { refreshHealth } from './health';
 import { applyPay, fire, hire, promote, raise } from './labor';
 import { replyReview } from './reviews';
@@ -92,6 +92,8 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
     case 'office/placeItem': return placeItem(b, action, emit);
     case 'office/moveItem': return moveItem(b, action);
     case 'office/sellItem': return sellItem(b, action.itemId, emit);
+    case 'office/upgradeItem': return upgradeItem(b, action.itemId, emit);
+    case 'office/returnItem': return returnItem(b, action.itemId, emit);
     case 'office/setFloor': return setFloor(b, action.floor, emit);
     case 'office/setWall': return setWall(b, action.wall, emit);
     case 'office/setAvatar': return setAvatar(b, action.look);

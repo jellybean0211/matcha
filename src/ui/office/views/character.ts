@@ -12,10 +12,13 @@ const CLOTH: Swatch[] = [[0x232524, 'Black'], [0xf2efe6, 'Cream'], [0x6fa547, 'M
 const TROUSERS: Swatch[] = [[0x1b1c1c, 'Black'], [0x27324a, 'Navy'], [0x4d6a85, 'Denim'], [0x7a5a3c, 'Brown'], [0xc9b48a, 'Sand'], [0x2f5a41, 'Green'], [0x5b2f2a, 'Maroon'], [0x8c8f94, 'Grey']];
 const APRONS: Swatch[] = [[null, 'No apron'], ...CLOTH.slice(0, 7)];
 
+const far = (a: number, b: number): number => [16, 8, 0].reduce((s, k) => s + (((a >> k) & 255) - ((b >> k) & 255)) ** 2, 0);
 export function characterView(look: MinifigLook): Html {
   const change = (patch: Partial<MinifigLook>) => on({ type: 'office/setAvatar', look: { ...look, ...patch } });
+  /** A colour from an older palette marks its nearest neighbour. */
+  const near = (a: number | null, list: Swatch[]): number | null => (a === null || list.some(([c]) => c === a) ? a : list.map(([c]) => c).filter((c): c is number => c !== null).sort((x, y) => far(x, a) - far(y, a))[0]);
   const swatches = (key: 'skin' | 'hairColor' | 'hatColor' | 'top' | 'bottom' | 'apron', name: string, list: Swatch[]) => h`<div class="o-look"><span>${name}</span><div class="o-swatches" role="group" aria-label="${name}">${list.map(([color, label]) =>
-    h`<button type="button" class="${color === null ? 'none' : ''}" style="${color === null ? '' : `background:#${color.toString(16).padStart(6, '0')}`}" data-testid="avatar-${key}-${label.toLowerCase().replace(/ /g, '-')}" aria-label="${label}" data-tip="${label}" aria-pressed="${look[key] === color ? 'true' : 'false'}" ${change({ [key]: color })}></button>`)}</div></div>`;
+    h`<button type="button" class="${color === null ? 'none' : ''}" style="${color === null ? '' : `background:#${color.toString(16).padStart(6, '0')}`}" data-testid="avatar-${key}-${label.toLowerCase().replace(/ /g, '-')}" aria-label="${label}" data-tip="${label}" aria-pressed="${near(look[key], list) === color ? 'true' : 'false'}" ${change({ [key]: color })}></button>`)}</div></div>`;
   const styles = <K extends 'hair' | 'hat'>(key: K, name: string, list: [MinifigLook[K], string][]) =>
     h`<div class="o-look"><span>${name}</span><div class="o-heads" role="group" aria-label="${name}">${list.map(([value, label]) => h`<button type="button" data-testid="avatar-${key}-${value}" aria-label="${label}" data-tip="${label}" aria-pressed="${look[key] === value ? 'true' : 'false'}" ${change({ [key]: value })}>${face({ ...look, ...(key === 'hair' ? { hat: 'none' as const } : {}), [key]: value })}</button>`)}</div></div>`;
   return h`<h2>Mirror</h2><div class="o-rail">

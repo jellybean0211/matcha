@@ -12,7 +12,7 @@ const tiles = (color: number) => (b: BrickBatch): void => {
 };
 const bricks = (color: number, dark: number, edge: number) => (b: BrickBatch, w: number): void => { brickWall(b, { w, h: FLOOR_H, color, accents: [edge, dark], finish: 'matte', seed: 11 + w }); };
 const FLOOR: Record<FloorId, (b: BrickBatch) => void> = {
-  charcoal: tiles(0x474d50), sage: tiles(0x66755f), sand: tiles(0x9a8568),
+  charcoal: tiles(0x5b6367), sage: tiles(0x66755f), sand: tiles(0x9a8568),
   'dark-oak'(b) {
     const rand = makeRandom(9);
     for (let row = 0; row < 20; row++) for (let i = -1; i < 7; i++) {

@@ -11,6 +11,8 @@ import type { Site, UiState } from './uiState';
 
 /** Above a million the last digits only take room. */
 export const money = (v: number, cents = false): string => (Math.abs(v) >= 1e6 ? `${formatMoney(v / 1e6, true)}M` : formatMoney(cents ? v : Math.round(v) || 0, cents));
+/** For narrow places. The exact number is in the hint. */
+export const brief = (v: number): string => (Math.abs(v) >= 1e4 && Math.abs(v) < 1e6 ? `${v < 0 ? '−' : ''}RM${(Math.abs(v) / 1000).toFixed(1)}k` : money(v));
 export const signed = (v: number): string => (Math.round(v) > 0 ? `+${money(v)}` : money(v));
 export const percent = (v: number): string => `${Math.round(v * 100)}%`;
 export const count = (n: number, one: string, many = `${one}s`): string => `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;

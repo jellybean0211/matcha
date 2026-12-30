@@ -41,7 +41,7 @@ export function fitSites(anchor: CameraAnchor, frameOf: (district: number) => Fr
 }
 /** The part of the window the menu leaves free: right of the round buttons, left of the deed and the week card, below the signposts. */
 export function mapFrames(width: number, height: number): (district: number) => Frame {
-  const free = { left: 100 / width, right: 1 - 352 / width, top: 150 / height, bottom: 1 - 24 / height };
+  const free = { left: 100 / width, right: 1 - 352 / width, top: 150 / height, bottom: 1 - 74 / height };
   return () => free;
 }
 
@@ -52,7 +52,7 @@ const PATH: [number, number, number, number, number, number][] = [
   [0, 13, 12, 8, 1, -14], [34, 14, 12, 34, 1, -14], [54, 15, -6, 34, 2, -34], [30, 14, -12, 20, 3, -38], [0, 15, -11, -6, 6, -40],
   [-32, 14, -11, -34, 1, -40], [-58, 24, 6, -20, 1, -22],
 ];
-const FLIGHT = 44, RISE = 9;
+const FLIGHT = 26, RISE = 7;
 export class Flyover {
   readonly anchor: CameraAnchor = { position: new THREE.Vector3(), target: new THREE.Vector3(), fov: 34, tilt: { focus: 0.45, blur: 0.5 } };
   private eye = new THREE.CatmullRomCurve3(PATH.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
@@ -67,7 +67,7 @@ export class Flyover {
     this.time += dt;
     const { anchor, wide, eye, look } = this, height = window.innerHeight;
     // The ending text covers the lower part of the screen.
-    const frame = { left: 0.05, right: 0.95, top: 0.08, bottom: Math.max(0.6, 1 - 250 / height) };
+    const frame = { left: 0.05, right: 0.95, top: 0.2, bottom: Math.max(0.6, 1 - 250 / height) };
     fitSites(wide, () => frame, window.innerWidth / height, 0.36 + Math.sin(Math.max(0, this.time - FLIGHT) * 0.07) * 0.16, 0.74);
     const t = Math.min(1, this.time / FLIGHT), rise = THREE.MathUtils.smootherstep(this.time, FLIGHT - 1.5, FLIGHT + RISE);
     // Same parameter on both curves keeps each look-at point paired with its camera point.

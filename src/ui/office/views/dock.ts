@@ -1,7 +1,7 @@
 /** The bar at the bottom: what you clicked in the room, and what you can do with it. */
 import type { Applicant, Branch, BusinessState, GridCell, Staff } from '../../../contract';
 import { BARISTA, COURSES, PROMOTION, QUIT_MORALE, RAISE, ROLE_NAMES, STAFF_LEVELS } from '../../../data';
-import { FURNITURE, FURNITURE_KINDS, layoutProblem } from '../../../floor';
+import { ambienceAt, FURNITURE, FURNITURE_KINDS, FURNITURE_LEVELS, layoutProblem, levelOfItem, paidFor, upgradeCost } from '../../../floor';
 import { hasSystem, homeBranch } from '../../../selectors';
 import { canPromote, canRaise, hireFee, levelOf, promotionFee } from '../../../sim/business/labor';
 import { courseArt, furnitureArt, glyph, type GlyphId } from '../art';
@@ -38,11 +38,13 @@ function build(b: BusinessState, cell: GridCell): Html {
   })}</div>`);
 }
 function hand({ state, ui }: ViewContext): Html {
-  const b = state.business, tool = ui.tool!, item = itemOf(b, tool.itemId), f = FURNITURE[tool.kind], text = ui.refusal ?? previewOf(b, tool).problem;
-  return frame('hand', f.name, h`<div class="o-who"><span class="o-art">${furnitureArt(tool.kind)}</span>
-      <p class="${text ? 'o-bad' : ''}" data-testid="decorate-reason" role="status">${text ?? 'Tap the floor to move it.'}${!text && state.phase === 'shift' && f.seats.length ? ' Guests finish first.' : ''}</p>
-      <div class="o-acts">${act({ id: 'decorate-turn', icon: 'turn', name: 'Turn', price: 'R', tone: 'blue', problem: item && turnInPlace(b, item) === null ? 'No room to turn.' : null, command: { type: 'ui/turn' } })}
-      ${item ? sellButton(ui.confirm, 'decorate-sell', f.cost, { type: 'ui/sell' }, layoutProblem(without(b.layout, item.id))) : ''}</div></div>`);
+  const b = state.business, tool = ui.tool!, item = itemOf(b, tool.itemId), f = FURNITURE[tool.kind], text = ui.refusal ?? previewOf(b, tool).problem, level = item ? levelOfItem(item) : 1;
+  const cost = upgradeCost(tool.kind, level), more = ambienceAt(tool.kind, level + 1) - ambienceAt(tool.kind, level), top = level >= FURNITURE_LEVELS;
+  return frame('hand', h`${f.name} <span class="o-level">${'★'.repeat(level)}<i>${'★'.repeat(FURNITURE_LEVELS - level)}</i></span>`, h`<div class="o-who"><span class="o-art">${furnitureArt(tool.kind)}</span>
+      <div class="o-acts">${item ? act({ id: 'furniture-upgrade', icon: 'star', name: 'Upgrade', tone: 'gold', price: top ? 'Finest' : money(cost), more: top ? '' : `Ambience +${more}`, tip: 'Finer fabric and a rug. Guests wait longer and rate you higher', problem: top ? 'It cannot get any finer' : cost > b.cash ? `${money(cost - b.cash)} more needed` : null, command: { type: 'office/upgradeItem', itemId: item.id } }) : ''}
+      ${act({ id: 'decorate-turn', icon: 'turn', name: 'Turn', price: 'R', tone: 'blue', problem: item && turnInPlace(b, item) === null ? 'No room to turn.' : null, command: { type: 'ui/turn' } })}
+      ${item ? sellButton(ui.confirm, 'decorate-sell', paidFor(item), { type: 'ui/sell' }, layoutProblem(without(b.layout, item.id))) : ''}</div></div>`,
+  h`<span class="${text ? 'o-bad' : ''}" data-testid="decorate-reason" role="status">${text ?? 'Tap the floor to move it.'}${!text && state.phase === 'shift' && f.seats.length ? ' Guests finish first.' : ''}</span>`);
 }
 const bars = (s: Stats): Html => h`<div class="o-bars">${bar(s.skill, 'Skill', 0.4, 'skill')}${bar(s.speed, 'Speed', 0.4, 'speed')}${s.morale === undefined ? '' : bar(s.morale, 'Mood', QUIT_MORALE, s.morale < QUIT_MORALE ? 'frown' : 'smile')}</div>`;
 type Stats = { skill: number; speed: number; morale?: number };
@@ -50,9 +52,9 @@ function member(b: BusinessState, branch: Branch, s: Staff, armed: string | null
   const level = levelOf(s), fire: Command = { type: 'office/fire', branchId: branch.id, staffId: s.id }, sure = armed === `fire-${s.id}`, who = { branchId: branch.id, staffId: s.id };
   const up = Math.round(s.wage * PROMOTION.wage) - s.wage, more = Math.round(s.wage * RAISE.wage) - s.wage, soon = hasSystem(b, 'hiring') ? null : 'Week 3', lift = Math.min(100 - Math.round(s.morale * 100), Math.round(RAISE.morale * 100));
   return frame(`staff-${s.id}`, h`${s.name} <span class="o-level" data-tip="${STAFF_LEVELS[level - 1]}">${'★'.repeat(level)}<i>${'★'.repeat(STAFF_LEVELS.length - level)}</i></span>`, h`<div class="o-who">${face(s.look, s.absent || s.morale < QUIT_MORALE ? 'sad' : s.morale < 0.55 ? 'worried' : 'happy')}${bars(s)}
-      <div class="o-acts">${act({ id: 'staff-promote', icon: 'star', name: 'Promote', tone: 'gold', price: soon ?? (level < STAFF_LEVELS.length ? money(promotionFee(branch, s)) : 'Max'), more: soon || level >= STAFF_LEVELS.length ? '' : `+${money(up)}/wk`, tip: `To ${STAFF_LEVELS[level]?.toLowerCase()}. Skill +${PROMOTION.skill * 100}, speed +${PROMOTION.speed * 100}, mood +${PROMOTION.morale * 100}. Wage +${money(up)} a week`, problem: problemOf(canPromote(b, branch, s)), command: { type: 'office/promote', ...who } })}
+      <div class="o-acts">${act({ id: 'staff-promote', icon: 'star', name: 'Promote', tone: 'gold', price: soon ?? (level < STAFF_LEVELS.length ? money(promotionFee(branch, s)) : 'Max'), more: soon || level >= STAFF_LEVELS.length ? '' : h`+${money(up)}/wk<br>Skill +${PROMOTION.skill * 100}`, tip: `To ${STAFF_LEVELS[level]?.toLowerCase()}. Skill +${PROMOTION.skill * 100}, speed +${PROMOTION.speed * 100}, mood +${PROMOTION.morale * 100}. Wage +${money(up)} a week`, problem: problemOf(canPromote(b, branch, s)), command: { type: 'office/promote', ...who } })}
       ${act({ id: 'staff-raise', icon: 'coin', name: 'Raise', price: soon ?? `+${money(more)}/wk`, more: soon ? '' : `Mood +${lift}`, tip: `Mood +${lift}. Happy people work better and stay`, problem: problemOf(canRaise(b, s)), command: { type: 'office/raise', ...who } })}
-      ${act({ id: 'staff-fire', icon: 'bin', name: sure ? 'Sure?' : 'Fire', price: soon ?? (sure ? 'Costs' : ''), more: soon ? '' : money(s.wage), tone: 'bad', tip: 'One last week of pay. Then you pick somebody new', problem: hasSystem(b, 'hiring') ? null : 'You can change the team from week 3.', command: sure ? fire : { type: 'ui/confirm', key: `fire-${s.id}` } })}
+      ${act({ id: 'staff-fire', icon: 'bin', name: sure ? 'Sure?' : 'Fire', price: soon ?? (sure ? 'Costs' : ''), more: soon ? '' : h`${money(s.wage)}<br>Others −6`, tone: 'bad', tip: 'One last week of pay, and the mood of the others falls by 6. Then you pick somebody new', problem: hasSystem(b, 'hiring') ? null : 'You can change the team from week 3.', command: sure ? fire : { type: 'ui/confirm', key: `fire-${s.id}` } })}
       ${act({ id: 'dock-staff', icon: 'team', name: 'Team', price: 'All', tone: 'blue', command: { type: 'ui/tab', tab: 'staff' } })}</div></div>`,
   `${ROLE_NAMES[s.role]}, ${money(s.wage)} a week${s.absent ? '. Off sick' : s.settledWeek > b.week ? '. Still settling in' : ''}${open ? '. Changes count from next week' : ''}`);
 }

@@ -34,7 +34,7 @@ money wait     you watch or spend   what went wrong   10 s
 - What you buy while the cafe is open counts from the next week.
 
 - A year is 52 weeks: four seasons of 13 weeks.
-- Starting cash is RM17,000. A bank loan of up to RM17,000 is available at 12% a year, repaid over 26 weeks.
+- Starting cash is RM17,000. A bank loan of up to RM17,000 is available at 24% a year, repaid over 26 weeks.
 - An investor buys the company in slices of 10%, at most 40%, after 3 weeks of history with a profit. The company is worth its cash plus 26 weeks of profit, averaged over 5 weeks. The investor gets that share of every profitable week. Buying back costs 1.25 times the price.
 - A full star jar waits for a tap. Untouched, the team empties it a little later.
 - A second branch needs two profitable weeks first. Landlords want proof.
@@ -174,7 +174,8 @@ The room is the menu. There is no dashboard.
 - The menu board opens the menu, the fridge opens the stock.
 - The corner card has four rows of fixed height: time and star jar, doors or bills, next goal, controls. Everything else is behind its dots. The second half of a double click does nothing, and the goal button waits 1.1 s after the goal changes.
 - New pieces can be used at once, even while the cafe is open. Tables with guests change after closing.
-- A piece bought in the shop finds its own spot. Selling returns half the price.
+- A piece bought in the shop finds its own spot. It goes back for the full price for a moment, later for half.
+- Every piece has three levels. Each adds ambience, a rug and then gold trim. A level costs 60% of the price times the current level.
 - More seats let more guests order at once. Plants, lamps and other decor add ambience.
 - Full ambience (100) gives 15% more patience and 0.1 star.
 - A layout is refused if it blocks a seat, the bar or the door.

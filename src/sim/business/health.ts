@@ -9,7 +9,8 @@ export function refreshHealth(b: BusinessState): void {
     const missing = missingRoles(branch);
     const broken = branch.equipment.find((e) => e.broken);
     const { soldOut } = menuFor(b, branch);
-    if (branch.status === 'closed') set('red', branch.closedReason ?? 'Closed this week.');
+    if (branch.status === 'open' && branch.helpedWeek === b.week && !broken && !missing.length) set('green', 'Help is on the way.');
+    else if (branch.status === 'closed') set('red', branch.closedReason ?? 'Closed this week.');
     else if (branch.status === 'pending') set('amber', 'Waiting for its grand opening.');
     else if (branch.lastProfit < 0) set('red', b.week - branch.openedWeek < 3 ? 'New here. Guests are still finding it.' : missing.length ? `Nobody covers: ${missing.map((r) => ROLE_NAMES[r].toLowerCase()).join(', ')}.` : branch.rating < 4.1 ? `Only ${branch.rating.toFixed(1)} stars, so guests stay away.` : 'Too few guests for its rent and wages.');
     else if (broken) set('amber', 'A machine is broken.');

@@ -27,7 +27,7 @@ const EFFECTS: Partial<Record<EventKind, Record<string, [GlyphId, string, 'good'
   'review-dispute': { compensate: ['star', 'Trust +1', 'good'], decline: ['star', '−0.06', 'bad'] },
 };
 /** What a free answer really means. */
-const NOTES: Record<string, string> = { 'bad-batch:accept': 'Saves 30%, duller drinks', 'bad-batch:send-back': 'Good drinks only', 'street-festival:skip': 'Nothing changes', 'office-opening:wait': 'Nothing changes' };
+const NOTES: Record<string, string> = { 'bad-batch:accept': 'Saves 30%, duller drinks', 'bad-batch:send-back': 'Good drinks only' };
 /** These answers raise a wage for good, so the price is per week. */
 const WEEKLY = ['agree', 'match', 'promote'];
 

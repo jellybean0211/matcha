@@ -1,7 +1,7 @@
 /** Small building blocks used by several office screens. */
 import type { Branch, BusinessState, DrinkId, Expression, MinifigLook, WeeklyReport } from '../../contract';
-import { DISTRICTS, RECIPES } from '../../data';
-import { randomLook } from '../../looks';
+import { DISTRICTS, QUIT_MORALE, RECIPES } from '../../data';
+import { randomLook, suit } from '../../looks';
 import { photo, portrait } from '../../render/photos';
 import { makeRandom } from '../../rng';
 import { emptyArt, glyph, type GlyphId } from './art';
@@ -40,12 +40,12 @@ export const priceButton = (cost: number, cash: number, command: Command, o: But
 export const fact = (icon: GlyphId, name: string, value: Part, tone = ''): Html => h`<div class="o-fact ${tone}" ${about(name)} data-tip="${name}">${glyph(icon)}<b class="num">${value}</b></div>`;
 const seedOf = (text: string) => [...text].reduce((n, ch) => (Math.imul(n, 31) + ch.charCodeAt(0)) | 0, 7);
 /** Somebody we have no portrait of. The same key always gives the same person. */
-export const stranger = (key: string): MinifigLook => randomLook(makeRandom(seedOf(key)));
+export const stranger = (key: string): MinifigLook => suit(randomLook(makeRandom(seedOf(key))), key);
 export interface Talk { look: MinifigLook; name: string; role?: string; mood: Mood; line: Part; below?: Part }
 export const talk = (t: Talk): Html => h`<div class="o-talk"><div class="o-speaker" data-testid="speaker">${face(t.look, t.mood)}<b>${t.name}</b>${t.role ? h`<small>${t.role}</small>` : ''}</div>
   <div class="o-says"><p data-testid="says">${t.line}</p>${t.below ?? ''}</div></div>`;
 const STEPS: [keyof NonNullable<WeeklyReport['cashSteps']>, GlyphId, string, string][] = [
-  ['start', 'coin', 'Cash when the week began', ''], ['profit', 'chart', 'Profit', 'Loss'], ['stock', 'box', 'Used stock and bills paid earlier', 'Stock bought for later'], ['raised', 'desk', 'Loans and shares', 'Loans and shares paid back'],
+  ['start', 'coin', 'Cash when the week began', ''], ['profit', 'chart', 'Profit', 'Loss'], ['stock', 'box', 'Used stock and bills for later', 'Stock and bills paid ahead'], ['raised', 'desk', 'Loans and shares', 'Loans and shares paid back'],
   ['spent', 'house', 'Sold', 'Cafes, tools, courses'], ['loan', 'desk', '', 'Loan paid down'], ['investor', 'guest', '', 'Investor'], ['end', 'coin', 'Cash now', ''],
 ];
 /** Why the cash is not simply the profit on top of the old cash. */
@@ -58,7 +58,7 @@ export const health = (x: Branch): Html => h`<span class="o-health ${x.status ==
 export function branchPicker(b: BusinessState, selected: string, label: string, id: string): Html {
   if (b.branches.length < 2) return h`<strong>${b.branches[0].name}</strong>`;
   const districts = [...new Set(b.branches.map((x) => x.district))].sort((x, y) => x - y);
-  const option = (x: Branch) => h`<option value="${x.id}">${x.name}${x.id === b.homeBranchId ? ' (on screen)' : ''}${x.status === 'closed' ? ', closed' : x.health !== 'green' ? ', needs help' : ''}</option>`;
+  const option = (x: Branch) => h`<option value="${x.id}">${x.name}${x.id === b.homeBranchId ? ' (on screen)' : ''}${x.status === 'closed' ? ', closed' : x.staff.some((s) => s.morale < QUIT_MORALE) ? ' ⚠ may quit' : x.health !== 'green' ? ', needs help' : ''}</option>`;
   return h`<select class="o-select" aria-label="${label}" data-testid="${id}" data-change="ui/branch" data-value="${selected}">${districts.map((d) =>
     h`<optgroup label="${DISTRICTS[d - 1].name}">${b.branches.filter((x) => x.district === d).sort((x, y) => x.site - y.site).map(option)}</optgroup>`)}</select>`;
 }

@@ -80,7 +80,11 @@ export function refreshApplicants(b: BusinessState): void {
   b.applicants = b.applicants.filter((a) => a.expiresWeek > b.week);
   const vacancies = b.branches.reduce((n, x) => n + ROLES.length - x.staff.length, 0);
   const wanted = Math.min(8, (b.policies.pay === 'below' ? 1 : b.policies.pay === 'above' ? 4 : 3) + Math.min(3, vacancies));
-  while (b.applicants.length < wanted) b.applicants.push(createApplicant(b));
+  while (b.applicants.length < wanted) {
+    const next = createApplicant(b), said = b.applicants.map((a) => a.note), fresh = Object.values(NOTES).flat().filter((n) => !said.includes(n));
+    // Two people with the same line look like one person twice.
+    b.applicants.push(said.includes(next.note) ? { ...next, note: fresh[next.id.length % fresh.length] } : next);
+  }
 }
 const vacantRoles = (branch: Branch): StaffRole[] => ROLES.filter((r) => !branch.staff.some((s) => s.role === r));
 

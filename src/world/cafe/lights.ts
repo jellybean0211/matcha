@@ -11,10 +11,10 @@ export class RoomLights {
       this.group.add(light);
       this.lights.push({ light, day, night });
     };
-    add(6.5, 8, -7, 0xffc78a, 26, 10, 46);
-    add(-6.5, 8, -8, 0xffc78a, 26, 10, 46);
-    add(-6, 7.6, -17, 0xffe2bd, 22, 22, 40);
-    add(6, 7.6, -17, 0xffe2bd, 22, 22, 40);
+    add(6.5, 8, -7, 0xffc78a, 26, 20, 50);
+    add(-6.5, 8, -8, 0xffc78a, 26, 20, 50);
+    add(-6, 7.6, -17, 0xffe2bd, 22, 38, 52);
+    add(6, 7.6, -17, 0xffe2bd, 22, 38, 52);
   }
   update(night: number): void { for (const l of this.lights) l.light.intensity = THREE.MathUtils.lerp(l.day, l.night, night); }
 }

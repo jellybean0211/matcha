@@ -1,7 +1,7 @@
 /** Flat illustrations for the office tabs. Scenes share a 96 × 64 stage, glyphs a 20 × 20 one. */
 import type { CapexLine, EventKind, FloorId, FurnitureKind, ReviewCause, ReviewReply, StockId, SupplierId, UpgradeId, WallId } from '../../contract';
 import { DISTRICTS } from '../../data';
-import { photo } from '../../render/photos';
+import { photo, portrait } from '../../render/photos';
 import { h, Html } from './html';
 
 const G = '#9ccb5f', DG = '#5f8f35', WOOD = '#d8b27c', DW = '#8a5f3a', CREAM = '#f1efe6', STEEL = '#b9c3bf', DS = '#6d7874', K = '#4a5650', DK = '#333d38', GOLD = '#e6c25a', RED = '#d9485a', BLUE = '#8fc6dc', DB = '#4d86a8', PINK = '#ec9fb2', SKIN = '#e3ab80', BROWN = '#a9713f';
@@ -89,6 +89,8 @@ const crowd = (n: number) => shade(48, 14 + n * 9) + Array.from({ length: n }, (
 const coins = (n: number) => shade(48, 14 + n * 8) + Array.from({ length: n }, (_, i) => { const x = 48 + (i - (n - 1) / 2) * 23, tall = 2 + i; return Array.from({ length: tall }, (_, k) => oval(x, 54 - k * 6, 10, 4, '#b78f2e') + oval(x, 52 - k * 6, 10, 4, GOLD)).join(''); }).join('');
 const boxes = (n: number) => shade(48, 14 + n * 8) + [[38, 41], [16, 41], [60, 41], [27, 24], [49, 24], [38, 7]].slice(0, [1, 3, 6][n - 1]).map(([x, y]) => crate(x, y, 1.05)).join('');
 const cap = shade(48, 26) + fill('M48 10 L88 26 L48 42 L8 26 Z', '#8fa39a') + fill('M27 35 V47 Q48 57 69 47 V35 L48 43 Z', '#6b7f76') + line('M48 26 L78 31 V44', GOLD, 2.6) + dot(78, 46, 3.4, GOLD);
+/** The same people as in the room, side by side. */
+const crew = (n: number): Html => { const all = [0, 1, 2].slice(0, n).map((i) => portrait({ skin: [0xe3ab80, 0xf3c6a2, 0x9c6540][i], hair: (['short', 'bun', 'curly'] as const)[i], hairColor: 0x1c1714, hat: i === 1 ? 'tudung' : 'none', hatColor: 0xd77a96, top: 0x7fb04f, bottom: 0x1b1c1c, apron: 0x232524, scarf: null, bag: null }, 'happy')); return all.every(Boolean) ? scene(all.map((url, i) => `<image href="${url}" x="${48 - 21 + (i - (n - 1) / 2) * 27}" y="10" width="42" height="46"/>`).join('')) : scene(crowd(n)); };
 const OPTIONS: Record<string, string> = {
   'pay-below': coins(1), 'pay-market': coins(2), 'pay-above': coins(3), 'roster-lean': crowd(1), 'roster-normal': crowd(2), 'roster-full': crowd(3),
   'training-true': cap + tick(24, 50), 'training-false': `<g opacity=".7">${cap}</g>` + cross(24, 50), 'stockLevel-low': boxes(1), 'stockLevel-normal': boxes(2), 'stockLevel-deep': boxes(3),
@@ -101,7 +103,7 @@ const REPLY: Record<ReviewReply, string> = {
   argue: shade(48, 30) + person(28, 30, '#6fa547', 1.3) + person(68, 30, RED, 1.3) + fill('M50 6 L42 22 H48 L45 34 L56 17 H50 Z', GOLD),
 };
 export const optionArt = (key: string, value: string): Html => key === 'supplier' ? supplierArt(value as SupplierId) : key === 'matchaGrade' ? stockArt(value === 'premium' ? 'matcha-premium' : 'matcha-daily')
-  : scene(key === 'reviewReply' ? REPLY[value as ReviewReply] : OPTIONS[`${key}-${value}`]);
+  : key === 'roster' ? crew(value === 'lean' ? 1 : value === 'normal' ? 2 : 3) : scene(key === 'reviewReply' ? REPLY[value as ReviewReply] : OPTIONS[`${key}-${value}`]);
 
 const fridge = machine('#cfd8d4') + rect(32, 11, 32, 17, '#e6ecea', 3) + rect(32, 31, 32, 24, '#e6ecea', 3) + line('M36 17 v6 M36 36 v9', DS, 2.6);
 const boiler = machine(STEEL) + rect(33, 13, 30, 12, DK, 2) + dot(40, 19, 2.6, RED) + dot(48, 19, 2.6, GOLD) + line('M48 32 v7 h8', DS, 4) + cup(56, 44, 0.55);
@@ -218,7 +220,7 @@ const COST_ART = {
   rent: scene(store('#e3b36a', RED, CREAM, rect(34, 3, 28, 8, DG, 2))),
   other: scene(shade(48, 30) + `<g transform="rotate(-35 40 34)">${rect(36, 18, 9, 38, STEEL, 4)}${fill('M30 18 a11 11 0 1 1 21 0 l-6 -3 v-7 h-9 v7 Z', STEEL)}</g>` + rect(50, 24, 30, 32, CREAM, 2) + line('M56 33 h18 M56 40 h18 M56 47 h10', '#aab0a4', 2.4)),
 } as const;
-export const costArt = (id: keyof typeof COST_ART): Html => COST_ART[id];
+export const costArt = (id: keyof typeof COST_ART): Html => (id === 'staff' ? crew(3) : COST_ART[id]);
 const BUILT_ART: Record<CapexLine, Html> = {
   renovation: scene(shade(48, 30) + rect(20, 8, 46, 18, RED, 5) + rect(20, 12, 46, 5, '#ee7f8c', 2) + line('M66 17 h12 v14 h-30 v8', DS, 4) + rect(43, 38, 10, 20, WOOD, 3)),
   deposit: scene(shade(48, 28) + dot(30, 26, 15, GOLD) + dot(30, 26, 6, '#8a6212') + rect(42, 22, 40, 8, GOLD, 2) + rect(66, 30, 6, 10, GOLD, 1) + rect(76, 30, 6, 7, GOLD, 1) + line('M22 40 q-6 12 6 16', DW, 3)),

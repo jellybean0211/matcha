@@ -9,18 +9,18 @@ import { fillJar } from './till';
 
 export interface ChanceEffect { cash?: number; jar?: number; stars?: number; morale?: number }
 const EFFECTS: Record<ChanceKind, [ChanceEffect, ChanceEffect]> = {
-  tour: [{ cash: -200, jar: 9 }, { cash: 370 }],
-  film: [{ cash: -140, stars: 0.06 }, { cash: 270 }],
+  tour: [{ cash: -200, jar: 9 }, { cash: 370, stars: -0.02 }],
+  film: [{ cash: -140, stars: 0.06 }, { cash: 270, stars: -0.02 }],
   meeting: [{ cash: 650, morale: -0.06 }, { cash: 270, morale: 0.04 }],
   music: [{ cash: -170, jar: 8 }, { stars: 0.03 }],
   birthday: [{ cash: -150, stars: 0.05 }, { jar: 5 }],
-  break: [{ cash: -260, morale: 0.15 }, { cash: 240 }],
+  break: [{ cash: -260, morale: 0.15 }, { cash: 240, morale: -0.05 }],
   wedding: [{ cash: 580, morale: -0.05 }, { stars: 0.05 }],
-  school: [{ cash: -120, jar: 8 }, { cash: 320 }],
+  school: [{ cash: -120, jar: 8 }, { cash: 320, morale: -0.03 }],
   painter: [{ cash: -190, stars: 0.06 }, { jar: 4 }],
-  market: [{ cash: 440 }, { cash: 150, stars: 0.03 }],
-  runner: [{ cash: -100, jar: 7 }, { cash: 290 }],
-  chef: [{ cash: -220, stars: 0.07 }, { cash: 340 }],
+  market: [{ cash: 440, morale: -0.04 }, { cash: 150, stars: 0.03 }],
+  runner: [{ cash: -100, jar: 7 }, { cash: 290, stars: -0.02 }],
+  chef: [{ cash: -220, stars: 0.07 }, { cash: 340, stars: -0.03 }],
   gran: [{ jar: 9 }, { cash: 150 }],
   dog: [{ cash: -70, jar: 6 }, { morale: 0.08 }],
 };

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { DecorGhost, FurnitureKind, GameState, GridCell, PickId, PlacedItem, WorldView } from '../../contract';
 import { buildParts, disposeGroup, PALETTE } from '../../bricks';
-import { cellAt, cellCenter, FURNITURE, GRID, itemCells } from '../../floor';
+import { cellAt, cellCenter, FURNITURE, GRID, itemCells, levelOfItem } from '../../floor';
 import { MODELS } from './furnitureModels';
 import { type Room } from './layout';
 import type { Puffs } from './particles';
@@ -54,6 +54,18 @@ export class Pools {
   dispose(): void { this.texture.dispose(); this.geometry.dispose(); this.material.dispose(); }
 }
 
+/** What a higher level adds under and around a piece. */
+function finery(item: PlacedItem): THREE.Group {
+  const { w, d, seats } = FURNITURE[item.kind], gold = levelOfItem(item) > 2, wide = w * GRID.cell - 0.1, deep = d * GRID.cell - 0.1;
+  return buildParts((b) => {
+    b.block(0, 0.02, 0, wide, 0.06, deep, { color: gold ? PALETTE.gold : PALETTE.cream, finish: gold ? 'metal' : 'matte' });
+    b.block(0, 0.05, 0, wide - 0.3, 0.06, deep - 0.3, { color: gold ? 0x8f2f4a : PALETTE.matchaDeep, finish: 'matte' });
+    b.block(0, 0.08, 0, wide - 0.7, 0.05, deep - 0.7, { color: gold ? 0xb5476a : PALETTE.matcha, finish: 'matte' });
+    if (!gold) return;
+    for (const x of [-1, 1]) for (const z of [-1, 1]) b.sphere(x * (wide / 2 - 0.12), 0.16, z * (deep / 2 - 0.12), 0.13, { color: PALETTE.gold });
+    if (seats.length) { b.round(0.45, 2.34, 0.2, 0.1, 0.34, { color: PALETTE.cream, segments: 10 }); b.round(0.45, 2.68, 0.2, 0.05, 0.16, { color: 0xffb347, rTop: 0, finish: 'neon', segments: 8 }); }
+  }, { mode: 'all' });
+}
 export class Decor {
   readonly group = new THREE.Group();
   private readonly pieces = new Map<string, Piece>();
@@ -93,6 +105,7 @@ export class Decor {
     const model = MODELS[item.kind], group = new THREE.Group(), animated = new THREE.Group();
     group.add(this.template(item.kind).clone(), animated);
     const piece: Piece = { item, group, animated, animate: model.extras?.(animated, (Number(item.id.replace(/\D/g, '')) * 1.7) % 6) ?? null, hits: [], age };
+    if (levelOfItem(item) > 1) group.add(finery(item));
     if (model.glow) this.pools.add(0, 0, model.glow.r, group);
     this.place(piece, item);
     this.group.add(group);
@@ -122,13 +135,13 @@ export class Decor {
       if (!(item.kind in MODELS)) continue;
       seen.add(item.id);
       const old = this.pieces.get(item.id);
-      if (old && old.item.kind === item.kind) {
+      if (old && old.item.kind === item.kind && levelOfItem(old.item) === levelOfItem(item)) {
         const moved = old.item.col !== item.col || old.item.row !== item.row || old.item.rot !== item.rot;
         this.place(old, item);
         if (moved) old.age = 0;
       } else {
         if (old) this.remove(old);
-        this.pieces.set(item.id, this.add(item, this.first ? 9 : 0));
+        this.pieces.set(item.id, this.add(item, this.first || old ? 9 : 0));
       }
     }
     for (const [id, piece] of this.pieces) if (!seen.has(id)) { this.remove(piece); this.pieces.delete(id); }

@@ -3,7 +3,7 @@ import { capexTotal, clamp } from '../../../selectors';
 import { builtArt, costArt, glyph, houseMark, profitArt, salesArt } from '../art';
 import { barChart, pnlTable } from '../charts';
 import { h, type Html, on } from '../html';
-import { count, money, percent, signed } from '../model';
+import { brief, count, money, percent, signed } from '../model';
 import { button, cashSteps, empty, section, segmented } from '../parts';
 import type { UiState, ViewContext } from '../uiState';
 
@@ -45,7 +45,7 @@ function chart(b: BusinessState, trend: UiState['trend']): Html {
 /** One-off spending since the start. It leaves cash but is no part of the weekly profit. */
 function invested({ capex }: BusinessState): Html {
   const whole = capexTotal(capex.total), week = capexTotal(capex.week);
-  return section(h`You built <span class="num">${money(whole)}</span>`, h`<div class="o-stamps" role="group" aria-label="Invested ${money(whole)}">${CAPEX.map((c) => h`<div class="o-stamp-card ${capex.total[c.id] > 0 ? '' : 'none'}" data-testid="books-capex-${c.id}" data-value="${capex.total[c.id]}" data-tip="${percent(Math.max(0, capex.total[c.id]) / Math.max(1, whole))} of everything you built, ${signed(capex.week[c.id])} this week"><span class="o-art">${builtArt(c.id)}</span><b class="num">${money(capex.total[c.id])}</b><small>${c.name}</small></div>`)}</div>`,
+  return section(h`You built <span class="num">${money(whole)}</span>`, h`<div class="o-stamps" role="group" aria-label="Invested ${money(whole)}">${CAPEX.map((c) => h`<div class="o-stamp-card ${capex.total[c.id] > 0 ? '' : 'none'}" data-testid="books-capex-${c.id}" data-value="${capex.total[c.id]}" data-tip="${percent(Math.max(0, capex.total[c.id]) / Math.max(1, whole))} of everything you built, ${signed(capex.week[c.id])} this week"><span class="o-art">${builtArt(c.id)}</span><b class="num">${brief(capex.total[c.id])}</b><small>${c.name}</small></div>`)}</div>`,
     Math.round(week) ? h`<span class="o-chip" data-testid="books-capex-week" data-tip="Not part of the weekly profit"><b class="num">${money(week)} this week</b></span>` : '');
 }
 /** Where every ringgit of sales went: a coloured bar of gold and one receipt per cost. */
@@ -58,7 +58,7 @@ function split(pnl: PnL, before: PnL | null): Html {
   return h`<div class="o-sales"><span class="o-art">${salesArt}</span><div><small>Guests paid</small><b class="num">${money(income)}</b></div></div>
     <div class="o-money" role="img" aria-label="Sales of ${money(income)}: ${parts.map((p) => `${p.name} ${money(p.value)}`).join(', ')}, ${profit < 0 ? 'loss' : 'profit'} ${money(Math.abs(profit))}">
       ${parts.map((p) => bar(p.name, p.value, p.color))}${bar('Profit', profit, '#ffc928')}${profit < 0 ? h`<u style="left:${((income / whole) * 100).toFixed(2)}%" data-tip="Sales ran out here"></u>` : ''}</div>
-    <div class="o-receipts">${parts.map((p) => h`<div class="o-receipt" style="--ink:${p.color}" data-testid="books-part-${p.id}" data-value="${p.value}" data-tip="${share(p.value)} of sales${p.was === null ? '' : `, ${signed(p.value - p.was)} against the week before`}"><span class="o-art">${costArt(p.id)}</span><b class="num">${money(p.value)}</b><small>${p.name}</small></div>`)}</div>
+    <div class="o-receipts">${parts.map((p) => h`<div class="o-receipt" style="--ink:${p.color}" data-testid="books-part-${p.id}" data-value="${p.value}" data-tip="${share(p.value)} of sales${p.was === null ? '' : `, ${signed(p.value - p.was)} against the week before`}"><span class="o-art">${costArt(p.id)}</span><b class="num">${brief(p.value)}</b><small>${p.name}</small></div>`)}</div>
     ${profit < 0 ? h`<p class="o-lost" data-testid="books-loss">${glyph('frown')} You paid <b class="num">${money(-profit)}</b> more than guests did</p>` : ''}`;
 }
 /** Best first. A long list shows both ends until it is opened. */

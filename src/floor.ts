@@ -118,8 +118,16 @@ export function layoutProblem(layout: CafeLayout): string | null {
   if (!reachable(blockedCells(layout)).has(key(stationCell('shelf')))) return 'That would block the way to the bar.';
   return null;
 }
+export const FURNITURE_LEVELS = 3;
+export const levelOfItem = (i: Pick<PlacedItem, 'level'>): number => i.level ?? 1;
+/** Each level adds this much, so a table for two ends at 10. */
+export const ambienceAt = (kind: FurnitureKind, level: number): number => FURNITURE[kind].ambience + (level - 1) * (2 + Math.round(FURNITURE[kind].ambience * 0.4));
+/** Price of the next level. */
+export const upgradeCost = (kind: FurnitureKind, level: number): number => Math.round((FURNITURE[kind].cost * 0.6 * level) / 10) * 10;
+/** What was paid for a piece and its levels. */
+export const paidFor = (i: PlacedItem): number => FURNITURE[i.kind].cost + Array.from({ length: levelOfItem(i) - 1 }, (_, k) => upgradeCost(i.kind, k + 1)).reduce((s, v) => s + v, 0);
 export function ambienceOf(layout: CafeLayout): number {
-  const items = layout.items.reduce((sum, i) => sum + FURNITURE[i.kind].ambience, 0);
+  const items = layout.items.reduce((sum, i) => sum + ambienceAt(i.kind, levelOfItem(i)), 0);
   return Math.min(DECOR.maxAmbience, items + FLOORS[layout.floor].ambience + WALLS[layout.wall].ambience);
 }
 /** Shortest walk between two floor cells, both ends included. Empty when there is none. */

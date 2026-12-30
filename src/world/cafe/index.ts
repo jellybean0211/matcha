@@ -115,7 +115,7 @@ export function createCafe(ctx: WorldContext): WorldModule {
       if (e.type === 'staffCheered' && e.branchId === state.business.homeBranchId) { staff.cheer(e.role); cheer(`staff:${e.role}`, [PALETTE.gold, 0xfff3a8, PALETTE.cream], e.big ? 60 : 24); }
       if (e.type === 'purchase' && e.what === 'course') { player.cheer(); cheer('player', [PALETTE.matcha, PALETTE.gold, PALETTE.cream]); }
       if (e.type === 'furnitureSold') { const p = decor.top(e.id); if (p) crumbs.burst(p, 34, [PALETTE.gold, 0xc98a12], 8, 0.3, 0); }
-      if (e.type === 'purchase' && e.what === 'furniture') sparkle = e.id;
+      if ((e.type === 'purchase' && e.what === 'furniture') || e.type === 'furnitureUpgraded') sparkle = e.id;
       if (e.type === 'milestone') crumbs.burst(party(), 90, [PALETTE.matcha, PALETTE.gold, PALETTE.cream, 0xe86a8a], 13, 0.4, 0);
       if (e.type === 'purchase' && e.what === 'upgrade') crumbs.burst(party(), 40, [PALETTE.matcha, PALETTE.gold], 9, 0.32, 0);
     },

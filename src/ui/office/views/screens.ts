@@ -3,7 +3,7 @@ import { EMPIRE } from '../../../data';
 import { lineChart } from '../charts';
 import { h, type Html } from '../html';
 import { count, money } from '../model';
-import { button, confirmButton, wordmark } from '../parts';
+import { button, wordmark } from '../parts';
 import type { ViewContext } from '../uiState';
 import { LINE_NAMES, PNL_LINES } from '../words';
 
@@ -11,8 +11,8 @@ export function titleView({ state, ui }: ViewContext): Html {
   const saved = state.boot.hasSave, b = state.business;
   return h`<div class="o-title">${wordmark('KURO', 'o-word', '#e9e6da')}${wordmark('MATCHA', 'o-word small', '#9ccb5f')}
     <p>One little black cafe in Kuala Lumpur. Turn it into a hundred.</p>
-    <div class="o-row">${saved ? button('Continue', { type: 'shell/continue' }, { kind: 'primary', id: 'continue' }) : ''}
-    ${saved ? confirmButton(ui.confirm, 'new-game', 'New game', 'Erase the saved game?', { type: 'shell/newGame' }, { id: 'new-game' }) : button('New game', { type: 'shell/newGame' }, { kind: 'primary', id: 'new-game' })}</div>
+    <div class="o-row">${saved && ui.confirm !== 'new-game' ? button('Continue', { type: 'shell/continue' }, { kind: 'primary', id: 'continue' }) : ''}
+    ${saved ? ui.confirm === 'new-game' ? h`${button('Keep my game', { type: 'ui/confirm', key: '' }, { kind: 'primary', id: 'keep-game' })}<span class="o-armed">${button('Erase it', { type: 'shell/newGame' }, { kind: 'plain', id: 'erase-game' })}</span>` : button('New game', { type: 'ui/confirm', key: 'new-game' }, { id: 'new-game' }) : button('New game', { type: 'shell/newGame' }, { kind: 'primary', id: 'new-game' })}</div>
     ${saved ? h`<p>Week ${b.week}, ${count(b.branches.length, 'cafe')}, ${money(b.cash)}</p>` : ''}</div>`;
 }
 export function endingView({ state }: ViewContext): Html {
