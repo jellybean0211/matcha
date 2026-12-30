@@ -6,7 +6,7 @@ test('every tool and drink is a picture with a name, and still sells', async ({ 
   await prepare(page, 's.business.cash = 50000');
   const shelves = { menu: ['usucha', 'matcha-latte', 'iced-matcha-latte', 'hojicha-latte', 'strawberry-matcha', 'kuro-latte'], shop: ['whisk', 'sieve', 'gooseneck', 'insulated', 'second-tray', 'terrace', 'neon', 'table-one', 'table-two', 'booth-four'] };
   for (const [tab, ids] of Object.entries(shelves)) for (const id of ids) {
-    await page.getByTestId(`tab-${tab}`).click();
+    if (id === ids[0]) await page.getByTestId(`tab-${tab}`).click();
     const tile = page.getByTestId(`tile-${id}`);
     const [box, art] = [await tile.boundingBox(), await tile.locator('.o-art').boundingBox()];
     expect(art!.height / box!.height, `${id}: share of the tile that is art`).toBeGreaterThan(0.5);
@@ -67,10 +67,12 @@ test('graphics lead on every tab and nothing spills sideways', async ({ page }) 
         const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange();
         while (walk.nextNode()) if (!walk.currentNode.parentElement!.closest('svg')) { range.selectNodeContents(walk.currentNode); for (const r of range.getClientRects()) text += area(r); }
         const spills = [...el.querySelectorAll<HTMLElement>('.o-tile, .o-ask, .o-says, .o-choice, .o-row-art')].filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.outerHTML.slice(0, 120));
-        return { share: art / (art + text), sideways: el.scrollWidth - el.clientWidth, spills };
+        return { share: art / (art + text), words: text / (innerWidth * innerHeight), sideways: el.scrollWidth - el.clientWidth, spills };
       });
       // Colour swatches and banknotes are pictures too, but no svg.
-      if (tab !== 'look' && tab !== 'bank') expect.soft(seen.share, `${fixture} ${tab}: graphics share`).toBeGreaterThan(0.6);
+      // On the map the city itself is the picture, so its signs may only cover a little of it.
+      if (tab === 'city') expect.soft(seen.words, `${fixture} city: words on the map`).toBeLessThan(0.03);
+      else if (tab !== 'look' && tab !== 'bank') expect.soft(seen.share, `${fixture} ${tab}: graphics share`).toBeGreaterThan(0.6);
       expect.soft(seen.sideways, `${fixture} ${tab}`).toBeLessThanOrEqual(0);
       expect.soft(seen.spills, `${fixture} ${tab}`).toEqual([]);
     }

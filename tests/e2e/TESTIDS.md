@@ -14,10 +14,12 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | id | what |
 |---|---|
 | `office-ui` | Root of phases `office` and `shift` |
-| `run-card`, `run-status`, `clock`, `till` | Corner card: countdown before the doors open, then the live numbers |
-| `next-step`, `step-buy`, `step-wait` | The one thing to save for. `data-step` names it, `step-buy` buys it in one click, `step-wait` shows the condition that is still open in `data-have` |
-| `chance`, `chance-0`, `chance-1` | Open week: somebody at the door with two offers. Off in tests while `eventChance` is 0, unless `chances` is set |
-| `go-request` | On the map: folds it away to show the open request |
+| `run-card`, `run-status`, `clock` | Corner card: countdown before the doors open, then the time of day |
+| `card-more`, `till` | Unfolds takings, guests, mood, news, `perk` and `treat` |
+| `see-report` | The week is over behind an open menu: closes the menu and shows the report |
+| `next-step`, `step-buy`, `step-wait` | The one thing to save for. `data-step` names it, `step-buy` buys it in one click (gold when little is left after it, disabled for 0.6 s after a change), `step-wait` shows the condition that is still open in `data-have` |
+| `chance`, `chance-0`, `chance-1`, `chance-folded` | Open week: somebody at the door with two offers, one line while a menu is open. Off in tests while `eventChance` is 0, unless `chances` is set |
+| `go-request` | Closes the menu to show the open request |
 | `cash-flow` | Weekly report: cash when the doors closed and now, in `data-before` and `data-after` |
 | `report-part` | Weekly report: three amounts that add up to the profit, in `data-value` |
 | `opening` | Grand opening week: average drink quality so far, in `data-value` |
@@ -27,23 +29,27 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `treat`, `treat-buy` | Something small to buy while the next step is out of reach |
 | `costs` | Open week: what sales already paid of wages, rent, stock and tax, in `data-have` |
 | `quality` | Header: drink quality |
-| `help-branch`, `visit-branch` | Map tab, on an owned cafe: pay for help when it struggles, or make it the cafe on screen |
+| `help-branch`, `visit-branch` | Map, on an owned cafe: pay for help when it struggles, or make it the cafe on screen (the first click names the loss) |
 | `report-worked` | Weekly report: what was bought for this week |
-| `tip-jar` | Stars from guests in `data-have`. A full jar pays out |
+| `tip-jar` | Stars from guests in `data-have`. Enabled when full: a tap pays out |
 | `expected-guests` | Guests to expect this week, in `data-value` |
 | `hold-week`, `hold-report` | Stop or release the countdown |
+| `hint` | First-week pointer, `data-step` is `floor`, `team` or `barista` |
 | `speed-1`, `speed-2`, `speed-4`, `speed-8`, `pause` | Pace |
 | `cash`, `close-panel` | Header cash, folds the panel away |
 | `buy-course` | The next barista course. Click the head barista |
 | `new-game`, `continue` | Title. `continue` only with a save. `new-game` is also on the game over screen |
 | `start-shift` | Opens now instead of waiting. Visible in phase `office`, beside every menu |
-| `tab-shop`, `tab-menu`, `tab-supply`, `tab-reviews`, `tab-books`, `tab-city` | Round buttons. Each opens a menu with its own design. `tab-city` is the Map |
+| `tab-shop`, `tab-menu`, `tab-staff`, `tab-supply`, `tab-reviews`, `tab-books`, `tab-city` | Round buttons. Each opens a menu with its own design and closes it again. `tab-city` is the Map |
+| `shelf-back`, `shelf-on` | Roll the shelves of the shop |
+| `mate-<role>` | Team: opens the person, or the applicants for an empty role |
 | `open-bank`, `loan-<amount>` | The plus on the cash, and the amounts at the bank |
+| `investor`, `sell-shares`, `buy-shares` | Investor at the bank, with the share sold in `data-share` |
 | `dock`, `dock-close` | Actions for what was clicked in the room, or the applicants for an empty role |
 | `build-<kind>` | Buys a piece for the clicked floor tile |
 | `staff-promote`, `staff-raise`, `staff-fire`, `hire-<applicantId>`, `bubble-<role>` | Staff. Firing takes two clicks. A bubble marks an empty role or someone who may quit |
 | `dock-staff`, `dock-look` | From a person to the team board or the mirror |
-| `week-stars` | Stars for the week in `data-stars` |
+| `week-stars` | Stars for the week in `data-stars`, each with its reason |
 | `furniture-<kind>`, `floor-<id>`, `wall-<id>` | Buys. A piece goes in the first free spot. All are in the Shop |
 | `sell-<kind>`, `sell-upgrade-<upgradeId>` | Sells for half. The first click shows the loss, the second sells |
 | `decorate-status`, `decorate-reason`, `seats`, `ambience` | Totals, and why the piece in hand does not fit |
@@ -57,9 +63,9 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `tile-<id>` | Picture tile: upgrades, drinks, courses, suppliers, matcha grades and stock. Its `aria-label` holds the full description |
 | `speaker`, `says` | Face and speech bubble inside an `inbox-item` or a `review-<reviewId>` |
 | `menu-<drinkId>` | Supply tab, one per owned drink, with `data-available="true"` or `"false"` from `menuFor` |
-| `site-<district>-<site>` | Map tab. One button per site of the 10 × 10 grid. Only districts that are open or for sale have buttons |
+| `site-<district>-<site>`, `site-payback` | Map: ten plots on the signpost of each district that is open or for sale, and the weeks until the chosen one pays back |
 | `buy-site` | Map tab, buys the selected site. `disabled` plus the reason in `site-reason` when `canBuySite` fails |
-| `show-contracts` | Supply tab, unfolds the prices you can fix |
+| `show-contracts` | Stock, unfolds the prices you can fix |
 | `policy-pay-below`, `policy-pay-market`, `policy-pay-above` | Staff tab, company-wide pay, from week 3 |
 | `review-<reviewId>` | Reviews tab |
 | `report`, `report-profit`, `report-new`, `close-report` | Weekly report: the result, and what is new next week |

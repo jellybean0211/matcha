@@ -174,9 +174,10 @@ export class Sites {
     this.paintLot(i);
   }
   /** Returns true while a cafe moves, so the shadow map must refresh. */
-  update(selected: { district: number; site: number; closeUp?: boolean } | null, time: number, dt: number): boolean {
+  /** `party`: the last flight shows cafes and fireworks, no status lights. */
+  update(selected: { district: number; site: number; closeUp?: boolean } | null, time: number, dt: number, party = false): boolean {
     let moving = false;
-    this.beacons.visible = !selected?.closeUp;
+    this.beacons.visible = !selected?.closeUp && !party;
     this.marker.visible = this.markerIndex >= 0 && !selected?.closeUp;
     for (let i = 0; i < N; i++) {
       const s = this.sites[i];
@@ -213,6 +214,8 @@ export class Sites {
     return moving;
   }
   getPoint(id: PickId): THREE.Vector3 | null {
+    // The signpost of a district stands on its back edge, clear of the roofs.
+    if (id.startsWith('district:')) return districtCenter(Number(id.slice(9))).add(new THREE.Vector3(0, 6, -8));
     const m = /^(?:site:(\d+):(\d+)|branch:b-(\d+)-(\d+))$/.exec(id);
     const site = m && SITES[siteIndex(Number(m[1] ?? m[3]), Number(m[2] ?? m[4]))];
     return site ? site.position.clone().setY(this.sites[SITES.indexOf(site)].branchId ? LOT_TOP + CAFE_H + 1.4 : 1.6) : null;

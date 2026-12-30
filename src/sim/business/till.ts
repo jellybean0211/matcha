@@ -1,7 +1,7 @@
 /** Money and thanks as they come in during the open week. The close still counts the week in full, so what the till paid out early is taken back first. */
-import type { Branch, BusinessState, Emit, ShiftState } from '../../contract';
+import type { ActionResult, Branch, BusinessState, Emit, ShiftState } from '../../contract';
 import { MONEY, ORDERS_PER_CUSTOMER, SHIFT, TIP_JAR } from '../../data';
-import { clamp, districtMultiplier, findBranch, investorShare } from '../../selectors';
+import { clamp, fail, findBranch, investorShare, OK, priceMultiplier } from '../../selectors';
 import { charge } from './books';
 import { offerChance } from './chances';
 import { averageTicket, expectedGuests } from './demand';
@@ -25,7 +25,7 @@ export function openTill(b: BusinessState, homeId: string, advance = 0): void {
   // Shown as before the delivery; the bill is part of this week's costs.
   b.cash += advance;
   b.owed = (b.owed ?? 0) + advance;
-  const orders = expectedGuests(b, home) * ORDERS_PER_CUSTOMER, income = orders * averageTicket(b) * districtMultiplier(home.district);
+  const orders = expectedGuests(b, home) * ORDERS_PER_CUSTOMER, income = orders * averageTicket(b) * priceMultiplier(home.district);
   const costs = fixedBills(b, home) + weeklyGoods(b, home, orders) + (b.loan?.weeklyPayment ?? 0) + (b.owed ?? 0) + Math.max(0, -others);
   const all = costs + Math.max(0, income - costs + Math.max(0, others)) * (MONEY.taxRate + (1 - MONEY.taxRate) * investorShare(b));
   // What this cafe cannot carry alone comes off the takings of the others.
@@ -35,14 +35,21 @@ export function openTill(b: BusinessState, homeId: string, advance = 0): void {
 }
 export const jarSize = (b: BusinessState): number => Math.min(TIP_JAR.most, TIP_JAR.first + b.jar.filled * TIP_JAR.step);
 export const jarCash = (b: BusinessState): number => Math.round((TIP_JAR.cash + Math.max(0, b.history.at(-1)?.profit ?? 0) * TIP_JAR.profitShare) / 10) * 10;
+/** A full jar waits this long for a tap, in shift seconds. After that the team empties it. */
+const JAR_WAITS = 14;
 export function fillJar(b: BusinessState, stars: number, emit: Emit): void {
+  const was = b.jar.have;
   b.jar.have += stars;
-  if (b.jar.have < jarSize(b)) return;
+  if (was < jarSize(b) && b.jar.have >= jarSize(b)) emit({ type: 'jarFull' });
+}
+export function openJar(b: BusinessState, emit: Emit): ActionResult {
+  if (b.jar.have < jarSize(b)) return fail('The jar is not full yet.');
   b.jar.have -= jarSize(b);
   b.jar.filled++;
   const cash = jarCash(b);
   charge(b, 'tips', -cash, b.homeBranchId);
   emit({ type: 'tipJar', cash });
+  return OK;
 }
 export function runTill(b: BusinessState, shift: ShiftState, emit: Emit): void {
   const { till } = b, t = shift.totals;
@@ -68,6 +75,8 @@ export function runTill(b: BusinessState, shift: ShiftState, emit: Emit): void {
     emit({ type: 'guestRated', customerId: c.id, stars });
     fillJar(b, stars, emit);
   }
+  if (b.jar.have < jarSize(b)) till.jarSince = undefined;
+  else if (shift.time > (till.jarSince ??= shift.time) + JAR_WAITS) { openJar(b, emit); till.jarSince = undefined; }
   offerChance(b, shift.time);
   const others = b.branches.filter((x) => x.id !== shift.setup.branchId && x.status === 'open' && expected(b, x) > 0), sum = others.reduce((n, x) => n + expected(b, x), 0);
   // Cafes bought since the doors opened trade for the whole week, so they join the pool at once.

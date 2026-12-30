@@ -58,6 +58,7 @@ document.body.append(layer);
 ui?.mount({
   root: layer, testMode: false,
   dispatch: (action) => { console.info('action', JSON.stringify(action)); return { ok: true }; },
+  pan: () => ({ x: 0, y: 0 }),
   project: (id) => (id.startsWith('customer:') ? { x: innerWidth * (0.2 + 0.2 * (Number(id.slice(9)) - 1)), y: innerHeight * 0.4, visible: true } : { x: innerWidth / 2, y: innerHeight / 2, visible: true }),
 });
 const canvas = pipeline.renderer.domElement;

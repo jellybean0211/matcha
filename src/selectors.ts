@@ -36,6 +36,8 @@ export function ownedCapex(b: Pick<BusinessState, 'branches' | 'upgrades' | 'rec
   return sum;
 }
 export const districtMultiplier = (district: number): number => Math.round((1 + EMPIRE.multiplierStep * (district - 1)) * 100) / 100;
+/** Guests of the dear districts pay more than rent and wages there would explain. Without it a late cafe never earns its price back. */
+export const priceMultiplier = (district: number): number => Math.round(districtMultiplier(district) * (1 + EMPIRE.spendStep * (district - 1)) * 100) / 100;
 export const branchId = (district: number, site: number): string => `b-${district}-${site}`;
 export const findBranch = (b: BusinessState, id: string): Branch | undefined => b.branches.find((x) => x.id === id);
 export const homeBranch = (b: BusinessState): Branch => findBranch(b, b.homeBranchId) ?? b.branches[0];
@@ -191,11 +193,18 @@ const [WHOLE, CENTS] = [0, 2].map((digits) => new Intl.NumberFormat('en-US', { m
 export const formatMoney = (v: number, cents = false): string => `${v < 0 ? '−' : ''}${CURRENCY}${(cents ? CENTS : WHOLE).format(Math.abs(v))}`;
 export const nextMilestone = (branches: number): number | null => EMPIRE.milestones.find((m) => m > branches) ?? null;
 
-/** null while there is too little profit to put a price on. */
+export const loanPayment = (amount: number): number => {
+  const rate = MONEY.loanRate / WEEKS_PER_YEAR;
+  return (amount * rate) / (1 - (1 + rate) ** -MONEY.loanWeeks);
+};
+const recentProfit = (b: BusinessState): number => { const last = b.history.slice(-INVESTOR.smooth); return last.reduce((s, w) => s + w.profit, 0) / Math.max(1, last.length); };
+/** What it earns, averaged over some weeks so one good week does not set the price, plus the cash in the till. null while there is too little profit to put a price on. */
 export function companyValue(b: BusinessState): number | null {
-  const last = b.history.slice(-INVESTOR.history), profit = last.reduce((s, w) => s + w.profit, 0) / INVESTOR.history;
-  return last.length < INVESTOR.history || profit <= 0 ? null : Math.round((profit * INVESTOR.weeks) / 100) * 100;
+  const profit = recentProfit(b);
+  return b.history.length < INVESTOR.history || profit <= 0 ? null : Math.round((profit * INVESTOR.weeks + Math.max(0, b.cash)) / 100) * 100;
 }
+/** What the investor would get each week for `share`, going by the last weeks. */
+export const likelyDividend = (b: BusinessState, share: number): number => Math.max(0, b.history.at(-1)?.profit ?? 0) * share;
 export const investorShare = (b: BusinessState): number => b.investor?.share ?? 0;
 export const sharePrice = (b: BusinessState): number => Math.round((companyValue(b) ?? 0) * INVESTOR.slice);
 export const buyBackPrice = (b: BusinessState): number => Math.round((companyValue(b) ?? 0) * investorShare(b) * INVESTOR.premium);

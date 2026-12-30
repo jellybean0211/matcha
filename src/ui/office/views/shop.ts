@@ -2,7 +2,7 @@ import type { BusinessState, FloorId, UpgradeId, WallId } from '../../../contrac
 import { UPGRADES, UPGRADE_IDS } from '../../../data';
 import { FLOORS, FURNITURE, FURNITURE_KINDS, WALLS } from '../../../floor';
 import { canBuyUpgrade } from '../../../selectors';
-import { effectChip, surfaceArt, upgradeArt } from '../art';
+import { effectChip, glyph, surfaceArt, upgradeArt } from '../art';
 import { h, type Html, off, on } from '../html';
 import { money } from '../model';
 import { priceButton, tile } from '../parts';
@@ -19,6 +19,7 @@ export function shopView(view: ViewContext): Html {
   const bay = (id: string, name: string, goods: Html[]) => h`<section class="o-bay" data-part="${id}"><h3>${name}</h3><div>${goods}</div></section>`;
   const pieces = (group: string) => FURNITURE_KINDS.filter((k) => FURNITURE[k].group === group).map((k) => furnitureTile(b, k, ui.confirm));
   return h`<header class="o-awning"><h2>Shop</h2>${roomPanel(view)}</header>
+    <button type="button" class="o-roll back" data-testid="shelf-back" aria-label="Back" data-roll="-1">${glyph('left')}</button><button type="button" class="o-roll" data-testid="shelf-on" aria-label="More" data-roll="1">${glyph('right')}</button>
     <div class="o-shelf">${bay('tables', 'Tables', pieces('seating'))}${bay('tools', 'Tools', UPGRADE_IDS.map((id) => tool(b, id, ui.confirm)))}
       ${bay('decor', 'Decor', pieces('decor'))}${bay('lamps', 'Lamps', pieces('light'))}
       ${bay('floors', 'Floors', (Object.keys(FLOORS) as FloorId[]).map((id) => surface(b, 'floor', id, FLOORS[id], b.layout.floor === id)))}

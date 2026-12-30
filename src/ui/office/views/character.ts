@@ -1,7 +1,7 @@
 import type { HairStyle, HatStyle, MinifigLook } from '../../../contract';
 import { SKINS } from '../../../looks';
 import { h, type Html, on } from '../html';
-import { figure, segmented } from '../parts';
+import { face } from '../parts';
 
 const HAIR: [HairStyle, string][] = [['short', 'Short'], ['side-part', 'Side part'], ['long', 'Long'], ['bun', 'Bun'], ['ponytail', 'Ponytail'], ['curly', 'Curly'], ['bald', 'Bald']];
 const HATS: [HatStyle, string][] = [['none', 'None'], ['cap', 'Cap'], ['beanie', 'Beanie'], ['sunhat', 'Sun hat']];
@@ -17,8 +17,8 @@ export function characterView(look: MinifigLook): Html {
   const swatches = (key: 'skin' | 'hairColor' | 'hatColor' | 'top' | 'bottom' | 'apron', name: string, list: Swatch[]) => h`<div class="o-look"><span>${name}</span><div class="o-swatches" role="group" aria-label="${name}">${list.map(([color, label]) =>
     h`<button type="button" class="${color === null ? 'none' : ''}" style="${color === null ? '' : `background:#${color.toString(16).padStart(6, '0')}`}" data-testid="avatar-${key}-${label.toLowerCase().replace(/ /g, '-')}" aria-label="${label}" data-tip="${label}" aria-pressed="${look[key] === color ? 'true' : 'false'}" ${change({ [key]: color })}></button>`)}</div></div>`;
   const styles = <K extends 'hair' | 'hat'>(key: K, name: string, list: [MinifigLook[K], string][]) =>
-    h`<div class="o-look"><span>${name}</span>${segmented(name, list.map(([value, label]) => ({ label, id: `avatar-${key}-${value}`, active: look[key] === value, command: { type: 'office/setAvatar', look: { ...look, [key]: value } } })))}</div>`;
-  return h`<div class="o-you">${figure(look)}</div><div class="o-rail">
+    h`<div class="o-look"><span>${name}</span><div class="o-heads" role="group" aria-label="${name}">${list.map(([value, label]) => h`<button type="button" data-testid="avatar-${key}-${value}" aria-label="${label}" data-tip="${label}" aria-pressed="${look[key] === value ? 'true' : 'false'}" ${change({ [key]: value })}>${face({ ...look, ...(key === 'hair' ? { hat: 'none' as const } : {}), [key]: value })}</button>`)}</div></div>`;
+  return h`<h2>Mirror</h2><div class="o-rail">
     ${swatches('skin', 'Skin', SKIN)}${styles('hair', 'Hair', HAIR)}${look.hair === 'bald' ? '' : swatches('hairColor', 'Hair colour', HAIR_COLORS)}
     ${styles('hat', 'Hat', HATS)}${look.hat === 'none' ? '' : swatches('hatColor', 'Hat colour', CLOTH)}
     ${swatches('top', 'Top', CLOTH)}${swatches('apron', 'Apron', APRONS)}${swatches('bottom', 'Trousers', TROUSERS)}</div>`;

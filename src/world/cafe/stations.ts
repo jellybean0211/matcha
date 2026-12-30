@@ -200,6 +200,9 @@ export class Stations {
     pile.scale.setScalar(0.6);
     this.group.add(pile);
     this.kettleHome = at('kettle', 0, -0.05, TOP + 0.22);
+    this.group.add(hitBox('board', 1.9, 4.6, -20.85, 4, 3.2, 0.5), hitBox('fridge', 6, 0.1, COUNTER.front + 0.12, 1.9, 2.5, 0.5));
+    this.points.set('board', new THREE.Vector3(1.9, 7.6, -20.8));
+    this.points.set('fridge', new THREE.Vector3(6, 3.4, COUNTER.front));
     put(model.kettleBase(), at('kettle', 0, -0.05), 'kettle', [1.9, 1.9], 0).scale.set(0.88, 0.9, 0.86);
     for (const k of this.kettles) { put(k.group, this.kettleHome, null, undefined, -0.5); k.group.scale.multiplyScalar(0.92); }
     const coil = new THREE.Mesh(new THREE.TorusGeometry(0.78, 0.05, 6, 36).rotateX(Math.PI / 2), this.coil);

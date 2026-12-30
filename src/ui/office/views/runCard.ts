@@ -1,33 +1,36 @@
 /** The card in the corner: how the open cafe is doing, or when the next week starts. It is drawn on its own, several times a second. */
 import type { EventKind, GameState } from '../../../contract';
-import { EMPIRE, MONEY, ORDERS_PER_CUSTOMER, SHIFT, SPEEDS } from '../../../data';
+import { AUTO, EMPIRE, MONEY, ORDERS_PER_CUSTOMER, SHIFT, SPEEDS } from '../../../data';
 import { clamp, findBranch, homeBranch } from '../../../selectors';
 import { jarCash, jarSize } from '../../../sim/business/till';
 import { billArt, glyph, jarArt } from '../art';
 import { h, type Html, off, on } from '../html';
 import { expectedCustomers, money, percent } from '../model';
-import { button, fact, segmented } from '../parts';
+import { button, fact } from '../parts';
 import { nextStep, perkStep, reserve, smallStep, type Step } from '../steps';
+import type { Command } from '../uiState';
 
 export const inDanger = ({ business: b }: Readonly<GameState>): boolean => b.negativeWeeks > 0 || b.cash < 0;
-/** Picture, bar and one button. The bar is your cash against the price. */
-export function stepCard(b: GameState['business'], more = true): Html | '' {
+export interface CardLook { folded: boolean; locked: boolean; more: boolean }
+/** Picture, bar and one button. The bar is your cash against the price. Its size never changes, so the button stays under the pointer. */
+export function stepCard(b: GameState['business'], locked = false): Html | '' {
   const s = nextStep(b);
   if (!s) return '';
-  const keep = reserve(b, s), ready = b.cash >= s.cost + keep && !s.wait, share = clamp(b.cash / (s.cost + keep));
-  return h`<div class="o-step ${ready ? 'ready' : ''}" data-testid="next-step" data-step="${s.id}" data-key="${s.id}">
-    <span class="o-art">${s.art}</span><div><b>${s.name}</b><small>${keep && !ready && !s.wait ? `+ ${money(keep)} safety` : s.why}</small></div>
-    <button type="button" class="btn ${ready ? 'btn-primary' : ''} o-small num" data-testid="step-buy" ${off(!ready)} ${on(s.command)} ${keep && !ready && !s.wait ? h`data-tip="${money(s.cost + keep - b.cash)} to go. ${money(keep)} is safety money for a bad week"` : ''}>${!ready && !s.wait && b.cash >= s.cost ? `${money(s.cost + keep - b.cash)} to go` : money(s.cost)}</button>
-    ${s.wait ? h`<span class="o-pips" data-testid="step-wait" data-have="${s.wait.have}" data-tip="${s.wait.why}">${Array.from({ length: s.wait.need }, (_, i) => h`<i class="${i < s.wait!.have ? 'on' : ''}">${glyph(i < s.wait!.have ? 'check' : 'chart')}</i>`)}<small>${s.wait.label}</small></span>`
-      : h`<span class="o-track"><u style="width:${(share * 100).toFixed(1)}%"></u>${keep ? h`<em style="left:${((s.cost / (s.cost + keep)) * 100).toFixed(1)}%"></em><i style="left:${((s.cost / (s.cost + keep)) * 100).toFixed(1)}%"></i>` : ''}</span>`}</div>${more ? row(perkStep(b), 'perk', b) : ''}${ready ? '' : row(smallStep(b, s), 'treat', b)}`;
+  const keep = reserve(b, s), short = s.cost - b.cash, can = short <= 0 && !s.wait, ready = can && b.cash >= s.cost + keep, share = clamp(b.cash / s.cost);
+  const word = s.wait ? s.wait.label : short > 0 ? `${money(short)} to go` : ready ? 'You have it!' : `Leaves only ${money(-short)}`;
+  return h`<div class="o-step ${ready ? 'ready' : can ? 'risky' : ''}" data-testid="next-step" data-step="${s.id}">
+    <span class="o-art">${s.art}</span><div><small>Next goal</small><b>${s.name}</b><small>${s.why}</small></div>
+    <span class="o-track" role="img" aria-label="${money(Math.min(b.cash, s.cost))} of ${money(s.cost)}">${s.wait ? h`<span class="o-pips" data-testid="step-wait" data-have="${s.wait.have}" data-tip="${s.wait.why}">${Array.from({ length: s.wait.need }, (_, i) => h`<i class="${i < s.wait!.have ? 'on' : ''}">${glyph(i < s.wait!.have ? 'check' : 'chart')}</i>`)}</span>` : h`<u style="width:${(share * 100).toFixed(1)}%"></u>`}<em>${word}</em></span>
+    <button type="button" class="btn ${ready ? 'btn-primary' : can ? 'btn-gold' : ''} num ${locked ? 'settling' : ''}" data-testid="step-buy" ${off(!can || locked)} ${on(s.command)} ${can && !ready ? h`data-tip="A bad week could take you below zero"` : ''}>${money(s.cost)}</button></div>`;
 }
 /** A second choice under the big one: a district upgrade, or something small while the big step is out of reach. */
-function row(t: Step | null, id: 'treat' | 'perk', b: GameState['business']): Html | '' {
-  return t ? h`<div class="o-treat ${id}" data-testid="${id}" data-key="${id}"><span class="o-art">${t.art}</span><div><b>${t.name}</b><small>${t.why}</small></div><button type="button" class="btn o-small num" data-testid="${id}-buy" ${off(t.cost > b.cash)} ${on(t.command)}>${money(t.cost)}</button></div>` : '';
+export function row(t: Step | null, id: 'treat' | 'perk', b: GameState['business']): Html | '' {
+  return t ? h`<div class="o-treat ${id}" data-testid="${id}" data-key="${id}"><span class="o-art">${t.art}</span><div><b>${t.name}</b><small>${t.why}</small></div><button type="button" class="btn btn-primary o-small num" data-testid="${id}-buy" ${off(t.cost > b.cash)} ${on(t.command)}>${money(t.cost)}</button></div>` : '';
 }
+/** Fills with the stars guests leave. Full, it waits for a tap. */
 function jar(b: GameState['business']): Html {
-  const size = jarSize(b);
-  return h`<div class="o-meter" data-testid="tip-jar" data-have="${b.jar.have}" data-tip="Every guest leaves the stars they would give you. A full jar pays ${money(jarCash(b))}">${jarArt(b.jar.have / size)}<span class="o-track"><u style="width:${((b.jar.have / size) * 100).toFixed(1)}%"></u></span><small>Stars</small><b class="num">+${money(jarCash(b))}</b></div>`;
+  const size = jarSize(b), full = b.jar.have >= size;
+  return h`<button type="button" class="o-jar ${full ? 'full' : ''}" data-testid="tip-jar" data-have="${b.jar.have}" ${off(!full)} ${on({ type: 'office/openJar' })} data-tip="${full ? 'Tap to empty it' : `Guests leave the stars they would give you. A full jar pays ${money(jarCash(b))}`}">${jarArt(b.jar.have / size)}<b class="num">${full ? 'Tap!' : `${b.jar.have}/${size}`}</b></button>`;
 }
 /** Sales pay wages, rent and stock first. What is left over goes to cash. */
 function costs(b: GameState['business']): Html | '' {
@@ -61,25 +64,27 @@ function news(b: GameState['business']): Html[] {
   return b.events.filter((e) => e.demand !== 1 && e.startWeek <= b.week && e.endWeek >= b.week && (e.branchId === null || e.branchId === home.id) && (e.district === null || e.district === home.district)).slice(0, 2)
     .map((e) => fact(e.demand > 1 ? 'smile' : 'frown', `${e.title}. ${e.detail}`, h`<small>${NEWS_NAMES[e.kind] ?? e.title.split(/ on | in | at |[,.:]/)[0]}</small> ${e.demand > 1 ? '+' : '−'}${Math.round(Math.abs(e.demand - 1) * 100)}%`, e.demand > 1 ? 'good' : 'bad'));
 }
-export function runCard(state: Readonly<GameState>, folded: boolean): Html {
-  const s = state.shift, b = state.business, home = homeBranch(b), danger = inDanger(state);
-  const low = danger ? h`<div class="o-low"><strong>${b.cash < 0 ? 'Below zero. ' : ''}${b.negativeWeeks >= MONEY.negativeWeeksAllowed - 1 ? 'Finish this week above zero' : 'You have until next week to fix it'}</strong>${button('Bank', { type: 'ui/tab', tab: 'bank' }, { small: true, id: 'go-loan' })}</div>` : '';
-  const controls = h`<div class="o-run-row">${segmented('Speed', SPEEDS.map((v) => ({ label: `${v}×`, id: `speed-${v}`, active: state.settings.speed === v, command: { type: 'shell/setSpeed', speed: v } })))}
-    ${button('Pause', { type: 'shell/setPaused', paused: true }, { small: true, kind: 'ghost', id: 'pause', title: 'Esc' })}</div>`;
-  if (state.phase === 'shift' && s) {
-    const minutes = Math.floor((s.hour * 60) / 5) * 5, t = s.totals, lost = t.walkedOut + t.turnedAway;
-    const taken = (t.sales + t.tips - t.refunds - t.compensation) * ORDERS_PER_CUSTOMER;
-    return h`<aside class="o-start panel ${danger ? 'danger' : ''}" data-testid="run-card">${low}
-      <small class="o-here" data-testid="cafe-name">${findBranch(b, s.setup.branchId)?.name ?? ''}</small><div class="o-run-day"><span class="num" data-testid="clock">${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}</span><span class="o-track"><u style="width:${(clamp(s.time / SHIFT.seconds) * 100).toFixed(1)}%"></u></span></div>
-      <div class="o-factbar">${fact('coin', 'Taken this week', h`<span data-testid="till">${money(taken)}</span>`)}${fact('guest', `Guests served. Each one you see stands for ${ORDERS_PER_CUSTOMER}`, (t.served * ORDERS_PER_CUSTOMER).toLocaleString('en-US'))}${mood(b)}${news(b)}${lost ? fact('frown', `${lostWhy(s).tip}`, h`${(lost * ORDERS_PER_CUSTOMER).toLocaleString('en-US')} <small>${lostWhy(s).word}</small>`, 'bad') : ''}</div>
-      ${s.setup.grandOpening ? opening(s) : ''}
-      <div class="o-meters">${costs(b)}${jar(b)}</div>${stepCard(b)}${controls}</aside>`;
-  }
-  const first = b.week === 1 && !b.history.length, open = b.inbox.length, closed = b.branches.every((x) => x.status === 'closed'), guests = expectedCustomers(b, home);
-  return h`<aside class="o-start panel ${danger ? 'danger' : ''}" data-testid="run-card">${low}
-    <div class="o-start-where"><span><small data-testid="cafe-name">${home.name}</small><strong data-testid="run-status">${open ? h`Your answer?` : first ? 'Ready to open' : state.auto.held ? 'On hold' : `Opens in ${Math.max(1, Math.ceil(state.auto.left))} s`}</strong></span>${closed ? h`<span class="o-bad">Closed this week</span>` : h`<span class="o-crowd" data-testid="expected-guests" data-value="${guests}" data-tip="About ${guests * ORDERS_PER_CUSTOMER} guests this week. Seats, ambience and stars bring more"><b class="num">${(guests * ORDERS_PER_CUSTOMER).toLocaleString('en-US')}</b>${Array.from({ length: Math.min(10, guests) }, () => glyph('guest'))}</span>`}</div>
-    ${news(b).length ? h`<div class="o-factbar">${news(b)}</div>` : ''}
-    ${home.status === 'pending' ? h`<p><strong>Grand opening.</strong> Needs ${percent(EMPIRE.grandOpeningQuality)} quality.</p>` : ''}
-    ${open ? '' : stepCard(b)}
-    <div class="o-run-row">${open && folded ? button('Hear them out', { type: 'ui/close' }, { kind: 'primary', id: 'go-request' }) : ''}${button(open ? 'Skip and open' : 'Open now', { type: 'office/startShift' }, { kind: open ? 'ghost' : 'primary', id: 'start-shift' })}${first || open ? '' : button(state.auto.held ? 'Release' : 'Hold', { type: 'shell/setAuto', held: !state.auto.held }, { small: true, id: 'hold-week' })}</div>${first || open ? '' : controls}</aside>`;
+/** A clock face. The green part is the day so far, or the time until the doors open. */
+const dial = (share: number, word: string): Html => { const at = clamp(share, 0.001, 0.999) * Math.PI * 2; return h`<svg class="o-dial" viewBox="0 0 48 48" role="img" aria-label="${word}"><circle cx="24" cy="24" r="21" fill="#fffdf5" stroke="#2a1708" stroke-width="4"/><path d="M24 24 V6 A18 18 0 ${share > 0.5 ? 1 : 0} 1 ${(24 + 18 * Math.sin(at)).toFixed(2)} ${(24 - 18 * Math.cos(at)).toFixed(2)} Z" fill="#8cc152"/><path d="M24 24 L${(24 + 15 * Math.sin(at)).toFixed(2)} ${(24 - 15 * Math.cos(at)).toFixed(2)}" stroke="#2a1708" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="24" r="3.500" fill="#2a1708"/></svg>`; };
+/** Always the same four rows at the same height: time, bills or doors, goal, controls. Numbers for the curious sit behind the dots. */
+export function runCard(state: Readonly<GameState>, { folded, locked, more }: CardLook): Html {
+  const s = state.phase === 'shift' ? state.shift : null, b = state.business, home = homeBranch(b), danger = inDanger(state), first = b.week === 1 && !b.history.length, asks = !s && b.inbox.length > 0;
+  const low = danger ? h`<div class="o-low"><strong>${b.cash < 0 ? 'Below zero. ' : ''}${b.negativeWeeks >= MONEY.negativeWeeksAllowed - 1 ? 'Finish this week above zero' : 'You have until next week to fix it'}</strong>${button('Bank', { type: 'ui/tab', tab: 'bank' }, { small: true, kind: 'primary', id: 'go-loan' })}</div>` : '';
+  const guests = expectedCustomers(b, home), closed = b.branches.every((x) => x.status === 'closed'), over = s?.status === 'done', stopped = !s && !first && !asks && state.auto.held;
+  const minutes = s ? Math.floor((s.hour * 60) / 5) * 5 : 0, clock = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
+  const wait = Math.max(1, Math.ceil(state.auto.left)), where = findBranch(b, s?.setup.branchId ?? home.id)?.name ?? home.name;
+  const word = over ? 'Closed' : s ? clock : asks ? 'A visitor asks' : closed ? 'Closed this week' : first ? 'Ready to open' : stopped ? 'Time stopped' : folded ? 'Takes its time' : `Opens in ${wait} s`;
+  const time = h`<div class="o-now">${dial(s ? s.time / SHIFT.seconds : first || asks || folded ? 0 : 1 - state.auto.left / AUTO.officeSeconds, word)}<div><small data-testid="cafe-name">${where}</small><strong data-testid="${s ? 'clock' : 'run-status'}">${word}</strong></div>${jar(b)}</div>`;
+  const doors = over ? button('See the report', { type: 'ui/close' }, { kind: 'primary', id: 'see-report' }) : s ? costs(b)
+    : asks ? h`${folded ? button('Hear them out', { type: 'ui/close' }, { kind: 'primary', id: 'go-request' }) : ''}${button('Skip', { type: 'office/startShift' }, { kind: 'plain', id: 'start-shift', title: 'Open without an answer' })}` : button('Open now', { type: 'office/startShift' }, { kind: 'primary', id: 'start-shift' });
+  const stop: Command = s ? { type: 'shell/setPaused', paused: true } : { type: 'shell/setAuto', held: !state.auto.held };
+  const controls = h`<div class="o-controls"><button type="button" class="o-key" data-testid="${s ? 'pause' : 'hold-week'}" aria-label="${stopped ? 'Go on' : 'Stop time'}" data-tip="${stopped ? 'Let time run' : 'Stop time'}" ${off(first || asks || over)} ${on(stop)}>${glyph(stopped ? 'play' : 'pause')}</button>
+    <span class="o-speeds" role="group" aria-label="Speed">${SPEEDS.map((v) => h`<button type="button" class="o-key num" data-testid="speed-${v}" aria-pressed="${state.settings.speed === v ? 'true' : 'false'}" ${on({ type: 'shell/setSpeed', speed: v })}>${v}×</button>`)}</span>
+    <button type="button" class="o-key" data-testid="card-more" aria-label="${more ? 'Less' : 'More'}" aria-expanded="${more ? 'true' : 'false'}" data-tip="${more ? 'Hide the numbers' : 'Guests, mood, news and small buys'}" ${on({ type: 'ui/toggle', key: 'card', open: !more })}>${glyph(more ? 'down' : 'dots')}</button></div>`;
+  const step = nextStep(b), t = s?.totals, lost = t ? t.walkedOut + t.turnedAway : 0;
+  const taken = t ? (t.sales + t.tips - t.refunds - t.compensation) * ORDERS_PER_CUSTOMER : 0;
+  const extra = more ? h`<div class="o-extra">
+      <div class="o-factbar">${s && t ? h`${fact('coin', 'Taken this week', h`<span data-testid="till">${money(taken)}</span>`)}${fact('guest', `Guests served. Each one you see stands for ${ORDERS_PER_CUSTOMER}`, (t.served * ORDERS_PER_CUSTOMER).toLocaleString('en-US'))}${lost ? fact('frown', `${lostWhy(s).tip}`, h`${(lost * ORDERS_PER_CUSTOMER).toLocaleString('en-US')} <small>${lostWhy(s).word}</small>`, 'bad') : ''}` : ''}${mood(b)}${news(b)}</div>
+      ${row(perkStep(b), 'perk', b)}${step ? row(smallStep(b, step), 'treat', b) : ''}</div>` : '';
+  return h`<aside class="o-start panel ${danger ? 'danger' : ''}" data-testid="run-card">${low}${extra}${s?.setup.grandOpening ? opening(s) : home.status === 'pending' && !s ? h`<p class="o-due"><strong>Grand opening!</strong> Needs ${percent(EMPIRE.grandOpeningQuality)} quality</p>` : ''}${time}<div class="o-doors">${doors}${!s && !asks && !closed ? h`<span class="o-crowd" data-testid="expected-guests" data-value="${guests}" data-tip="About ${guests * ORDERS_PER_CUSTOMER} guests this week. Seats, ambience and stars bring more">${glyph('guest')}<b class="num">${(guests * ORDERS_PER_CUSTOMER).toLocaleString('en-US')}</b></span>` : ''}</div>${stepCard(b, locked)}${controls}</aside>`;
 }

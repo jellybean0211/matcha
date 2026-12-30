@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { DecorGhost, FurnitureKind, GameState, GridCell, PickId, PlacedItem, WorldView } from '../../contract';
 import { buildParts, disposeGroup, PALETTE } from '../../bricks';
-import { cellCenter, FURNITURE, GRID, itemCells } from '../../floor';
+import { cellAt, cellCenter, FURNITURE, GRID, itemCells } from '../../floor';
 import { MODELS } from './furnitureModels';
 import { type Room } from './layout';
 import type { Puffs } from './particles';
@@ -65,7 +65,7 @@ export class Decor {
   private readonly ghostMaterial = new THREE.MeshStandardMaterial({ transparent: true, opacity: 0.72, roughness: 0.5 });
   private readonly ghosts = new Map<FurnitureKind, THREE.Group>();
   private first = true;
-  constructor(private readonly room: Room, private readonly pools: Pools, private readonly puffs: Puffs) {
+  constructor(private readonly room: Room, private readonly pools: Pools, private readonly puffs: Puffs, private readonly personAt: (id: PickId) => { x: number; z: number } | null) {
     const tile = new THREE.PlaneGeometry(GRID.cell, GRID.cell).rotateX(-Math.PI / 2), m = new THREE.Matrix4();
     this.cells = new THREE.InstancedMesh(tile, HIDDEN, GRID.cols * GRID.rows);
     this.cells.userData.picks = [];
@@ -148,10 +148,20 @@ export class Decor {
     this.group.add(g);
     return g;
   }
-  private preview(ghost: DecorGhost | null, view: WorldView): void {
+  /** Tiles under the pointer: a free one invites to build, furniture shows its whole place. */
+  private hovered(id: PickId | null | undefined): GridCell[] {
+    const [kind, a, c] = (id ?? '').split(':');
+    if (kind === 'furniture') return this.pieces.has(a) ? itemCells(this.pieces.get(a)!.item) : [];
+    if (kind === 'staff' || kind === 'player' || kind === 'helper') { const p = this.personAt(id!); return p ? [cellAt(p.x, p.z)] : []; }
+    return kind === 'cell' ? [{ col: Number(a), row: Number(c) }] : [];
+  }
+  private preview(ghost: DecorGhost | null, view: WorldView, hover: PickId | null | undefined): void {
     for (const g of this.ghosts.values()) g.visible = false;
-    this.grid.visible = this.marks.visible = ghost !== null;
-    if (!ghost) return;
+    this.grid.visible = ghost !== null;
+    const under = ghost ? [] : this.hovered(hover);
+    this.marks.visible = ghost !== null || under.length > 0;
+    this.markMaterial.opacity = ghost ? 0.45 : 0.42 + Math.sin(view.time * 6) * 0.1;
+    if (!ghost) { if (under.length) this.mark(under.slice(0, 6), 0xffe27a); return; }
     const { kind } = ghost;
     if (!kind) { this.mark([ghost], 0x86d04a); return; }
     if (!(kind in MODELS)) return;
@@ -184,7 +194,7 @@ export class Decor {
       p.group.visible = ghost?.itemId !== p.item.id;
       p.animate?.(view.time, dt);
     }
-    this.preview(ghost, view);
+    this.preview(ghost, view, state.view.hover);
   }
   top(id: string): THREE.Vector3 | null {
     const p = this.pieces.get(id);

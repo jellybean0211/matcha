@@ -18,9 +18,9 @@ export interface Choice { label: string; command: Command; active: boolean; id?:
 export const segmented = (name: string, choices: Choice[]): Html =>
   h`<div class="o-seg ${choices.some((c) => c.art) ? 'art' : ''}" role="group" aria-label="${name}">${choices.map((c) =>
     h`<button type="button" aria-pressed="${c.active ? 'true' : 'false'}" ${c.id ? h`data-testid="${c.id}"` : ''} ${c.detail ? h`data-tip="${c.detail}" aria-description="${c.detail}"` : ''} ${off(!!c.disabled)} ${on(c.command)}>${c.art ? h`<span class="o-art">${c.art}</span>` : ''}${c.label}${c.chips ? h`<span class="o-chips">${c.chips}</span>` : ''}</button>`)}</div>`;
-export interface ButtonOptions { kind?: 'primary' | 'ghost' | 'plain'; id?: string; disabled?: boolean; small?: boolean; title?: string }
+export interface ButtonOptions { kind?: 'primary' | 'ghost' | 'plain' | 'gold' | 'blue'; id?: string; disabled?: boolean; small?: boolean; title?: string }
 export const button = (label: Part, command: Command, o: ButtonOptions = {}): Html =>
-  h`<button type="button" class="btn ${o.kind === 'primary' ? 'btn-primary' : o.kind === 'ghost' ? 'btn-ghost' : ''} ${o.small ? 'o-small' : ''}" ${o.id ? h`data-testid="${o.id}"` : ''} ${o.title ? h`title="${o.title}"` : ''} ${off(!!o.disabled)} ${on(command)}>${label}</button>`;
+  h`<button type="button" class="btn ${o.kind && o.kind !== 'plain' ? `btn-${o.kind}` : ''} ${o.small ? 'o-small' : ''}" ${o.id ? h`data-testid="${o.id}"` : ''} ${o.title ? h`title="${o.title}"` : ''} ${off(!!o.disabled)} ${on(command)}>${label}</button>`;
 /** Two clicks for things that cannot be undone. */
 export const confirmButton = (armed: string | null, key: string, label: string, sure: string, command: Command, o: ButtonOptions = {}): Html =>
   armed === key ? h`<span class="o-armed">${button(sure, command, { ...o, kind: 'plain' })}</span>` : button(label, { type: 'ui/confirm', key }, o);
@@ -35,7 +35,7 @@ export const tile = (t: Tile): Html => h`<div class="o-tile ${t.state ?? ''}" da
   <div class="o-cap"><h4>${t.name}</h4>${t.end ?? ''}</div></div>`;
 /** Price button. Says how much is missing when it is out of reach. */
 export const priceButton = (cost: number, cash: number, command: Command, o: ButtonOptions = {}): Html =>
-  h`<span ${cost > cash ? h`data-tip="${money(cost - cash)} more needed"` : ''}>${button(cost ? h`<span class="num">${money(cost)}</span>` : 'Learn', command, { small: true, ...o })}</span>`;
+  h`<span ${cost > cash ? h`data-tip="${money(cost - cash)} more needed"` : ''}>${button(cost ? h`<span class="num">${money(cost)}</span>` : 'Learn', command, { small: true, kind: 'primary', ...o })}</span>`;
 export const fact = (icon: GlyphId, name: string, value: Part, tone = ''): Html => h`<div class="o-fact ${tone}" ${about(name)} data-tip="${name}">${glyph(icon)}<b class="num">${value}</b></div>`;
 const seedOf = (text: string) => [...text].reduce((n, ch) => (Math.imul(n, 31) + ch.charCodeAt(0)) | 0, 7);
 /** Somebody we have no portrait of. The same key always gives the same person. */
@@ -59,12 +59,6 @@ export function branchPicker(b: BusinessState, selected: string, label: string, 
 const HATS: Record<Exclude<MinifigLook['hat'], 'none'>, string> = {
   cap: 'M5 13 Q6 1 20 1 Q34 1 35 13 Q40 14 39 17 Q29 13 5 15 Z', beanie: 'M4 14 Q5 1 20 1 Q35 1 36 14 Q20 9 4 14 Z', sunhat: 'M-3 14 Q4 10 7 10 Q9 0 20 0 Q31 0 33 10 Q36 10 43 14 Q20 19 -3 14 Z',
 };
-/** The whole chibi figure, for the character editor. */
-export const figure = (look: MinifigLook): Html => h`<svg class="o-figure" viewBox="-6 -4 52 84" aria-hidden="true">
-  <path d="M12 60 h7 v14 h-7 Z M21 60 h7 v14 h-7 Z" fill="${hex(look.bottom)}"/><ellipse cx="15" cy="75" rx="5" ry="3" fill="#2b2523"/><ellipse cx="25" cy="75" rx="5" ry="3" fill="#2b2523"/>
-  <path d="M12 45 L6 58 M28 45 L34 58" stroke="${hex(look.top)}" stroke-width="6" stroke-linecap="round"/><circle cx="5.500" cy="60" r="3" fill="${hex(look.skin)}"/><circle cx="34.500" cy="60" r="3" fill="${hex(look.skin)}"/>
-  <path d="M12 42 Q20 38 28 42 L31 62 Q20 67 9 62 Z" fill="${hex(look.top)}"/>${look.apron !== null ? h`<path d="M15 44 h10 l1 8 h3 l1 14 Q20 69 10 66 l1 -14 h3 Z" fill="${hex(look.apron)}"/>` : ''}
-  <g transform="translate(20 22) scale(1.45) translate(-20 -19)">${head(look)}</g></svg>`;
 export type Mood = 'happy' | 'worried' | 'sad' | 'angry';
 export const face = (look: MinifigLook, mood: Mood = 'happy'): Html => h`<svg class="o-face" viewBox="0 0 40 44" data-look="${look.skin}-${look.hair}" aria-hidden="true"><path d="M9 44 Q11 32 20 32 Q29 32 31 44 Z" fill="${hex(look.top)}"/>${look.apron !== null ? h`<path d="M14 44 L15 34 H25 L26 44 Z" fill="${hex(look.apron)}"/>` : ''}${head(look, mood)}</svg>`;
 const MOUTHS: Record<Mood, string> = { happy: 'M17 26 Q20 29 23 26', worried: 'M17.500 27.500 Q19 26 20 27.200 T22.500 27', sad: 'M17 28.500 Q20 25.500 23 28.500', angry: 'M17 28 H23' };

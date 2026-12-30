@@ -1,4 +1,6 @@
 import type { Action, GameState } from './contract';
+import '@fontsource-variable/fredoka';
+import '@fontsource/lilita-one/latin.css';
 import './ui/theme.css';
 
 export interface Shell { layer: HTMLElement; update(state: Readonly<GameState>): void }

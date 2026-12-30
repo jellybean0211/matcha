@@ -43,9 +43,9 @@ test('tables sell for half, down to the last seat', async ({ page }) => {
   await expect(page.getByTestId('sell-table-one')).toBeDisabled();
 });
 
-test('six buttons, the cafe in view first, and requests one at a time above the timer', async ({ page }) => {
+test('seven buttons, the cafe in view first, and requests one at a time above the timer', async ({ page }) => {
   await prepare(page, "s = g.fixture('office-rich')");
-  expect(await page.locator('[data-testid^="tab-"]').evaluateAll((all) => all.map((x) => x.getAttribute('data-testid')!.slice(4)))).toEqual(['shop', 'menu', 'supply', 'reviews', 'books', 'city']);
+  expect(await page.locator('[data-testid^="tab-"]').evaluateAll((all) => all.map((x) => x.getAttribute('data-testid')!.slice(4)))).toEqual(['shop', 'menu', 'staff', 'supply', 'reviews', 'books', 'city']);
   await expect(page.getByTestId('close-panel')).toHaveCount(0);
   const first = (await state(page)).business.inbox;
   expect(first).toHaveLength(3);
@@ -56,7 +56,9 @@ test('six buttons, the cafe in view first, and requests one at a time above the 
   await page.getByTestId('inbox-choice-refuse').click();
   await expect(page.getByTestId('inbox-item')).toHaveAttribute('data-kind', first[1].kind);
   await page.getByTestId('tab-shop').click();
-  await expect(page.getByTestId('inbox-item'), 'it stays beside an open panel').toBeVisible();
+  await expect(page.getByTestId('inbox-item'), 'a menu folds it away').toHaveCount(0);
+  await page.getByTestId('go-request').click();
+  await expect(page.getByTestId('inbox-item')).toBeVisible();
 });
 
 test('the books add up, week after week', async ({ page }) => {
@@ -71,6 +73,7 @@ test('the books add up, week after week', async ({ page }) => {
     const parts = await page.locator('[data-testid^="books-part-"]').evaluateAll((all) => all.map((x) => Number(x.getAttribute('data-value'))));
     expect(r.company.sales + r.company.tips - parts.reduce((s, v) => s + v, 0)).toBeCloseTo(r.profit, 0);
     await expect(page.getByTestId('books-loss')).toHaveCount(r.profit < 0 ? 1 : 0);
+    if (quality) await page.getByTestId('close-panel').click();
   }
   await page.getByTestId('books-trend-cash').click();
   await expect(page.getByRole('img', { name: 'Cash by week' })).toBeVisible();

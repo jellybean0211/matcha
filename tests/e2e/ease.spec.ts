@@ -1,0 +1,228 @@
+/** What playtesters stumbled over: things in the way, clicks that mislead, time that runs while you read. */
+import { clickObject, completeShift, dispatch, expect, open, openPanel, openShift, prepare, state, step, test, until } from './helpers';
+import type { Page } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => open(page));
+const pointOf = (page: Page, id: string) => page.evaluate((i) => window.__game!.clickPoint(i as 'player'), id);
+const box = async (page: Page, id: string) => (await page.getByTestId(id).first().boundingBox())!;
+
+for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 720 }]) {
+  test(`what you clicked stays in view beside its buttons at ${size.width}`, async ({ page }) => {
+    await page.setViewportSize(size);
+    await prepare(page, 'g.edit.atWeek(s, 4); s.business.cash = 9000; s.business.inbox = []');
+    for (const id of ['cell:6:8', 'cell:11:8', 'staff:till', 'staff:floor', 'player', 'furniture:f-1']) {
+      await page.keyboard.press('Escape');
+      if (await page.getByTestId('pause-overlay').isVisible()) await page.getByTestId('resume').click();
+      await clickObject(page, id as 'player');
+      const dock = await box(page, 'dock'), card = await box(page, 'run-card'), at = (await pointOf(page, id.startsWith('furniture') ? 'cell:0:6' : id));
+      if (!at) continue;
+      expect(at.y, `${id} above the bar`).toBeLessThan(dock.y);
+      expect(at.x, `${id} left of the card`).toBeLessThan(card.x);
+    }
+  });
+}
+
+test('the week neither opens nor closes behind an open menu', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.auto = { left: 6, held: false }');
+  await openPanel(page, 'shop');
+  await step(page, 40);
+  expect((await state(page)).phase, 'reading the shop').toBe('office');
+  await page.getByTestId('close-panel').click();
+  expect(await until(page, "s.phase === 'shift'", 12)).toBe(true);
+  await openPanel(page, 'books');
+  await step(page, 400);
+  expect((await state(page)).phase, 'the report waits').toBe('shift');
+  await page.getByTestId('see-report').click();
+  await step(page, 0.1);
+  await expect(page.getByTestId('report')).toBeVisible();
+});
+
+test('news never covers an open menu', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 4); s.business.cash = 30000');
+  await openPanel(page, 'shop');
+  await page.getByTestId('buy-upgrade-sieve').click();
+  await dispatch(page, { type: 'office/buyCourse' });
+  const menu = (await page.locator('.o-menu').boundingBox())!, close = await box(page, 'close-panel');
+  for (const pop of await page.locator('.o-pop').all()) {
+    const p = (await pop.boundingBox())!;
+    expect(p.x >= Math.max(menu.x + menu.width, close.x + close.width) || p.y + p.height <= menu.y, 'beside the menu').toBe(true);
+  }
+});
+
+test('the goal button stays where it is, and a double click buys once', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 30000; s.business.courses = 1');
+  const before = await box(page, 'step-buy'), tables = async () => (await state(page)).business.layout.items.filter((i) => i.kind === 'table-two').length, had = await tables();
+  await page.getByTestId('step-buy').dblclick();
+  expect(await tables()).toBe(had + 1);
+  await expect(page.getByTestId('step-buy')).toBeEnabled();
+  const after = await box(page, 'step-buy');
+  expect([after.x, after.y, after.height].map(Math.round)).toEqual([before.x, before.y, before.height].map(Math.round));
+  await openShift(page);
+  const open = await box(page, 'step-buy');
+  expect(Math.round(open.y), 'the same place while the cafe is open').toBe(Math.round(before.y));
+  await openPanel(page, 'shop');
+  await page.getByTestId('furniture-table-two').dblclick();
+  expect(await tables()).toBe(had + 2);
+});
+
+test('the team is one button away: each person opens, an empty role hires, a full roster adds hands', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 4); s.business.cash = 9000');
+  await completeShift(page, 0.8);
+  await page.getByTestId('close-report').click();
+  await page.getByTestId('tab-staff').click();
+  const [s] = (await state(page)).business.branches[0].staff;
+  await page.getByTestId(`mate-${s.role}`).click();
+  await expect(page.getByTestId('dock')).toContainText(s.name);
+  await dispatch(page, { type: 'office/fire', branchId: 'b-1-0', staffId: s.id });
+  await page.getByTestId('tab-staff').click();
+  await expect(page.getByTestId(`mate-${s.role}`)).toContainText('Hire');
+  await page.getByTestId(`mate-${s.role}`).click();
+  await expect(page.locator('[data-testid^="hire-"]').first()).toBeVisible();
+  expect(await pointOf(page, 'helper')).toBeNull();
+  await dispatch(page, { type: 'office/setPolicy', district: null, patch: { roster: 'full' } });
+  expect(await pointOf(page, 'helper'), 'one more pair of hands in the room').not.toBeNull();
+});
+
+test('a new player is shown what can be clicked', async ({ page }) => {
+  const hint = page.getByTestId('hint');
+  await expect(hint).toHaveAttribute('data-step', 'floor');
+  await clickObject(page, 'cell:6:6');
+  await expect(hint).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(hint).toHaveAttribute('data-step', 'team');
+  await clickObject(page, 'staff:floor');
+  await page.keyboard.press('Escape');
+  await expect(hint).toHaveAttribute('data-step', 'barista');
+  await clickObject(page, 'player');
+  await page.keyboard.press('Escape');
+  await expect(hint).toBeHidden();
+});
+
+test('a tile lights up under the pointer, and a tile that must stay free says so', async ({ page }) => {
+  const at = (await pointOf(page, 'cell:6:7'))!;
+  await page.mouse.move(at.x, at.y);
+  await expect.poll(async () => (await state(page)).view.hover).toBe('cell:6:7');
+  await clickObject(page, 'cell:9:9');
+  await expect(page.locator('.o-pop')).toContainText(/free/i);
+});
+
+test('buttons that wait for week 3 say so, and a promotion shows the new wage', async ({ page }) => {
+  await clickObject(page, 'staff:till');
+  for (const id of ['staff-promote', 'staff-raise', 'staff-fire']) await expect(page.getByTestId(id)).toContainText('Week 3');
+  await prepare(page, 'g.edit.atWeek(s, 4); s.business.cash = 9000');
+  await clickObject(page, 'staff:till');
+  await expect(page.getByTestId('staff-promote')).toContainText(/\+RM\d+\/wk/);
+});
+
+test('moving to another cafe names what the old one loses', async ({ page }) => {
+  await prepare(page, 'g.edit.growTo(s, 3); g.edit.atWeek(s, 9); s.business.branches[0].lastProfit = 5000');
+  await page.getByTestId('tab-city').click();
+  await page.getByTestId('site-1-1').click();
+  await page.getByTestId('visit-branch').click();
+  expect((await state(page)).business.homeBranchId, 'the first click only warns').toBe('b-1-0');
+  await expect(page.getByTestId('visit-branch')).toContainText(/TTDI 1.*RM/);
+  await page.getByTestId('visit-branch').click();
+  expect((await state(page)).business.homeBranchId).toBe('b-1-1');
+});
+
+test('menus close with their own button, with a click beside them, and the shop rolls with the wheel', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3)');
+  await openPanel(page, 'shop');
+  const shelf = page.locator('.o-shelf');
+  await shelf.hover();
+  await page.mouse.wheel(0, 500);
+  await expect.poll(() => shelf.evaluate((el) => el.scrollLeft)).toBeGreaterThan(200);
+  await page.getByTestId('shelf-back').click();
+  await expect.poll(() => shelf.evaluate((el) => el.scrollLeft)).toBeLessThan(200);
+  await page.getByTestId('tab-shop').click();
+  await expect(page.locator('.o-menu')).toHaveCount(0);
+  await openPanel(page, 'shop');
+  await page.mouse.click(700, 120);
+  await expect(page.locator('.o-menu')).toHaveCount(0);
+  await expect(page.getByTestId('dock')).toHaveCount(0);
+});
+
+test('a price you can pay is never refused: thin savings are a warning', async ({ page }) => {
+  await prepare(page, "g.edit.growTo(s, 3); g.edit.atWeek(s, 6); s.business.courses = 2; s.business.recipes.push('hojicha-latte'); s.business.cash = 7500");
+  const buy = page.getByTestId('step-buy');
+  await expect(buy).toBeEnabled();
+  await expect(buy).not.toHaveClass(/btn-primary/);
+  await expect(page.getByTestId('next-step')).toContainText('Leaves only RM500');
+});
+
+test('a sad face for a mood, an exclamation mark for a question', async ({ page }) => {
+  await prepare(page, "s = g.fixture('office-rich'); s.business.branches[0].staff.find((x) => x.role === 'wash').morale = 0.2");
+  const asker = (await state(page)).business.branches[0].staff.find((x) => x.id === 'x') ?? (await state(page)).business.branches[0].staff.find((x) => x.role === 'till')!;
+  await expect(page.getByTestId(`bubble-${asker.role}`)).toHaveText('!');
+  await expect(page.getByTestId('bubble-wash').locator('svg')).toBeVisible();
+});
+
+test('turning a table sticks, and the room opens the menu each thing stands for', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3)');
+  await clickObject(page, 'furniture:f-1');
+  const rot = async () => (await state(page)).business.layout.items.find((i) => i.id === 'f-1')!.rot, was = await rot();
+  await page.getByTestId('decorate-turn').click();
+  await page.keyboard.press('Escape');
+  expect(await rot()).not.toBe(was);
+  await clickObject(page, 'board');
+  await expect(page.locator('.o-menu.m-menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await clickObject(page, 'fridge');
+  await expect(page.locator('.o-menu.m-supply')).toBeVisible();
+});
+
+test('the report says what each star is for', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); g.edit.restock(s)');
+  await completeShift(page, 0.95);
+  for (const name of ['Good drinks', 'Profit', 'Nobody left']) await expect(page.getByTestId('week-stars')).toContainText(name);
+});
+
+test('a full star jar waits for a tap', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.jar.have = 9');
+  await openShift(page);
+  await until(page, 's.business.jar.have >= 10');
+  const before = (await state(page)).business;
+  await page.getByTestId('tip-jar').click();
+  const after = (await state(page)).business;
+  expect(after.jar.filled).toBe(before.jar.filled + 1);
+  expect(after.cash).toBeGreaterThan(before.cash);
+});
+
+test('numbers: the bank keeps its word, drinks with a delivery today are not sold out, investors count cash', async ({ page }) => {
+  await page.getByTestId('tab-menu').click();
+  await expect(page.locator('.m-menu')).not.toContainText('Sold out');
+  await prepare(page, 'g.edit.atWeek(s, 5); s.business.cash = 9000');
+  await page.getByTestId('open-bank').click();
+  await page.getByTestId('loan-10000').click();
+  await expect(page.getByTestId('loan-10000')).toHaveAttribute('aria-pressed', 'true');
+  const offered = (await page.locator('.o-contract').innerText()).match(/RM(\d+) ×/)![1];
+  await page.getByTestId('take-loan').click();
+  expect(Math.round((await state(page)).business.loan!.weeklyPayment)).toBe(Number(offered));
+  const price = async () => Number((await page.getByTestId('sell-shares').innerText()).replace(/\D/g, '').slice(2));
+  const load = (cash: number) => prepare(page, `g.edit.atWeek(s, 5); s.business.cash = ${cash}; s.business.history = [2, 3, 4].map((week) => ({ week, sales: 9000, profit: 2000, cash: 9000, branches: 1, rating: 4, quality: 0.7 }))`);
+  await load(1000);
+  await page.getByTestId('open-bank').click();
+  const poor = await price();
+  await expect(page.getByTestId('investor')).toContainText(/about RM\d+/i);
+  await load(41_000);
+  await page.getByTestId('open-bank').click();
+  expect(await price() - poor).toBe(4000);
+});
+
+test('every district pays back within a year', async ({ page }) => {
+  await prepare(page, "s = g.fixture('empire-99'); s.business.inbox = []; s.business.cash = 9e6");
+  await page.getByTestId('tab-city').click();
+  await page.getByTestId(/^site-10-/).last().click();
+  const weeks = Number((await page.getByTestId('site-payback').innerText()).replace(/\D/g, ''));
+  expect(weeks).toBeLessThanOrEqual(52);
+});
+
+test('the reasons in the report add up to the change they explain', async ({ page }) => {
+  await prepare(page, "s = g.fixture('empire-12'); s.business.inbox = []");
+  await completeShift(page, 0.85);
+  await page.getByTestId('close-report').click();
+  await completeShift(page, 0.6, 0.6);
+  const shown = await page.locator('.o-moved [data-value]').evaluateAll((all) => all.map((x) => Number(x.getAttribute('data-value'))));
+  const [before, now] = (await state(page)).business.reports.slice(-2);
+  expect(Math.abs(shown.reduce((s, v) => s + v, 0) - (now.profit - before.profit))).toBeLessThan(5);
+});

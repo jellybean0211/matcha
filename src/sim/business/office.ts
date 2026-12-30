@@ -14,7 +14,7 @@ import { refreshHealth } from './health';
 import { applyPay, fire, hire, promote, raise } from './labor';
 import { replyReview } from './reviews';
 import { gradeSwapCost, placeOrder, signContract, starterPack, swapGrade } from './supply';
-import { fillJar } from './till';
+import { fillJar, openJar } from './till';
 import { TUNING } from './tuning';
 
 type OfficeAction = Exclude<BusinessAction, { type: 'office/startShift' }>;
@@ -91,7 +91,7 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
   switch (action.type) {
     case 'office/placeItem': return placeItem(b, action, emit);
     case 'office/moveItem': return moveItem(b, action);
-    case 'office/sellItem': return sellItem(b, action.itemId);
+    case 'office/sellItem': return sellItem(b, action.itemId, emit);
     case 'office/setFloor': return setFloor(b, action.floor, emit);
     case 'office/setWall': return setWall(b, action.wall, emit);
     case 'office/setAvatar': return setAvatar(b, action.look);
@@ -142,6 +142,7 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
       fillJar(b, 1, emit);
       return OK;
     }
+    case 'office/openJar': return openJar(b, emit);
     case 'office/buyPerk': {
       const allowed = canBuyPerk(b, action.district), d = b.districts[action.district - 1], cost = perkCost(b, action.district);
       if (!allowed.ok) return allowed;
@@ -171,7 +172,7 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
     case 'office/buyBackShares': return buyBackShares(b);
     case 'office/hire': return hire(b, action.applicantId, action.branchId, action.role, emit);
     case 'office/fire': return fire(b, action.branchId, action.staffId);
-    case 'office/promote': return promote(b, action.branchId, action.staffId);
+    case 'office/promote': return promote(b, action.branchId, action.staffId, emit);
     case 'office/raise': return raise(b, action.branchId, action.staffId, emit);
     case 'office/setPolicy': return setPolicy(b, action.district, action.patch);
     case 'office/hireManager': return hireManager(b, action.district, emit);

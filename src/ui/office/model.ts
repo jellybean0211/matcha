@@ -2,7 +2,7 @@
 import type { Action, Branch, BusinessState, Policies, StockId, StockLot } from '../../contract';
 import { EMPIRE, MONEY, SHIFT, STOCK, UPGRADE_EFFECTS } from '../../data';
 import {
-  branchCost, branchId, canBuySite, clamp, districtMultiplier, findBranch, formatMoney, homeBranch, policiesFor,
+  branchCost, branchId, canBuySite, clamp, districtMultiplier, findBranch, formatMoney, homeBranch, policiesFor, priceMultiplier,
   stockOnHand, wageFor, weeklyUse,
 } from '../../selectors';
 import { expectedGuests } from '../../sim/business/demand';
@@ -80,7 +80,16 @@ export function byDistrict<T>(rows: T[], districtOf: (row: T) => number, bad: (r
   for (const row of rows) groups.set(districtOf(row), [...(groups.get(districtOf(row)) ?? []), row]);
   return [...groups].map(([district, list]) => ({ district, rows: list, bad: list.filter(bad).length })).sort((x, y) => y.bad - x.bad || x.district - y.district);
 }
-export const loanPayment = (amount: number): number => (amount * (1 + (MONEY.loanRate * MONEY.loanWeeks) / 52)) / MONEY.loanWeeks;
+/** What a cafe earns less when the head barista and the furniture leave it. */
+export function lossWithoutBarista(b: BusinessState, to: Branch): number {
+  const home = homeBranch(b), alone = likelyProfit({ ...b, homeBranchId: to.id }, home);
+  return Math.max(0, Math.round((home.lastProfit - alone) / 10) * 10);
+}
+/** A cafe here with the head barista behind the bar: this week's takings of the one on screen, at local prices and costs. */
+export const profitWithBarista = (b: BusinessState, district: number): number => {
+  const home = homeBranch(b), gain = home.lastProfit - likelyProfit({ ...b, homeBranchId: '' }, home);
+  return expectedSiteProfit(b, district, 3) + Math.max(0, gain) * (priceMultiplier(district) / priceMultiplier(home.district));
+};
 export const nextBranchCost = (b: BusinessState): number => branchCost(bestSite(b).district);
 export const policyAction = (patch: Partial<Policies>): Action => ({ type: 'office/setPolicy', district: null, patch });
 /** The sim swaps tins and open orders on a change of grade and charges only an upgrade. */

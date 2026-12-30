@@ -102,6 +102,7 @@ function boot(pipeline: Pipeline): void {
     if (state.phase === from) return;
     // The 100th cafe can be bought in the middle of a week. That week starts again after the ending.
     if (state.phase !== 'shift') { state.shift = null; businessSim.closeTill(state.business); }
+    state.view.hover = null;
     state.auto = { left: state.phase !== 'report' ? AUTO.officeSeconds : state.business.history.length <= AUTO.slowReports ? AUTO.slowSeconds : AUTO.reportSeconds, held: state.phase === 'office' && state.business.week === 1 && !state.business.history.length };
     emit({ type: 'phaseChanged', from, to: state.phase });
     setCamera(state.phase === 'ending' ? 'flyover' : 'counter');
@@ -162,7 +163,10 @@ function boot(pipeline: Pipeline): void {
         state.settings.speed = action.speed;
         if (fixedSpeed === null) state.clock.speed = action.speed;
         return OK;
-      case 'shell/setAuto': state.auto = { left: state.phase === 'report' ? AUTO.reportSeconds : AUTO.officeSeconds, held: action.held }; return OK;
+      case 'shell/setBusy': state.auto.busy = action.busy; return OK;
+      case 'shell/setPortrait': state.view.portrait = action.on; return OK;
+      case 'shell/setHover': state.view.hover = action.id; return OK;
+      case 'shell/setAuto': state.auto = { busy: state.auto.busy, left: state.phase === 'report' ? AUTO.reportSeconds : AUTO.officeSeconds, held: action.held }; return OK;
       case 'shell/setCamera': setCamera(action.camera); return OK;
       case 'shell/selectSite': state.view.selectedSite = { district: action.district, site: action.site, closeUp: action.closeUp }; return OK;
       case 'shell/setGhost': state.view.ghost = action.ghost; return OK;
@@ -193,10 +197,12 @@ function boot(pipeline: Pipeline): void {
   }
   /** With the boss in another tab or window, open requests get their default answer when the week starts. */
   const away = () => document.hidden || !document.hasFocus();
+  /** Nothing starts or ends behind an open menu while somebody reads it. */
+  const reading = () => !!state.auto.busy && !away();
   /** Nobody has to press anything for the next week to come. */
   function autoRun(): void {
     const { phase, auto, business } = state;
-    if (auto.held || (phase !== 'report' && phase !== 'office') || (phase === 'office' && business.inbox.length && !away())) return;
+    if (auto.held || (phase === 'office' && reading()) || (phase !== 'report' && phase !== 'office') || (phase === 'office' && business.inbox.length && !away())) return;
     // Counts in real seconds, so a fast game still leaves time to read.
     auto.left -= TICK / Math.max(1, state.clock.speed);
     if (auto.left <= 0) dispatch({ type: phase === 'report' ? 'office/closeReport' : 'office/startShift' });
@@ -205,9 +211,10 @@ function boot(pipeline: Pipeline): void {
     if (state.clock.paused) return;
     state.clock.tick++;
     if (state.phase === 'shift' && state.shift) {
+      if (state.shift.status === 'done' && reading()) return;
       shiftSim.tick(state.shift, TICK, emit);
       businessSim.runTill(state.business, state.shift, emit);
-      if (state.shift.status === 'done') closeShift(state.shift.result);
+      if (state.shift.status === 'done' && !reading()) closeShift(state.shift.result);
     } else autoRun();
     flush();
   }
@@ -220,6 +227,10 @@ function boot(pipeline: Pipeline): void {
     project(id) {
       const p = cafe.getPoint?.(id) ?? map.getPoint?.(id) ?? city.getPoint?.(id) ?? picker.center(id, sceneNow());
       return p ? picker.toScreen(p) : null;
+    },
+    pan(x, y) {
+      rig.slide(x, y, testMode);
+      return rig.pan;
     },
   };
   for (const ui of uis) ui.mount(uiContext);

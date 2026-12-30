@@ -3,12 +3,15 @@ import type { Action, DecorGhost, DrinkId, FurnitureKind, GameEvent, GameState, 
 import { AUTO, BARISTA, COURSES, DISTRICTS, ORDERS_PER_CUSTOMER, PERK, QUIT_MORALE, RECIPES, ROLE_NAMES, ROLES, STAFF_LEVELS, TOOL_LIFT } from '../../data';
 import { FURNITURE, GRID, sameCell, seatsOf, STAFF_SPOTS } from '../../floor';
 import { branchCost, branchId, findBranch, hasSystem, homeBranch } from '../../selectors';
-import { cellUnder, freeSpot, itemAt, itemOf, nextRot, pickUp, previewOf, sameGhost, spotAt, targetOf, turnInPlace } from './decor';
+import { cellUnder, freeSpot, itemAt, itemOf, nextRot, pickUp, previewOf, problemAt, sameGhost, spotAt, targetOf, turnInPlace } from './decor';
 import { h, type Html, patch } from './html';
 import { bestSite, drinkQuality, money } from './model';
 import { face } from './parts';
 import './office.css';
-import { districtArt, optionArt } from './art';
+import './hud.css';
+import './menus.css';
+import { districtArt, glyph, optionArt } from './art';
+import { nextStep } from './steps';
 import { createToasts, toastFor } from './toasts';
 import { type Bought, type Command, createUiState, type Pick, type Tab, type UiState } from './uiState';
 import { officeView } from './views/office';
@@ -19,7 +22,15 @@ import { runCard } from './views/runCard';
 import { reportView } from './views/report';
 import { endingView, gameOverView, titleView } from './views/screens';
 
-const NEWS_TABS: Partial<Record<SystemId, Tab>> = { 'review-replies': 'reviews', suppliers: 'supply', contracts: 'supply' };
+/** Money leaves with these, so the second half of a double click must not repeat them. */
+const SPENDS = /^(ui\/(build|buyPiece|batch|sell)|office\/(buy|place|set(Floor|Wall)|sell|take|hire|fire|promote|raise|help|sign|choose))/;
+/** After the goal changes, its button waits this long, or a second tap buys something nobody read. */
+const SETTLE_MS = 600;
+/** Space kept around what was clicked, and between the room and the things on top of it. */
+const CLEAR = { x: 70, y: 84 } as const;
+/** Shown one after the other in the first week. */
+const HINTS = [{ id: 'floor', at: 'cell:6:6', text: 'Tap the floor to add tables' }, { id: 'team', at: 'staff:floor', text: 'Tap your team to manage them' }, { id: 'barista', at: 'player', text: 'Tap me to learn better drinks' }] as const satisfies { id: string; at: PickId; text: string }[];
+const NEWS_TABS: Partial<Record<SystemId, Tab>> = { hiring: 'staff', 'review-replies': 'reviews', suppliers: 'supply', contracts: 'supply' };
 /** Every accepted action saves the game, so long lists are spread over frames. */
 const ACTIONS_PER_FRAME = 5;
 /** How long a new cafe holds the map on screen, and how long reading keeps the countdown away. */
@@ -30,7 +41,7 @@ const HELLOS = ['Hi, boss!', 'Smells like Monday, only good.', 'My foam has a fa
 const WIDE = 1700;
 const DRAG_PIXELS = 6, CARD_SECONDS = 0.2;
 /** Events of the busy cafe floor. They change nothing on these screens. */
-const BOSS_EVENTS = /^(purchase|costs|chance|greeted|shiftStarted|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action|tip|guestRated|drinkServed)/;
+const BOSS_EVENTS = /^(purchase|costs|chance|jar|furnitureSold|greeted|shiftStarted|branch|district|milestone|staff|stock|system|phase|state|week|news|camera|grand|action|tip|guestRated|drinkServed)/;
 /** The one number to remember a purchase by. */
 function gainOf(what: Bought['what'], id: string, b: GameState['business']): string {
   switch (what) {
@@ -56,7 +67,13 @@ export function createOfficeUi(): UiModule {
     el.dataset.cmd = JSON.stringify({ type: 'ui/pick', pick: { kind: 'staff', role } } satisfies Command);
     return [role, el];
   })) as Record<StaffRole, HTMLButtonElement>;
-  root.append(...Object.values(bubbles), screen, card, tip, toasts.el);
+  const pointerHand = document.createElement('div');
+  pointerHand.className = 'o-hint';
+  pointerHand.dataset.testid = 'hint';
+  pointerHand.hidden = true;
+  root.append(...Object.values(bubbles), pointerHand, screen, card, tip, toasts.el);
+  /** The goal on the card, and until when its button waits. */
+  let goal = '', settled = 0;
   let ctx: UiContext;
   let state: Readonly<GameState>;
   let ui: UiState = createUiState();
@@ -126,6 +143,11 @@ export function createOfficeUi(): UiModule {
         return;
       }
       case 'ui/pick': return select(command.pick);
+      case 'ui/roll': {
+        const shelf = screen.querySelector('.o-shelf');
+        shelf?.scrollBy({ left: command.by * shelf.clientWidth * 0.8, behavior: ctx.testMode ? 'auto' : 'smooth' });
+        return;
+      }
       case 'ui/build': {
         const spot = ui.pick?.kind === 'cell' ? spotAt(state.business, command.kind, ui.pick) : null;
         if (spot && send({ type: 'office/placeItem', kind: command.kind, ...spot }).ok) ui.pick = ui.peek = null;
@@ -138,7 +160,7 @@ export function createOfficeUi(): UiModule {
         if (spot) send({ type: 'office/placeItem', kind: command.kind, ...spot });
         return;
       }
-      case 'ui/putDown': return select(null);
+      case 'ui/putDown': keepTurn(); return select(null);
       case 'ui/turn': return turn();
       case 'ui/sell': {
         const id = ui.tool?.itemId;
@@ -162,9 +184,15 @@ export function createOfficeUi(): UiModule {
   /** One thing at a time: a choice in the room folds the panel away. */
   function select(pick: Pick | null): void {
     ui.pick = pick;
+    if (pick) ui.seen[pick.kind === 'cell' ? 'floor' : pick.kind === 'staff' ? 'team' : 'barista'] = true;
     ui.tool = ui.peek = null;
     ui.refusal = null;
     if (pick) ui.closed = true;
+  }
+  /** Turning a piece and walking away keeps the turn when it fits where the piece stands. */
+  function keepTurn(): void {
+    const { tool } = ui, item = tool && itemOf(state.business, tool.itemId);
+    if (item && tool.rot !== item.rot && !problemAt(state.business, tool, item)) send({ type: 'office/moveItem', itemId: item.id, col: item.col, row: item.row, rot: tool.rot });
   }
   /** Stops at the first refusal: the rest of a list would fail for the same reason. */
   function drain(): void {
@@ -176,8 +204,17 @@ export function createOfficeUi(): UiModule {
     const target = element(e)?.closest<HTMLElement>('[data-cmd]');
     quiet = element(e)?.closest<HTMLElement>('[data-tip]') ?? null;
     showTip(null);
-    if (target && !target.hasAttribute('disabled')) run(JSON.parse(target.dataset.cmd!) as Command);
+    const roll = element(e)?.closest<HTMLElement>('[data-roll]');
+    if (roll) return run({ type: 'ui/roll', by: Number(roll.dataset.roll) });
+    if (!target || target.hasAttribute('disabled')) return;
+    const command = JSON.parse(target.dataset.cmd!) as Command;
+    if (e.detail > 1 && SPENDS.test(command.type)) return;
+    run(command);
   });
+  root.addEventListener('wheel', (e) => {
+    const shelf = element(e)?.closest<HTMLElement>('.o-shelf, .o-strip, .o-resumes');
+    if (shelf && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { shelf.scrollLeft += e.deltaY; e.preventDefault(); }
+  }, { passive: false });
   root.addEventListener('change', (e) => {
     const select = element(e)?.closest<HTMLSelectElement>('select[data-change]');
     if (select) run({ type: 'ui/branch', branchId: select.value });
@@ -216,7 +253,7 @@ export function createOfficeUi(): UiModule {
   /** Something earned travels from the guest to the place that counts it. */
   function fly(kind: string, text: string, from: PickId, to: string, side = 0): void {
     const start = ctx.project(from), box = root.querySelector(to)?.getBoundingClientRect();
-    if (state.phase !== 'shift' || !start?.visible || !box || onMap()) return;
+    if (state.phase !== 'shift' || !start?.visible || !box || !ui.closed) return;
     start.x += side;
     const node = Object.assign(document.createElement('span'), { className: `o-fly ${kind}`, textContent: text });
     node.setAttribute('aria-hidden', 'true');
@@ -249,15 +286,15 @@ export function createOfficeUi(): UiModule {
   /** Takings of the other cafes drop in under the cash. */
   function bonus(text: string): void {
     const box = root.querySelector('[data-testid="cash"]')?.getBoundingClientRect();
-    if (!box) return;
+    if (!box || !ui.closed) return;
     const node = Object.assign(document.createElement('span'), { className: 'o-fly o-bonus num', textContent: text });
     root.append(node);
-    node.animate([{ transform: `translate(${box.right + 44}px, ${box.top - 2}px)`, opacity: 0 }, { transform: `translate(${box.right + 14}px, ${box.top - 2}px)`, opacity: 1, offset: 0.15 }, { transform: `translate(${box.right + 14}px, ${box.top - 2}px)`, opacity: 1, offset: 0.75 }, { transform: `translate(${box.right - 10}px, ${box.top - 2}px) scale(.6)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.finally(() => node.remove());
+    node.animate([{ transform: `translate(${box.left}px, ${box.bottom + 36}px)`, opacity: 0 }, { transform: `translate(${box.left}px, ${box.bottom + 14}px)`, opacity: 1, offset: 0.15 }, { transform: `translate(${box.left}px, ${box.bottom + 14}px)`, opacity: 1, offset: 0.75 }, { transform: `translate(${box.left}px, ${box.bottom - 6}px) scale(.6)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.finally(() => node.remove());
   }
   /** A gain pops up under the number it changed. */
   function gain(text: string, to: string): void {
     const box = root.querySelector(to)?.getBoundingClientRect();
-    if (!box) return;
+    if (!box || !ui.closed) return;
     const node = Object.assign(document.createElement('span'), { className: 'o-fly o-bonus num', textContent: text });
     root.append(node);
     node.animate([{ transform: `translate(${box.left}px, ${box.bottom + 40}px) scale(.6)`, opacity: 0 }, { transform: `translate(${box.left}px, ${box.bottom + 14}px) scale(1.3)`, opacity: 1, offset: 0.2 }, { transform: `translate(${box.left}px, ${box.bottom + 14}px)`, opacity: 1, offset: 0.75 }, { transform: `translate(${box.left}px, ${box.bottom - 6}px) scale(.7)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.finally(() => node.remove());
@@ -307,6 +344,8 @@ export function createOfficeUi(): UiModule {
     return match ? { col: Number(match[1]), row: Number(match[2]) } : pointer && cellUnder(pointer.x, pointer.y, ctx.project);
   };
   function press(id: PickId | null): void {
+    // A click beside an open menu only closes it.
+    if (!ui.closed) return run({ type: 'ui/close' });
     use(id);
     if (ui.tool || ui.pick) ui.closed = true;
     if (state.phase === 'office' && !state.auto.held) send({ type: 'shell/setAuto', held: false });
@@ -319,6 +358,9 @@ export function createOfficeUi(): UiModule {
       dirty = true;
       if (role) return select({ kind: 'staff', role });
       if (id === 'player') return select({ kind: 'barista' });
+      if (id === 'helper') return openTab('staff');
+      if (id === 'board') return openTab('menu');
+      if (id === 'fridge') return openTab('supply');
       if (id?.startsWith('customer:')) return select(null);
       if (/^(powder|pour):/.test(id ?? '')) return openTab('supply');
       if (id?.startsWith('item:')) return openTab('menu');
@@ -330,6 +372,7 @@ export function createOfficeUi(): UiModule {
     if (!tool) {
       const again = ui.pick?.kind === 'cell' && cell && sameCell(ui.pick, cell), floor = cell && cell.row >= GRID.firstFreeRow && cell.row <= GRID.lastFreeRow;
       select(!touched && floor && !again ? { kind: 'cell', ...cell } : null);
+      if (!touched && cell && !floor) toasts.show({ text: cell.row > GRID.lastFreeRow ? 'This row stays free, so guests can walk in' : 'This row stays free for your team', bad: true });
       if (touched) ui.tool = pickUp(touched, pointer);
       return;
     }
@@ -348,7 +391,7 @@ export function createOfficeUi(): UiModule {
     if (!pointer) return;
     const standing = !ui.tool && hovered?.startsWith('furniture:') ? itemOf(state.business, hovered.slice('furniture:'.length)) : undefined;
     const person = hovered?.startsWith('staff:') ? homeBranch(state.business).staff.find((s) => s.role === hovered!.slice(6))?.name : hovered === 'player' ? 'Head barista' : null;
-    showTip(ui.tool ? ui.refusal ?? previewOf(state.business, ui.tool).problem : standing ? FURNITURE[standing.kind].name : person ?? null, pointer.x, pointer.y - 8);
+    showTip(ui.tool ? ui.refusal ?? previewOf(state.business, ui.tool).problem : standing ? FURNITURE[standing.kind].name : person ?? (hovered === 'board' ? 'Menu' : hovered === 'fridge' ? 'Stock' : hovered === 'helper' ? 'Extra hands' : null), pointer.x, pointer.y - 8);
   }
   let read = 0;
   const onMove = (e: PointerEvent) => { if (e.type === 'pointerdown' && ui.trip > 0) { ui.trip = 0; dirty = true; } if (e.target instanceof Element && e.target.closest('.o-menu, .o-dock, .o-desk, .o-report')) read = READING_SECONDS; pointer = e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY } : null; moved = true; };
@@ -374,6 +417,8 @@ export function createOfficeUi(): UiModule {
   /** The map shows while the Map panel is open, the cafe otherwise. */
   const onMap = () => ui.trip > 0 ? running() : (state?.phase === 'office' || state?.phase === 'shift') && !ui.closed && ui.tab === 'city';
   function syncWorld(): void {
+    const reading = inOffice() && busy() && ui.trip <= 0;
+    if (!!state.auto.busy !== reading) ctx.dispatch({ type: 'shell/setBusy', busy: reading });
     if (!running()) return;
     const camera = onMap() ? 'map' : 'counter';
     if (state.view.camera !== camera) ctx.dispatch({ type: 'shell/setCamera', camera });
@@ -384,23 +429,66 @@ export function createOfficeUi(): UiModule {
     if (want && (now?.district !== want.district || now.site !== want.site || !!now.closeUp !== closeUp)) ctx.dispatch({ type: 'shell/selectSite', ...want, closeUp });
     else if (!want && now) ctx.dispatch({ type: 'shell/clearSite' });
   }
+  /** What the pointer can do something with. */
+  const lights = (id: PickId | null): boolean => {
+    const cell = /^cell:(\d+):(\d+)$/.exec(id ?? '');
+    return cell ? Number(cell[2]) >= GRID.firstFreeRow && Number(cell[2]) <= GRID.lastFreeRow && !itemAt(state.business, { col: Number(cell[1]), row: Number(cell[2]) }) : /^(furniture|staff|player|helper)/.test(id ?? '');
+  };
   function ghostNow(): DecorGhost | null {
     const b = state.business, { pick, peek } = ui;
     if (ui.tool || pick?.kind !== 'cell') return previewOf(b, ui.tool).ghost;
     const spot = peek && spotAt(b, peek, pick);
     return spot ? { kind: peek, ...spot, valid: FURNITURE[peek!].cost <= b.cash, itemId: null } : { kind: null, col: pick.col, row: pick.row, rot: 0, valid: true, itemId: null };
   }
-  /** Empty roles and unhappy people call for the boss from where they stand. */
+  /** Empty roles, people with a question and unhappy people call for the boss from where they stand. */
   function placeBubbles(): void {
-    const b = state.business, home = homeBranch(b), show = inRoom() && hasSystem(b, 'hiring');
+    const b = state.business, home = homeBranch(b), show = inRoom() && ui.closed && !ui.pick && !ui.tool && hasSystem(b, 'hiring'), [ask] = state.phase === 'office' ? b.inbox : [];
     for (const role of ROLES) {
-      const el = bubbles[role], s = home.staff.find((x) => x.role === role), text = !show ? '' : !s ? '+ Hire' : s.morale < QUIT_MORALE ? '!' : '';
-      const at = text ? ctx.project(s ? `staff:${role}` : `cell:${STAFF_SPOTS[role].col}:${STAFF_SPOTS[role].row}`) : null;
+      const el = bubbles[role], s = home.staff.find((x) => x.role === role), kind = !show ? '' : !s ? 'hire' : ask?.staffId === s.id ? 'ask' : s.morale < QUIT_MORALE ? 'sad' : '';
+      const at = kind ? ctx.project(s ? `staff:${role}` : `cell:${STAFF_SPOTS[role].col}:${STAFF_SPOTS[role].row}`) : null;
       el.hidden = !at?.visible;
       if (!at?.visible) continue;
-      if (el.textContent !== text) { el.textContent = text; el.setAttribute('aria-label', s ? `${s.name} may quit` : `Hire for ${ROLE_NAMES[role].toLowerCase()}`); el.classList.toggle('warn', !!s); }
+      if (el.dataset.kind !== kind) {
+        el.dataset.kind = kind;
+        el.innerHTML = kind === 'hire' ? '+ Hire' : kind === 'ask' ? '!' : glyph('frown').text;
+        el.setAttribute('aria-label', kind === 'hire' ? `Hire for ${ROLE_NAMES[role].toLowerCase()}` : kind === 'ask' ? `${s!.name} has a question` : `${s!.name} may quit`);
+      }
       el.style.transform = `translate(${at.x}px, ${at.y - 14}px) translate(-50%, -100%)`;
     }
+  }
+  /** One pointing hand at a time while everything is new. */
+  function placeHint(): void {
+    const b = state.business, fresh = b.week === 1 && !b.history.length && inRoom() && !busy(), next = fresh ? HINTS.find((x) => !ui.seen[x.id]) : undefined;
+    const at = next && ctx.project(next.at);
+    pointerHand.hidden = !at?.visible;
+    if (!next || !at?.visible) return;
+    if (pointerHand.dataset.step !== next.id) { pointerHand.dataset.step = next.id; pointerHand.innerHTML = `<span>${next.text}</span>${glyph('tap').text}`; }
+    pointerHand.style.transform = `translate(${at.x}px, ${at.y - (next.id === 'floor' ? 4 : 18)}px) translate(-50%, -100%)`;
+  }
+  /** Slides the room so that it sits between the buttons and the card, and what was clicked stays above its buttons. */
+  function frameRoom(): void {
+    if (!inRoom()) { ctx.pan(0, 0); return; }
+    const card = root.querySelector('.o-start')?.getBoundingClientRect(), nav = root.querySelector('.o-nav')?.getBoundingClientRect(), dock = root.querySelector('[data-testid="dock"]')?.getBoundingClientRect();
+    if (!card || !nav) return;
+    const now = ctx.pan(goalPan.x, goalPan.y), want = { x: (innerWidth - card.left + 12 - nav.right) / 2, y: 0 };
+    if (!ui.closed && ui.tab === 'look') want.x += 240;
+    const id: PickId | null = ui.tool?.itemId ? `furniture:${ui.tool.itemId}` : ui.pick?.kind === 'cell' ? `cell:${ui.pick.col}:${ui.pick.row}` : ui.pick?.kind === 'staff' ? (homeBranch(state.business).staff.some((s) => s.role === (ui.pick as { role: StaffRole }).role) ? `staff:${ui.pick.role}` : `cell:${STAFF_SPOTS[ui.pick.role].col}:${STAFF_SPOTS[ui.pick.role].row}`) : ui.pick ? 'player' : null;
+    const at = id && dock ? ctx.project(id) : null;
+    if (at && dock) {
+      // A name point floats over the head, so people need more room below it than a tile.
+      const below = id!.startsWith('cell:') ? CLEAR.y : CLEAR.y + 70, x = at.x + now.x, y = at.y + now.y;
+      want.y = Math.max(0, y + below - dock.top);
+      want.x = Math.min(x - nav.right - CLEAR.x, Math.max(want.x, x + CLEAR.x - card.left));
+    }
+    if (Math.abs(want.x - goalPan.x) > 1 || Math.abs(want.y - goalPan.y) > 1) { Object.assign(goalPan, want); ctx.pan(want.x, want.y); }
+  }
+  const goalPan = { x: 0, y: 0 };
+  /** Signposts hang over their districts and never leave the screen. */
+  function placeSigns(): void {
+    screen.querySelectorAll<HTMLElement>('[data-district]').forEach((el) => {
+      const at = ctx.project(`district:${Number(el.dataset.district)}`), half = el.offsetWidth / 2;
+      if (at) el.style.transform = `translate(${Math.round(Math.max(96 + half, Math.min(innerWidth - 348 - half, at.x)))}px, ${Math.round(Math.max(60 + el.offsetHeight, at.y))}px) translate(-50%, -100%)`;
+    });
   }
   function view(): Html | null {
     const context = { state, ui };
@@ -443,13 +531,19 @@ export function createOfficeUi(): UiModule {
       // Nobody loses the page they are reading to the countdown.
       read -= dt;
       if ((read > 0 || ui.trip > 0) && (next.phase === 'office' || next.phase === 'report') && !next.auto.held && next.auto.left < READING_SECONDS) send({ type: 'shell/setAuto', held: false });
+      const glow = inRoom() && ui.closed && !ui.tool && !ui.pick && lights(hovered) ? hovered : null;
+      const portrait = inRoom() && !ui.closed && ui.tab === 'look';
+      if (!!next.view.portrait !== portrait) ctx.dispatch({ type: 'shell/setPortrait', on: portrait });
+      if ((next.view.hover ?? null) !== glow) ctx.dispatch({ type: 'shell/setHover', id: glow });
       if (moved && inRoom() && ui.tool) aim(cellOf(hovered));
       moved = false;
       // The doors stay shut while a piece of furniture is in hand and the boss is here.
       if (next.phase === 'office' && ui.tool && !document.hidden && document.hasFocus() && !next.auto.held && next.auto.left < AUTO.officeSeconds / 2) send({ type: 'shell/setAuto', held: false });
       if ((cardIn -= dt) <= 0) {
         cardIn = CARD_SECONDS;
-        patch(card, next.phase === 'office' || next.phase === 'shift' ? h`<div class="o-corner">${next.phase === 'office' && !busy() ? requestCard(next.business) : ''}${next.phase === 'shift' ? chanceCard(next) : ''}${runCard(next, busy())}</div>` : h``);
+        const step = inOffice() ? nextStep(next.business)?.id ?? '' : goal;
+        if (step !== goal) { if (goal) settled = performance.now() + SETTLE_MS; goal = step; }
+        patch(card, next.phase === 'office' || next.phase === 'shift' ? h`<div class="o-corner">${next.phase === 'office' && !busy() ? requestCard(next.business) : ''}${next.phase === 'shift' ? chanceCard(next, busy()) : ''}${runCard(next, { folded: busy(), locked: performance.now() < settled, more: !!ui.open.card })}</div>` : h``);
         if (next.phase === 'report') dirty = true;
       }
       if (dirty) draw();
@@ -459,6 +553,9 @@ export function createOfficeUi(): UiModule {
       countCash(dt);
       if (inRoom()) decorTip();
       placeBubbles();
+      placeHint();
+      frameRoom();
+      if (onMap()) placeSigns();
       if (hovered && onMap()) siteTip();
       toasts.update(dt);
     },
@@ -474,8 +571,8 @@ export function createOfficeUi(): UiModule {
         toasts.clear();
       } else if (event.type === 'phaseChanged') {
         root.querySelectorAll('.o-fly').forEach((n) => n.remove());
-        const { tab, closed, branchId, site, open, trend, pick, fresh, working, trip } = ui;
-        ui = { ...createUiState(), tab, closed, branchId, site, open, trend, pick, fresh, working, trip };
+        const { tab, closed, branchId, site, open, trend, pick, fresh, working, trip, seen } = ui;
+        ui = { ...createUiState(), tab, closed, branchId, site, open, trend, pick, fresh, working, trip, seen };
         ui.open = { ...open, report: false };
         if (event.to !== 'shift') toasts.clear();
       }

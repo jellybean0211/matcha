@@ -37,7 +37,8 @@ export function createCafe(ctx: WorldContext): WorldModule {
   const crowd = new MinifigCrowd(40), people = new THREE.Group();
   people.add(crowd.group);
   const lights = new RoomLights(), pools = new Pools(), finishes = new Finishes(), dressing = new Dressing({ front, lid: shell });
-  const decor = new Decor(room, pools, puffs), stations = new Stations(puffs, pools), chores = new ChoreProps(room, crumbs, puffs);
+  const whereIs = (id: PickId): THREE.Vector3 | null => (id === 'player' ? player.position : staff.spot(id === 'helper' ? id : id.slice(6)));
+  const decor = new Decor(room, pools, puffs, whereIs), stations = new Stations(puffs, pools), chores = new ChoreProps(room, crumbs, puffs);
   const parcels = new Parcels(), trays = new Trays(), player = new PlayerView(crowd);
   const guests = new Guests(room, crowd, people, crumbs, puffs, (i) => trays.views[i]?.group.position ?? new THREE.Vector3(0, 3, -18));
   const staff = new StaffCrew(room, crowd, puffs);
@@ -46,6 +47,7 @@ export function createCafe(ctx: WorldContext): WorldModule {
   /** 0 closed building .. 1 open room. */
   let open = 0, wait = 0, first = true;
   let lastTick: number | null = null;
+  let sparkle: string | null = null, posed = false;
   const chimney = new Emitter(), bowl = new Emitter();
 
   return {
@@ -82,11 +84,15 @@ export function createCafe(ctx: WorldContext): WorldModule {
       trays.update(state, view, dt, state.shift?.player ? player.hands : null);
       stations.update(state, view, dt);
       chores.update(state, view, dt, layoutChanged);
-      camera.update(inside, state.shift ? player.position : null, dt);
+      camera.update(inside, state.shift || state.view.portrait ? player.position : null, dt, !!state.view.portrait, view.lowDetail && !!state.view.portrait !== posed);
+      posed = !!state.view.portrait;
       if (!inside && !view.lowDetail) {
         for (let i = chimney.take(3, dt); i > 0; i--) puffs.emit(1.6, ROOF_HIGH + 5.2, -12.6, 1.5, 1.6, 0.3, 0xe6eaea, 3);
         if (state.business.milestones.includes(75)) for (let i = bowl.take(6, dt); i > 0; i--) puffs.emit(9.4 + (Math.random() - 0.5) * 3, ROOF_LOW + 10.8, -8.4 + (Math.random() - 0.5) * 3, 1.4, 2, 0.3, 0xffffff, 2.6);
       }
+      // The new piece only stands there once the layout is drawn.
+      const spot = sparkle && decor.top(sparkle);
+      if (spot) { crumbs.burst(spot, 26, [PALETTE.matcha, PALETTE.gold, PALETTE.cream], 7, 0.24, 0); sparkle = null; }
       crumbs.update(dt);
       puffs.update(dt);
     },
@@ -105,6 +111,11 @@ export function createCafe(ctx: WorldContext): WorldModule {
         first = true;
       }
       const party = () => new THREE.Vector3(0, state.view.camera === 'counter' ? 8 : 12, state.view.camera === 'counter' ? -10 : 2);
+      const cheer = (id: PickId, colors: number[], count = 46) => { const p = whereIs(id); if (p) crumbs.burst(new THREE.Vector3(p.x, 5.6, p.z), count, colors, 9, 0.26, 0); };
+      if (e.type === 'staffCheered' && e.branchId === state.business.homeBranchId) { staff.cheer(e.role); cheer(`staff:${e.role}`, [PALETTE.gold, 0xfff3a8, PALETTE.cream], e.big ? 60 : 24); }
+      if (e.type === 'purchase' && e.what === 'course') { player.cheer(); cheer('player', [PALETTE.matcha, PALETTE.gold, PALETTE.cream]); }
+      if (e.type === 'furnitureSold') { const p = decor.top(e.id); if (p) crumbs.burst(p, 34, [PALETTE.gold, 0xc98a12], 8, 0.3, 0); }
+      if (e.type === 'purchase' && e.what === 'furniture') sparkle = e.id;
       if (e.type === 'milestone') crumbs.burst(party(), 90, [PALETTE.matcha, PALETTE.gold, PALETTE.cream, 0xe86a8a], 13, 0.4, 0);
       if (e.type === 'purchase' && e.what === 'upgrade') crumbs.burst(party(), 40, [PALETTE.matcha, PALETTE.gold], 9, 0.32, 0);
     },
@@ -113,6 +124,7 @@ export function createCafe(ctx: WorldContext): WorldModule {
       if (kind === 'customer') return guests.headTop(Number(a));
       if (kind === 'player') return player.position ? player.position.clone().setY(5.6) : null;
       if (kind === 'staff') { const p = staff.spot(a); return p ? new THREE.Vector3(p.x, 5.4, p.z) : null; }
+      if (kind === 'helper') { const p = staff.spot('helper'); return p ? new THREE.Vector3(p.x, 5.4, p.z) : null; }
       if (kind === 'table' || kind === 'chore') return chores.getPoint(id);
       if (kind === 'furniture') return decor.top(a);
       if (kind === 'tray') return trays.views[Number(a)]?.group.position.clone().add(new THREE.Vector3(0, 1.6, 0)) ?? null;

@@ -47,6 +47,10 @@ office ◄─closeReport─ phase report ◄─ business.finishShift ◄──�
 - `business.owed` holds bills above what the week set aside. They join the next week's costs, so cash only falls when the boss buys something. The books already count them.
 - `goHome` in `empire.ts` moves the camera to another cafe. Each cafe keeps its own free floor and wall; bought finishes come along.
 - Policy fields work before the `policies` system: `pay`, `training`, `roster` once `hiring` is unlocked, `supplier` once `suppliers` is, `matchaGrade` always. `policies` adds the rest and district overrides.
+- `auto.busy` is set by the office UI while a menu or a choice is open. `main` then neither opens nor closes a week, unless the boss is away.
+- `view.hover` and `view.portrait` come from the office UI: the tile under the pointer and the close-up for the mirror. `UiContext.pan` slides the picture; projection and picking follow it.
+- `priceMultiplier` is for what guests pay, `districtMultiplier` for rent, wages and goods.
+- `src/sim/business/finance.ts`: loan and investor. The investor's price and share rules are in `selectors.ts`.
 - `autoOrder`, `autoHire` and `autoService` are always on in play. No screen turns them off; tests do.
 
 ## Frame order

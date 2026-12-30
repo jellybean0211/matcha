@@ -128,7 +128,7 @@ const memberOf = (b: BusinessState, branchId: string, staffId: string) => {
   const branch = findBranch(b, branchId), s = branch?.staff.find((x) => x.id === staffId);
   return branch && s ? { branch, s } : null;
 };
-export function promote(b: BusinessState, branchId: string, staffId: string): ActionResult {
+export function promote(b: BusinessState, branchId: string, staffId: string, emit: Emit): ActionResult {
   const found = memberOf(b, branchId, staffId);
   if (!found) return fail('This person does not work here.');
   const { branch, s } = found, allowed = canPromote(b, branch, s);
@@ -139,6 +139,7 @@ export function promote(b: BusinessState, branchId: string, staffId: string): Ac
   s.skill = clamp(s.skill + PROMOTION.skill);
   s.speed = clamp(s.speed + PROMOTION.speed);
   lift(s, PROMOTION.morale);
+  emit({ type: 'staffCheered', branchId, role: s.role, big: true });
   return OK;
 }
 export function raise(b: BusinessState, branchId: string, staffId: string, emit: Emit): ActionResult {
@@ -148,6 +149,7 @@ export function raise(b: BusinessState, branchId: string, staffId: string, emit:
   if (!allowed.ok) return allowed;
   s.wage = Math.round(s.wage * RAISE.wage);
   lift(s, RAISE.morale);
+  emit({ type: 'staffCheered', branchId, role: s.role, big: false });
   emit({ type: 'purchase', what: 'raise', id: s.name, cost: 0 });
   return OK;
 }

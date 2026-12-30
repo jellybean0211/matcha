@@ -39,14 +39,11 @@ export function fitSites(anchor: CameraAnchor, frameOf: (district: number) => Fr
   anchor.position.copy(right).multiplyScalar((r.x0 + r.x1) / 2).addScaledVector(up, (r.y0 + r.y1) / 2).addScaledVector(back, far);
   anchor.target.copy(anchor.position).addScaledVector(back, -far);
 }
-/** The part of the window the office leaves free on the City tab: right of its panel, under the top bar and around the "Open the cafe" card in the corner. */
+/** The part of the window the menu leaves free: right of the round buttons, left of the deed and the week card, below the signposts. */
 export function mapFrames(width: number, height: number): (district: number) => Frame {
-  const panel = 12 + Math.max(0, Math.min(560, width - 370));
-  const free = { left: (panel + 10) / width, right: 1 - 12 / width, top: 92 / height, bottom: 1 - 18 / height };
-  const aboveCard = { ...free, bottom: 1 - CARD.top / height }, besideCard = { ...free, right: 1 - CARD.width / width };
-  return (district) => (district === 6 ? aboveCard : district === 2 ? besideCard : free);
+  const free = { left: 100 / width, right: 1 - 352 / width, top: 150 / height, bottom: 1 - 24 / height };
+  return () => free;
 }
-const CARD = { width: 340, top: 322 } as const;
 
 /** [x, y, z] of the camera and [x, y, z] it looks at. It runs along every row, so each cafe passes close to the lens, front first. */
 const PATH: [number, number, number, number, number, number][] = [

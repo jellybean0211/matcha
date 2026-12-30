@@ -211,7 +211,7 @@ export function makeFixture(name: FixtureName, seed = 1): GameState {
       restock(state);
       b.reports = [sampleReport(state)]; break;
     case 'empire-12': empire(12, 22, 48_000); break;
-    case 'empire-99': empire(99, 60, 850_000); break;
+    case 'empire-99': empire(99, 60, 1_000_000); break;
     case 'empire-100': case 'ending':
       empire(100, 61, 250_000);
       if (name === 'ending') Object.assign(state, { phase: 'ending', view: { camera: 'flyover', selectedSite: null, ghost: null } });

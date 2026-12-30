@@ -1,5 +1,5 @@
 /** Flat illustrations for the office tabs. Scenes share a 96 × 64 stage, glyphs a 20 × 20 one. */
-import type { EventKind, FloorId, FurnitureKind, ReviewCause, ReviewReply, StockId, SupplierId, UpgradeId, WallId } from '../../contract';
+import type { CapexLine, EventKind, FloorId, FurnitureKind, ReviewCause, ReviewReply, StockId, SupplierId, UpgradeId, WallId } from '../../contract';
 import { DISTRICTS } from '../../data';
 import { h, Html } from './html';
 
@@ -146,6 +146,8 @@ export const houseMark = new Html('<svg viewBox="0 0 20 18" aria-hidden="true"><
 
 const face = (mouth: string) => '<circle cx="10" cy="10" r="7.800"/><path d="M7.300 8 v.6 M12.700 8 v.6"/>' + `<path d="${mouth}"/>`;
 const GLYPHS = {
+  play: '<path d="M6 3.500 L16 10 L6 16.500 Z" fill="currentColor"/>', pause: '<path d="M6.500 4 v12 M13.500 4 v12" stroke-width="3.600"/>', dots: '<path d="M4 10 h.01 M10 10 h.01 M16 10 h.01" stroke-width="4"/>', down: '<path d="M4 7 l6 6 6 -6" stroke-width="3"/>',
+  turn: '<path d="M16 10 a6.300 6.300 0 1 1 -2.200 -4.800 M16.500 2.500 v4 h-4"/>', left: '<path d="M12.500 4 l-6 6 6 6" stroke-width="3"/>', right: '<path d="M7.500 4 l6 6 -6 6" stroke-width="3"/>', team: '<circle cx="7" cy="7" r="2.900"/><path d="M1.800 16.500 q0 -5.200 5.200 -5.200 t5.200 5.200 Z"/><path d="M12.200 4.300 a2.700 2.700 0 1 1 .6 5.200 M14.300 11.600 q3.900 .5 3.900 4.900 h-3"/>', tap: '<path d="M7.500 10.500 V4.300 a1.500 1.500 0 0 1 3 0 V9 l4.500 1 q1.800 .5 1.500 2.500 l-.7 5 h-7 l-3.600 -4.800 q-.9 -1.400 .5 -2 q1 -.3 1.800 .8 Z"/>',
   jar: '<path d="M5.500 6.500 h9 q2 1.500 2 3.500 v5 q0 2.500 -2.500 2.500 h-8 q-2.500 0 -2.500 -2.500 v-5 q0 -2 2 -3.500 Z M6 3 h8 v3.500 h-8 Z"/>',
   smile: face('M6.500 11.800 q3.500 3.600 7 0'), meh: face('M7 13 h6'), frown: face('M6.500 14 q3.500 -3.600 7 0'),
   guest: '<circle cx="10" cy="6.500" r="3.500"/><path d="M3.500 17.500 q0 -6 6.500 -6 t6.500 6 Z"/>', star: '<path d="M10 2.500 l2.300 4.900 5.200 .6 -3.900 3.600 1.100 5.300 -4.700 -2.700 -4.700 2.700 1.100 -5.300 -3.900 -3.600 5.200 -.6 Z"/>',
@@ -199,3 +201,26 @@ export const shareArt = (share: number): Html => h`<svg viewBox="0 0 100 100" ro
   const at = (n: number) => `${(50 + 44 * Math.sin((n * Math.PI) / 5)).toFixed(1)} ${(50 - 44 * Math.cos((n * Math.PI) / 5)).toFixed(1)}`;
   return h`<path d="M50 50 L${at(i)} A44 44 0 0 1 ${at(i + 1)} Z" fill="${i < Math.round(share * 10) ? '#e763ad' : '#8cc152'}" stroke="#2a1708" stroke-width="3" stroke-linejoin="round"/>`;
 })}<circle cx="50" cy="50" r="13" fill="#fff8e6" stroke="#2a1708" stroke-width="3"/></svg>`;
+
+const coinStack = (x: number, tall: number, y = 56) => Array.from({ length: tall }, (_, k) => oval(x, y - k * 5, 11, 4.4, '#8a6212') + oval(x, y - 1.6 - k * 5, 11, 4.2, GOLD) + oval(x - 2, y - 2.4 - k * 5, 6, 1.7, '#f8e08a')).join('');
+const chest = (lid: string) => shade(48, 32) + fill('M18 34 H78 V54 Q78 58 74 58 H22 Q18 58 18 54 Z', '#a0622d') + rect(18, 40, 60, 5, '#6b3c18') + rect(26, 34, 6, 24, GOLD) + rect(64, 34, 6, 24, GOLD) + lid + rect(42, 36, 12, 12, GOLD, 2) + rect(46.5, 40, 3, 5, '#6b3c18', 1);
+/** An open chest with more gold the better the week was, or an empty one. */
+export const profitArt = (share: number): Html => scene(share > 0
+  ? chest(fill('M20 34 L14 14 Q15 8 22 8 H74 Q81 8 82 14 L76 34 Z', '#6b3c18') + fill('M24 34 L20 16 H76 L72 34 Z', '#3d2210') + Array.from({ length: 5 + Math.round(share * 9) }, (_, i) => coin(27 + (i % 7) * 7, 33 - Math.floor(i / 7) * 6 - (i % 2) * 2, 5)).join('')) + starShape(84, 10, 0.6, '#fff3a8')
+  : chest(fill('M18 34 Q18 18 30 18 H66 Q78 18 78 34 Z', '#b87438') + rect(26, 18, 6, 16, GOLD) + rect(64, 18, 6, 16, GOLD)) + line('M10 14 q6 5 0 10 M86 14 q-6 5 0 10', '#8c7355', 2));
+export const salesArt = scene(shade(48, 40) + coinStack(20, 4) + coinStack(40, 7) + coinStack(62, 9) + coinStack(82, 5));
+const COST_ART = {
+  ingredients: scene(shade(48, 34) + crate(10, 32, 1.6) + leaf(22, 26, 0.9) + leaf(32, 24, 1, DG) + move(46, 6, 0.85, fill('M4 14 L10 3 H24 L30 14 V56 H4 Z', CREAM) + rect(4, 26, 26, 16, BLUE)) + move(70, 26, 0.8, fill('M-9 0 H9 L6.500 40 H-6.500 Z', CREAM) + rect(-11, -4, 22, 5, K, 2) + fill('M-8.200 14 H8.200 L7.200 27 H-7.200 Z', G))),
+  staff: scene(crowd(3)),
+  rent: scene(store('#e3b36a', RED, CREAM, rect(34, 3, 28, 8, DG, 2))),
+  other: scene(shade(48, 30) + `<g transform="rotate(-35 40 34)">${rect(36, 18, 9, 38, STEEL, 4)}${fill('M30 18 a11 11 0 1 1 21 0 l-6 -3 v-7 h-9 v7 Z', STEEL)}</g>` + rect(50, 24, 30, 32, CREAM, 2) + line('M56 33 h18 M56 40 h18 M56 47 h10', '#aab0a4', 2.4)),
+} as const;
+export const costArt = (id: keyof typeof COST_ART): Html => COST_ART[id];
+const BUILT_ART: Record<CapexLine, Html> = {
+  renovation: scene(shade(48, 30) + rect(20, 8, 46, 18, RED, 5) + rect(20, 12, 46, 5, '#ee7f8c', 2) + line('M66 17 h12 v14 h-30 v8', DS, 4) + rect(43, 38, 10, 20, WOOD, 3)),
+  deposit: scene(shade(48, 28) + dot(30, 26, 15, GOLD) + dot(30, 26, 6, '#8a6212') + rect(42, 22, 40, 8, GOLD, 2) + rect(66, 30, 6, 10, GOLD, 1) + rect(76, 30, 6, 7, GOLD, 1) + line('M22 40 q-6 12 6 16', DW, 3)),
+  equipment: scene(shade(50, 28) + kettle(STEEL, DS) + rect(38, 33, 4, 16, 'rgb(255 255 255 / .5)', 2)),
+  menu: scene(shade(48, 28) + bowl(48, 30, 1.45) + steam(42, 22)),
+  decor: scene(shade(48, 18) + line('M42 42 V8 M49 42 V4 M56 42 V13', DG, 4) + leaf(35, 14, 0.7) + leaf(62, 11, 0.7) + leaf(56, 6, 0.6) + leaf(34, 27, 0.6) + leaf(64, 24, 0.6) + plantPot('#c8553d')),
+};
+export const builtArt = (line: CapexLine): Html => BUILT_ART[line];

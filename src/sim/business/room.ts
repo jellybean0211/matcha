@@ -31,11 +31,14 @@ export function moveItem(b: BusinessState, { itemId, col, row, rot }: Move): Act
   if (!b.layout.items.some((i) => i.id === itemId)) return fail('This is not in your cafe.');
   return useLayout(b, b.layout.items.map((i) => (i.id === itemId ? { ...i, col, row, rot } : i)));
 }
-export function sellItem(b: BusinessState, itemId: string): ActionResult {
+export function sellItem(b: BusinessState, itemId: string, emit: Emit): ActionResult {
   const item = b.layout.items.find((i) => i.id === itemId);
   if (!item) return fail('This is not in your cafe.');
   const sold = useLayout(b, b.layout.items.filter((i) => i !== item));
-  if (sold.ok) spendCapital(b, 'decor', -FURNITURE[item.kind].cost * DECOR.resale);
+  if (sold.ok) {
+    spendCapital(b, 'decor', -FURNITURE[item.kind].cost * DECOR.resale);
+    emit({ type: 'furnitureSold', id: itemId, cash: FURNITURE[item.kind].cost * DECOR.resale });
+  }
   return sold;
 }
 function buySurface(b: BusinessState, id: string, spec: { cost: number } | undefined, current: boolean, use: Partial<CafeLayout>, emit: Emit): ActionResult {

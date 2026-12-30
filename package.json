@@ -12,6 +12,8 @@
     "balance": "tsx scripts/balance.ts"
   },
   "dependencies": {
+    "@fontsource-variable/fredoka": "^6.0.0",
+    "@fontsource/lilita-one": "^6.0.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

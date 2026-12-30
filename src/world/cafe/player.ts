@@ -18,6 +18,8 @@ export class PlayerView {
   private readonly behind = new THREE.MeshBasicMaterial({ color: 0xb7f06a, transparent: true, opacity: 0.35, depthTest: false, depthWrite: false });
   constructor(private readonly crowd: MinifigCrowd) {
   }
+  private joy = 0;
+  cheer(): void { this.joy = 1.8; }
   reset(): void {
     if (this.fig) this.crowd.remove(this.fig);
     this.fig = null;
@@ -48,6 +50,12 @@ export class PlayerView {
       fig.heading = turnTo(fig.heading, 0.5, damp(6, k));
       fig.pose = 'idle';
       fig.expression = 'happy';
+    }
+    if (this.joy > 0) {
+      this.joy = Math.max(0, this.joy - dt);
+      fig.pose = 'wave';
+      fig.heading = turnTo(fig.heading, Math.PI / 4, damp(14, dt));
+      fig.position.y = Math.abs(Math.sin(this.joy * 7)) * 1.1;
     }
     this.hands.heading = fig.heading;
     this.hands.position.set(fig.position.x + Math.sin(fig.heading) * 1.4, 1.95, fig.position.z + Math.cos(fig.heading) * 1.4);

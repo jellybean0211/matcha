@@ -7,24 +7,24 @@ import { money } from '../model';
 import { face, stranger, talk } from '../parts';
 import { LINES } from '../words';
 
-/** What an answer moves and which way. '?' = it may go either way. */
-const EFFECTS: Partial<Record<EventKind, Record<string, [GlyphId, '▲▲' | '▲' | '=' | '?' | '▼' | '▼▼']>>> = {
-  'raise-request': { agree: ['smile', '▲▲'], bonus: ['smile', '▲'], refuse: ['frown', '▼▼'] },
-  poaching: { match: ['smile', '▲▲'], talk: ['guest', '?'], 'let-go': ['guest', '▼'] },
-  'staff-conflict': { mediate: ['smile', '▲'], ignore: ['frown', '▼'] },
-  'star-employee': { promote: ['skill', '▲▲'], thank: ['frown', '▼'] },
-  'no-show': { agency: ['guest', '▲'], manage: ['speed', '▼'] },
-  'bad-batch': { accept: ['coin', '▲'], 'send-back': ['cup', '▲'] },
-  'fridge-failure': { repair: ['wrench', '▲▲'], patch: ['wrench', '?'], wait: ['cup', '▼'] },
-  'equipment-failure': { repair: ['wrench', '▲▲'], patch: ['wrench', '?'], wait: ['cup', '▼'] },
-  'late-shipment': { emergency: ['box', '▲'], wait: ['box', '▼'] },
-  'street-festival': { join: ['guest', '▲▲'], skip: ['guest', '='] },
-  'office-opening': { flyers: ['guest', '▲▲'], wait: ['guest', '='] },
-  'food-critic': { prepare: ['cup', '▲'], 'act-normal': ['cup', '?'] },
-  'viral-review': { respond: ['guest', '▼'], 'stay-quiet': ['guest', '▼▼'], celebrate: ['guest', '▲▲'], enjoy: ['guest', '▲'] },
-  'rival-opens': { loyalty: ['guest', '▲'], ignore: ['guest', '▼'] },
-  'rival-price-cut': { vouchers: ['guest', '▼'], hold: ['guest', '▼▼'] },
-  'review-dispute': { compensate: ['star', '▲'], decline: ['star', '▼'] },
+/** What an answer moves, and by how much. The words match src/sim/business/decisions.ts. */
+const EFFECTS: Partial<Record<EventKind, Record<string, [GlyphId, string, 'good' | 'bad' | 'plain']>>> = {
+  'raise-request': { agree: ['smile', 'Mood +22', 'good'], bonus: ['smile', 'Mood +10', 'good'], refuse: ['frown', 'Mood −20', 'bad'] },
+  poaching: { match: ['smile', 'Stays', 'good'], talk: ['guest', 'May leave', 'plain'], 'let-go': ['guest', 'Leaves', 'bad'] },
+  'staff-conflict': { mediate: ['smile', 'Mood +5', 'good'], ignore: ['frown', 'Mood −13', 'bad'] },
+  'star-employee': { promote: ['skill', 'Skill +12', 'good'], thank: ['frown', 'Mood −10', 'bad'] },
+  'no-show': { agency: ['guest', 'Full team', 'good'], manage: ['speed', 'Slower', 'bad'] },
+  'bad-batch': { accept: ['cup', 'Duller', 'bad'], 'send-back': ['cup', 'Good leaf', 'good'] },
+  'fridge-failure': { repair: ['wrench', 'Like new', 'good'], patch: ['wrench', 'May break', 'plain'], wait: ['cup', 'No milk', 'bad'] },
+  'equipment-failure': { repair: ['wrench', 'Like new', 'good'], patch: ['wrench', 'May break', 'plain'], wait: ['cup', 'Worse', 'bad'] },
+  'late-shipment': { emergency: ['box', 'Today', 'good'], wait: ['box', 'Sold out', 'bad'] },
+  'street-festival': { join: ['guest', '+25%', 'good'], skip: ['guest', '+6%', 'plain'] },
+  'office-opening': { flyers: ['guest', '+12%', 'good'], wait: ['guest', '+4%', 'plain'] },
+  'food-critic': { prepare: ['cup', 'Quality +7', 'good'], 'act-normal': ['cup', 'As usual', 'plain'] },
+  'viral-review': { respond: ['guest', '−3%', 'plain'], 'stay-quiet': ['guest', '−15%', 'bad'], celebrate: ['guest', '+25%', 'good'], enjoy: ['guest', '+15%', 'good'] },
+  'rival-opens': { loyalty: ['guest', '+6%', 'good'], ignore: ['guest', '−6%', 'bad'] },
+  'rival-price-cut': { vouchers: ['guest', '−2%', 'plain'], hold: ['guest', '−14%', 'bad'] },
+  'review-dispute': { compensate: ['star', 'Trust +1', 'good'], decline: ['star', '−0.06', 'bad'] },
 };
 /** What a free answer really means. */
 const NOTES: Record<string, string> = { 'bad-batch:accept': 'Saves 30%, duller drinks', 'bad-batch:send-back': 'Good drinks only', 'street-festival:skip': 'Nothing changes', 'office-opening:wait': 'Nothing changes' };
@@ -45,8 +45,8 @@ export function requestCard(b: BusinessState): Html | '' {
     })}<span class="o-art" role="img" aria-label="${item.title}. ${item.body}" data-tip="${item.body}">${eventArt(item.kind)}</span></div>
     ${b.inbox.length > 1 ? h`<div class="o-waiting" data-tip="${b.inbox.length - 1} more waiting">${b.inbox.slice(1).map((x) => face((x.branchId ? findBranch(b, x.branchId)?.staff.find((s) => s.id === x.staffId)?.look : undefined) ?? stranger(x.id), 'worried'))}</div>` : ''}
     <div class="o-choices">${item.choices.map((c) => {
-      const effect = EFFECTS[item.kind]?.[c.id], tone = effect?.[1].startsWith('▲') ? 'good' : effect?.[1].startsWith('▼') ? 'bad' : 'plain', detail = `${c.detail}${c.id === item.defaultChoiceId ? '. This happens if you do not answer' : ''}`;
-      return h`<button type="button" class="o-choice" data-testid="inbox-choice-${c.id}" data-tip="${detail}" aria-description="${detail}" ${off(c.cost > 0 && c.cost > b.cash)} ${on({ type: 'office/resolveInbox', itemId: item.id, choiceId: c.id })}>
+      const effect = EFFECTS[item.kind]?.[c.id], tone = effect?.[2] ?? 'plain', detail = `${c.detail}${c.id === item.defaultChoiceId ? '. This happens if you do not answer' : ''}`;
+      return h`<button type="button" class="o-choice ${tone === 'bad' ? 'no' : tone === 'plain' ? 'meh' : ''}" data-testid="inbox-choice-${c.id}" data-tip="${detail}" aria-description="${detail}" ${off(c.cost > 0 && c.cost > b.cash)} ${on({ type: 'office/resolveInbox', itemId: item.id, choiceId: c.id })}>
         ${effect ? h`<span class="o-effect ${tone}" aria-hidden="true">${glyph(effect[0])}<i>${effect[1]}</i></span>` : ''}<b>${c.label}</b><span class="num">${c.cost > 0 ? `${money(c.cost)}${WEEKLY.includes(c.id) ? '/wk' : ''}` : NOTES[`${item.kind}:${c.id}`] ?? 'Free'}</span></button>`;
     })}</div></article>`;
 }

@@ -29,7 +29,9 @@ export type UiCommand =
   | { type: 'ui/buyPiece'; kind: FurnitureKind }
   | { type: 'ui/turn' }
   | { type: 'ui/sell' }
-  | { type: 'ui/putDown' };
+  | { type: 'ui/putDown' }
+  /** One step along the shelves of the shop. */
+  | { type: 'ui/roll'; by: number };
 export type Command = Action | UiCommand;
 
 export interface Bought { what: Extract<GameEvent, { type: 'purchase' }>['what']; id: string; name: string; art: Html; gain: string }
@@ -58,11 +60,13 @@ export interface UiState {
   wide: boolean;
   /** Bought since the last report. */
   working: Bought[];
+  /** First-week pointers that were followed. */
+  seen: Partial<Record<'floor' | 'team' | 'barista', boolean>>;
   /** Why the last click was refused. Cleared when the piece moves. */
   refusal: string | null;
 }
 export const createUiState = (): UiState => ({
   tab: 'shop', closed: true, branchId: null, site: null, buyCount: 1, confirm: null, open: {}, trend: 'profit',
-  reportBranch: null, loan: 5000, fresh: [], pick: null, peek: null, tool: null, refusal: null, trip: 0, wide: false, working: [],
+  reportBranch: null, loan: 5000, fresh: [], pick: null, peek: null, tool: null, refusal: null, trip: 0, wide: false, working: [], seen: {},
 });
 export interface ViewContext { state: Readonly<GameState>; ui: UiState }

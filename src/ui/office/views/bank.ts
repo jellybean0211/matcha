@@ -1,10 +1,10 @@
 /** Raising capital: borrow at the bank desk, or sell a part of the company on the sofa beside it. */
 import { CURRENCY, INVESTOR, MONEY } from '../../../data';
 import type { BusinessState } from '../../../contract';
-import { buyBackPrice, companyValue, investorShare, sharePrice } from '../../../selectors';
+import { buyBackPrice, companyValue, investorShare, likelyDividend, loanPayment, sharePrice } from '../../../selectors';
 import { bankArt, shareArt } from '../art';
 import { h, type Html, on } from '../html';
-import { loanPayment, money, percent } from '../model';
+import { money, percent } from '../model';
 import { button, stranger, talk } from '../parts';
 import type { ViewContext } from '../uiState';
 
@@ -25,7 +25,7 @@ function investor(b: BusinessState): Html {
   const share = investorShare(b), value = companyValue(b), price = sharePrice(b), back = buyBackPrice(b), full = share + INVESTOR.slice > INVESTOR.most + 1e-9;
   const line = value === null ? (share ? 'No profit, no price. Let us wait.' : `Show me ${INVESTOR.history} weeks with a profit.`) : full ? 'That is all I want. The rest is yours.' : share ? 'Good company. I would buy more.' : 'I pay now. You share the profit.';
   return h`<div class="o-investor" data-testid="investor" data-share="${share}">${talk({ look: stranger('investor'), name: 'Investor', mood: value === null ? 'worried' : 'happy', line })}
-    <div class="o-shares">${shareArt(share)}<dl><div><dt>You own</dt><dd class="num">${percent(1 - share)}</dd></div><div><dt>Company value</dt><dd class="num">${value === null ? '?' : money(value)}</dd></div>${b.investor?.paid ? h`<div><dt>Paid out so far</dt><dd class="num">${money(b.investor.paid)}</dd></div>` : ''}</dl></div>
-    <p>${share ? h`${percent(share)} of each week's profit goes to the investor.` : h`No instalments. ${percent(INVESTOR.slice)} of each week's profit goes to them.`}</p>
+    <div class="o-shares">${shareArt(share)}<dl><div><dt>You own</dt><dd class="num">${percent(1 - share)}</dd></div><div data-tip="${INVESTOR.weeks} weeks of your usual profit, plus your cash"><dt>Company value</dt><dd class="num">${value === null ? '?' : money(value)}</dd></div>${b.investor?.paid ? h`<div><dt>Paid out so far</dt><dd class="num">${money(b.investor.paid)}</dd></div>` : ''}</dl></div>
+    <p>${share ? h`${percent(share)} of each week's profit goes to the investor: about ${money(likelyDividend(b, share))} a week now.` : h`No instalments. ${percent(INVESTOR.slice)} of each week's profit goes to them${value === null ? '' : h`: about ${money(likelyDividend(b, INVESTOR.slice))} a week now, more as you grow`}.`}</p>
     <footer>${share ? button(h`Buy all back <span class="num">${value === null ? '' : money(back)}</span>`, { type: 'office/buyBackShares' }, { small: true, disabled: value === null || b.cash < back, id: 'buy-shares' }) : ''}${full ? '' : button(h`Sell ${percent(INVESTOR.slice)} <span class="num">${value === null ? '' : `+${money(price)}`}</span>`, { type: 'office/sellShares' }, { kind: 'primary', disabled: value === null, id: 'sell-shares' })}</footer></div>`;
 }

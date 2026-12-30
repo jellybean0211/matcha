@@ -6,7 +6,7 @@ import { ambienceOf, defaultLayout } from '../../floor';
 import { randomLook, randomName, staffLook } from '../../looks';
 import { nextRandom } from '../../rng';
 import {
-  baristaSkill, branchCost, branchId, branchQuality, districtMultiplier, emptyCapex, homeBranch, matchaStockId, menuFor, missingRoles, orderWeight, ownedCapex, policiesFor,
+  baristaSkill, branchCost, branchId, branchQuality, districtMultiplier, emptyCapex, homeBranch, matchaStockId, menuFor, missingRoles, orderWeight, ownedCapex, policiesFor, priceMultiplier,
   seasonOf, stockOnHand, wageFor, zeroStock,
 } from '../../selectors';
 
@@ -73,14 +73,13 @@ export function createSetup(state: GameState): ShiftSetup {
   const branch = homeBranch(b);
   const season = seasonOf(b.week);
   const { menu, soldOut } = menuFor(b, branch);
-  const multiplier = districtMultiplier(branch.district);
   const by = <K extends string, V>(keys: readonly K[], fn: (k: K) => V) => Object.fromEntries(keys.map((k) => [k, fn(k)])) as Record<K, V>;
   return {
     seed: Math.floor(nextRandom(b) * 2 ** 31), week: b.week, branchId: branch.id, district: branch.district, season, weather: b.weather,
     grandOpening: branch.status === 'pending', customerCount: SHIFT.baseCustomers, menu, soldOut,
     orderWeights: by(menu, (d) => orderWeight(d, season)),
     typeWeights: by(Object.keys(CUSTOMER_TYPES) as (keyof typeof CUSTOMER_TYPES)[], (t) => CUSTOMER_TYPES[t].weight),
-    prices: by(DRINK_IDS, (d) => RECIPES[d].price * multiplier),
+    prices: by(DRINK_IDS, (d) => RECIPES[d].price * priceMultiplier(branch.district)),
     stock: by(STOCK_IDS, (id) => stockOnHand(branch, id, b.week) / ORDERS_PER_CUSTOMER),
     matchaStock: matchaStockId(policiesFor(b, branch.district)), qualityBonus: 0, baristaSkill: baristaSkill(b), upgrades: [...b.upgrades],
     staff: branch.staff.filter((s) => !s.absent).map(({ id, name, role, skill, speed, morale, look }) => ({ id, name, role, skill, speed, morale, look })),

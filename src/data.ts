@@ -120,8 +120,8 @@ export const MONEY = {
 /** What the price of a new cafe pays for. The deposit is the landlord's and utilities' share. */
 export const BRANCH_CAPEX = { renovation: 0.5, deposit: 0.3, equipment: 0.2 } as const;
 
-/** The company is worth this many weeks of recent profit. Buying shares back costs `premium` times the price. */
-export const INVESTOR = { slice: 0.1, most: 0.4, weeks: 14, history: 3, premium: 1.25 } as const;
+/** The company is worth its cash and this many weeks of profit, averaged over `smooth` weeks. Buying shares back costs `premium` times the price. */
+export const INVESTOR = { slice: 0.1, most: 0.4, weeks: 26, history: 3, smooth: 5, premium: 1.25 } as const;
 export const STAFF_PER_BRANCH = 3;
 export const ROLES: StaffRole[] = ['till', 'floor', 'wash'];
 export const ROLE_NAMES: Record<StaffRole, string> = { till: 'Orders', floor: 'Tables', wash: 'Washing up' };
@@ -180,7 +180,7 @@ export const PERK = { guests: 0.08, minCafes: 5 } as const;
 export const HELP = { cost: 850, skill: 0.05, morale: 0.2, stars: 0.2 } as const;
 
 export const EMPIRE = {
-  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 7000, costGrowth: 1.56, multiplierStep: 0.05,
+  goal: 100, districts: 10, sitesPerDistrict: 10, firstCost: 7000, costGrowth: 1.71, multiplierStep: 0.05, spendStep: 0.13,
   ramp: [0.95, 1, 1], grandOpeningQuality: 0.7, houseWeight: 0.6, skillWeight: 0.4, standardShifts: 3,
   /** Serving a smaller share of the guests than this lowers what a shift counts for. */
   fullShiftServed: 0.5,
@@ -188,15 +188,15 @@ export const EMPIRE = {
 } as const;
 /** `accent` and `walls` give each district its own street palette. */
 export const DISTRICTS: { id: number; name: string; blurb: string; accent: number; walls: number[] }[] = [
-  { id: 1, name: 'TTDI', blurb: 'Terrace houses and a leafy park', accent: 0xc8553d, walls: [0xa63d2f, 0xc9a26b, 0xc78a2c, 0x4d6a85, 0x2f5a41] },
-  { id: 2, name: 'Desa ParkCity', blurb: 'Townhouses by the water', accent: 0x3f88a5, walls: [0x3f6f8c, 0xd9c7a0, 0x8f3b32, 0x5f7f78, 0xb87b4b] },
-  { id: 3, name: 'Petaling Street', blurb: 'Old shophouses and red lanterns', accent: 0xd8432f, walls: [0x6b3a2e, 0x8a5a3c, 0xc4a06a, 0x3d3a38, 0x7c2f2a] },
-  { id: 4, name: 'Petaling Jaya', blurb: 'Libraries, bikes and late essays', accent: 0x4b7f52, walls: [0x8b4a38, 0xb99b73, 0x5d6f57, 0x9c6b45, 0x6e7884] },
-  { id: 5, name: 'Chow Kit', blurb: 'Stalls, produce and crowds', accent: 0xe0a030, walls: [0xd0902f, 0xb5523a, 0x5a7d4a, 0xe0c892, 0x4c6c80] },
+  { id: 1, name: 'TTDI', blurb: 'Terrace houses and a leafy park', accent: 0xc8553d, walls: [0xf0b93f, 0x6fb7a8, 0xef8f7a, 0x7fb2dc, 0xf3e6c4] },
+  { id: 2, name: 'Desa ParkCity', blurb: 'Townhouses by the water', accent: 0x3f88a5, walls: [0x74b3cf, 0xf1ddb0, 0xe28a64, 0x8cc3ae, 0xf0bd6c] },
+  { id: 3, name: 'Petaling Street', blurb: 'Old shophouses and red lanterns', accent: 0xd8432f, walls: [0xd8644a, 0xe7b75f, 0x5f9f92, 0xf0d9b0, 0xb9574a] },
+  { id: 4, name: 'Petaling Jaya', blurb: 'Libraries, bikes and late essays', accent: 0x4b7f52, walls: [0xe2bd8c, 0x8fb67c, 0xd98a64, 0xf1e4c6, 0x86acc2] },
+  { id: 5, name: 'Chow Kit', blurb: 'Stalls, produce and crowds', accent: 0xe0a030, walls: [0xf0a93a, 0xe0705a, 0x76ad62, 0xf3dca2, 0x5f9cb8] },
   { id: 6, name: 'Port Klang', blurb: 'Warehouses, cranes and sea air', accent: 0x2f6f9f, walls: [0x34566f, 0xa8442f, 0x8c969c, 0xd8d2c0, 0x3f7a74] },
-  { id: 7, name: 'Bukit Bintang', blurb: 'Neon, shows and late crowds', accent: 0xb3365b, walls: [0x7a2f45, 0xc99a4e, 0x4a3f66, 0xa34a3a, 0x2f4a5f] },
+  { id: 7, name: 'Bukit Bintang', blurb: 'Neon, shows and late crowds', accent: 0xb3365b, walls: [0xb5476a, 0xe0ad55, 0x6f5fa0, 0xd0654f, 0x4a7f9f] },
   { id: 8, name: 'Mont Kiara', blurb: 'Pastel fronts and garden condos', accent: 0xe58fa5, walls: [0xe3b8a5, 0xa9c3a2, 0xe6d6a8, 0x9db7c9, 0xc98f84] },
-  { id: 9, name: 'KL Sentral', blurb: 'Arches, trains and commuters', accent: 0xe07b2c, walls: [0x7d3b2f, 0x596570, 0xb8864e, 0x8e8a80, 0x3b5260] },
+  { id: 9, name: 'KL Sentral', blurb: 'Arches, trains and commuters', accent: 0xe07b2c, walls: [0xcf6a4c, 0x7f95a5, 0xe0aa66, 0xd8d0be, 0x5f8a9c] },
   { id: 10, name: 'KLCC', blurb: 'Glass, steel and serious rent', accent: 0x5fc0c8, walls: [0x3d4c5c, 0x8fa3b0, 0xc8c2b4, 0x2d3640, 0x6a7f8c] },
 ];
 

@@ -11,6 +11,13 @@ export class CameraRig {
   private t = 1;
   private current: CameraAnchor | null = null;
 
+  /** Pixels the picture is slid left and up. */
+  readonly pan = { x: 0, y: 0 };
+  private readonly panGoal = { x: 0, y: 0 };
+  slide(x: number, y: number, cut: boolean): void {
+    Object.assign(this.panGoal, { x, y });
+    if (cut) Object.assign(this.pan, { x, y });
+  }
   /** `cut` jumps, for moves between the street scene and the map scene. */
   go(anchor: CameraAnchor, cut: boolean): void {
     if (anchor === this.current) return;
@@ -33,6 +40,10 @@ export class CameraRig {
     camera.position.copy(now.position);
     camera.fov = now.fov;
     camera.aspect = window.innerWidth / window.innerHeight;
+    const k2 = 1 - Math.exp(-7 * dt);
+    this.pan.x += (this.panGoal.x - this.pan.x) * k2;
+    this.pan.y += (this.panGoal.y - this.pan.y) * k2;
+    camera.setViewOffset(window.innerWidth, window.innerHeight, this.pan.x, this.pan.y, window.innerWidth, window.innerHeight);
     camera.updateProjectionMatrix();
     camera.lookAt(now.target);
     camera.updateMatrixWorld();

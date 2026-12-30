@@ -29,12 +29,14 @@ requests for   the team works,      P&L, reviews,     closes after
 money wait     you watch or spend   what went wrong   10 s
 ```
 
-- The first week waits for you. After that every pause counts down in real seconds. You can hold it.
+- The first week waits for you. After that every pause counts down in real seconds. The stop button on the card halts it. While you are there with a menu or a choice open, the week neither opens nor closes.
 - Speed is 1×, 2×, 4× or 8×.
 - What you buy while the cafe is open counts from the next week.
 
 - A year is 52 weeks: four seasons of 13 weeks.
 - Starting cash is RM17,000. A bank loan of up to RM17,000 is available at 12% a year, repaid over 26 weeks.
+- An investor buys the company in slices of 10%, at most 40%, after 3 weeks of history with a profit. The company is worth its cash plus 26 weeks of profit, averaged over 5 weeks. The investor gets that share of every profitable week. Buying back costs 1.25 times the price.
+- A full star jar waits for a tap. Untouched, the team empties it a little later.
 - A second branch needs two profitable weeks first. Landlords want proof.
 - Two weeks in a row with negative cash force a sale of your newest branch at half its cost. With only one branch left, the run ends.
 
@@ -82,8 +84,9 @@ The city has 10 districts with 10 branch sites each. You fill one district befor
 
 | Rule | Value |
 |---|---|
-| Cost of a branch | RM7,000 × 1.56^(district − 1). About RM383,000 in district 10. Opening stock is included |
+| Cost of a branch | RM7,000 × 1.71^(district − 1). About RM875,000 in district 10. A cafe there earns its price back within a year. Opening stock is included |
 | District multiplier | 1.0 in district 1, +0.05 per district, 1.45 in district 10 |
+| Drink prices | District multiplier × (1 + 0.13 per district), so guests in the dear districts carry the dear sites |
 | Opening ramp | 80% of normal demand in week 1, 90% in week 2, then 100% |
 | Branch drink quality | 60% house standard + 40% staff skill |
 | House standard | The head barista's average drink quality over the last 3 weeks, 0–1 |
@@ -164,7 +167,11 @@ The shift is played in a tilted, third-person view into the cafe. The roof and t
 The room is the menu. There is no dashboard.
 
 - Click a floor tile to build there, a piece to move, turn or sell it, a person to promote, raise or fire them, an empty role to hire. The head barista leads to courses, looks and the team.
-- Every menu has its own design: market stall, chalkboard, storeroom, phone, ledger, bank desk, street directory, pinboard, mirror, desk of résumés.
+- Every menu has its own design: market stall, chalkboard, wooden storeroom, phone, scrapbook, bank desk, the city itself with signposts, cork board, mirror beside the real barista, desk of résumés.
+- The picture slides so that what you clicked stays clear of its buttons. A click beside a menu, its own round button or Esc closes it.
+- In week 1 a hand points at the floor, the team and the barista, one after the other.
+- The menu board opens the menu, the fridge opens the stock.
+- The corner card has four rows of fixed height: time and star jar, doors or bills, next goal, controls. Everything else is behind its dots. The second half of a double click never buys, and the goal button waits 0.6 s after the goal changes.
 - New pieces can be used at once, even while the cafe is open. Tables with guests change after closing.
 - A piece bought in the shop finds its own spot. Selling returns half the price.
 - More seats let more guests order at once. Plants, lamps and other decor add ambience.
@@ -298,12 +305,12 @@ Upgrades help the barista or the room, from the next week.
 
 ## Look
 
-- **City:** one diagonal street with a tilted camera, as in the reference. Brick townhouses, striped awnings, a small park, trees, lamps, parked and moving vehicles, and pedestrians.
+- **City:** one diagonal street with a tilted camera, as in the reference. Pastel shophouses with louvred shutters and a covered five-foot way, tiled roofs, Malay signs, palms, a small park, trees, lamps, parked and moving vehicles, and pedestrians.
 - **Cafe:** matte-black bricks, dark wood, warm windows, matcha-green awning and sign. It is the darkest building on the street, so it stands out by day. Its lights make it stand out by night.
 - **Cameras:** the city map for expansion, a wide street view for prep, and the tilted room view for shifts and decorating.
 - **Day/night:** the sun moves across the shift. Sunset is about 17:30 game time. Street lamps, windows, signs and headlights then switch on.
 - **Seasons:** blossom, dry-season haze, rain and monsoon storms change the street and trees.
-- **UI:** near-black panels, off-white text, matcha green for primary actions and success bands. Red is used only for errors and low patience.
+- **UI:** cream panels with thick dark outlines and chunky lettering (Lilita One, Fredoka). Green buys or helps, gold is special or a risk, blue leads on, red hurts, grey is out of reach.
 - **Audio:** synthesised with Web Audio: whisk, pour, bell, coins, street ambience and a quiet lo-fi loop. It has a mute button.
 
 ## Architecture

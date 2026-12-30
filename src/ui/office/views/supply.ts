@@ -1,6 +1,6 @@
 import type { StockId } from '../../../contract';
 import { DRINK_IDS, ORDERS_PER_CUSTOMER, RECIPES, STOCK, STOCK_IDS, SUPPLIERS, SUPPLIER_IDS } from '../../../data';
-import { canBuyRecipe, contractPrice, districtMultiplier, drinkStockIds, hasSystem, homeBranch, menuFor, policiesFor, stockOnHand, weeklyUse } from '../../../selectors';
+import { canBuyRecipe, contractPrice, drinkStockIds, hasSystem, homeBranch, menuFor, policiesFor, priceMultiplier, stockOnHand, weeklyUse } from '../../../selectors';
 import { effectChip, glyph, stockArt, supplierArt } from '../art';
 import { h, type Html } from '../html';
 import { type Cover, contractFor, coverOf, gradeSwapCost, money, percent, policyAction, shownBranch } from '../model';
@@ -21,7 +21,7 @@ export function supplyView(view: ViewContext): Html {
       const coming = incoming.map((o) => `${qtyText(o.qty)} ${o.late ? 'late, ' : ''}in week ${o.arrivesWeek}`).join('; ');
       return tile({ id: `stock-${item}`, name: STOCK[item].name.replace(/^Matcha, (.*) grade$/, 'Matcha $1').replace('Cups and packaging', 'Cups'), art: stockArt(item), state: cover.shortNow ? 'out' : undefined,
         detail: `${qtyText(cover.onHand)} in stock. ${coming ? `On the way: ${coming}` : 'Nothing on the way'}`,
-        chips: incoming.length ? effectChip('truck', late ? 'Late' : `wk ${incoming[0].arrivesWeek}`, late ? 'bad' : 'plain') : '', end: coverText(cover, b.week, STOCK[item].shelfWeeks === 1) });
+        chips: incoming.length ? effectChip('truck', late ? 'Late' : `wk ${incoming[0].arrivesWeek}`, late ? 'bad' : 'plain') : '', end: coverText(cover, b.week) });
     })}</div>`)}
     ${hasSystem(b, 'suppliers') ? section('Supplier', h`<div class="o-tiles">${SUPPLIER_IDS.map((id) => {
       const s = SUPPLIERS[id], active = b.policies.supplier === id, price = Math.round((s.price - 1) * 100), leaf = Math.round(s.quality * 100);
@@ -37,23 +37,23 @@ export function supplyView(view: ViewContext): Html {
 function menuSection({ state }: ViewContext): Html {
   const b = state.business, home = homeBranch(b), { menu } = menuFor(b, home), policies = policiesFor(b, home.district);
   return section('Drinks', h`<div class="o-tiles">${DRINK_IDS.map((id) => {
-    const r = RECIPES[id], owned = b.recipes.includes(id), available = menu.includes(id), check = canBuyRecipe(b, id), price = money(r.price * districtMultiplier(home.district));
-    const missing = drinkStockIds(id, policies).filter((s) => stockOnHand(home, s, b.week) < ORDERS_PER_CUSTOMER), names = missing.map((s) => STOCK[s].name.toLowerCase()).join(', ');
-    const out = owned && !available;
+    const r = RECIPES[id], owned = b.recipes.includes(id), available = menu.includes(id), check = canBuyRecipe(b, id), price = money(r.price * priceMultiplier(home.district));
+    // Milk and berries come fresh on the morning the doors open.
+    const missing = drinkStockIds(id, policies).filter((s) => stockOnHand(home, s, b.week) < ORDERS_PER_CUSTOMER && (state.phase === 'shift' || STOCK[s].leadWeeks > 0)), names = missing.map((s) => STOCK[s].name.toLowerCase()).join(', ');
+    const out = owned && !available && missing.length > 0;
     return tile({
       id, name: r.name, art: drinkArt(id), state: out ? 'out' : owned ? 'owned' : undefined,
       detail: `Sells for ${price}${out ? `. Sold out: ${names}` : !owned && names ? `. Your team orders ${names}` : ''}${!owned && !check.ok && r.unlockCost <= b.cash ? `. ${check.reason}` : ''}`,
       chips: out ? h`<span class="o-chip bad">${missing.map((s) => stockArt(s))}<b>Sold out</b></span>` : effectChip('coin', price),
-      end: r.unlockWeek > b.week ? h`<span class="o-soon" data-tip="Joins the menu by itself, for free">${glyph('clock')}Week ${r.unlockWeek}</span>` : owned ? h`<i data-testid="menu-${id}" data-available="${available ? 'true' : 'false'}"></i>` : priceButton(r.unlockCost, b.cash, { type: 'office/buyRecipe', drink: id }, { id: `buy-recipe-${id}`, disabled: !check.ok }),
+      end: r.unlockWeek > b.week ? h`<span class="o-soon" data-tip="Joins the menu by itself, for free">${glyph('clock')}Week ${r.unlockWeek}</span>` : owned ? h`<i data-testid="menu-${id}" data-available="${out ? 'false' : 'true'}"></i>` : priceButton(r.unlockCost, b.cash, { type: 'office/buyRecipe', drink: id }, { id: `buy-recipe-${id}`, disabled: !check.ok }),
     });
   })}</div>`);
 }
-/** Four blocks: a week of stock each. */
-function coverText(c: Cover, week: number, perishable: boolean): Html {
+/** A tag on the shelf: how many weeks it lasts. */
+function coverText(c: Cover, week: number): Html {
   const left = c.shortNow ? 0 : c.runsOut === null ? 12 : c.runsOut - week;
   const text = !c.use ? 'Not used' : c.shortNow ? 'Short this week' : c.runsOut === null ? 'Lasts 12 weeks or more' : left === 1 ? 'Lasts this week' : `Lasts ${left} weeks`;
-  const tone = c.shortNow ? 'bad' : left <= 1 && !perishable && c.use ? 'warn' : '';
-  return h`<span class="o-cover ${tone}" role="img" aria-label="${text}" data-tip="${text}">${[0, 1, 2, 3].map((i) => h`<i class="${c.use && i < left ? 'on' : ''}"></i>`)}</span>`;
+  return h`<span class="o-cover ${c.shortNow ? 'bad' : !c.use ? 'off' : ''}" role="img" aria-label="${text}" data-tip="${text}">${!c.use ? '–' : c.shortNow ? 'Low' : `${Math.max(1, left)}${c.runsOut === null ? '+' : ''} wk`}</span>`;
 }
 function gradeSection({ state }: ViewContext): Html {
   const b = state.business, now = b.policies.matchaGrade;

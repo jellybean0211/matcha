@@ -65,7 +65,7 @@ export function createMap(ctx: WorldContext): WorldModule {
       shadows = milestones.sync(business.milestones, !wasFresh) || shadows;
       shadows = paint(state, dt, view.season, { season: view.season }) || shadows;
       fresh = false;
-      shadows = sites.update(state.view.selectedSite, view.time, dt) || shadows;
+      shadows = sites.update(state.view.selectedSite, view.time, dt, camera === 'flyover') || shadows;
       shadows = milestones.update(view.night, view.time, dt) || shadows;
       traffic.update(view.time, business.branches.length, business.milestones.includes(50));
       waterMaterial.color.set(view.season === 'monsoon' ? 0x6f8f7a : 0x2f86a8).multiplyScalar(1 - view.night * 0.6);
@@ -77,8 +77,8 @@ export function createMap(ctx: WorldContext): WorldModule {
       if (camera === 'flyover') {
         flyover.update(dt);
         nextRocket -= dt;
-        if (flyover.done && nextRocket <= 0 && business.branches.length >= EMPIRE.goal) {
-          nextRocket = 0.45 + Math.random() * 0.5;
+        if (nextRocket <= 0 && business.branches.length >= EMPIRE.goal) {
+          nextRocket = (flyover.done ? 0.35 : 0.7) + Math.random() * 0.5;
           const base = SITES[Math.floor(Math.random() * SITES.length)].position;
           sparks.burst(new THREE.Vector3(base.x, 24 + Math.random() * 12, base.z - 6), 90, [FIREWORK[Math.floor(Math.random() * FIREWORK.length)], 0xffffff], 15, 1.7, true);
         }

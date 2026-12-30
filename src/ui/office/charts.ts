@@ -25,11 +25,13 @@ function frame(points: Point[], lo: number, hi: number, label: string, format: (
     ${points.length > 1 ? h`<text x="${x(points.length - 1)}" y="${H - 4}" text-anchor="middle">${points[points.length - 1].week}</text>` : ''}
     ${points.map((p, i) => h`<rect class="hit" x="${x(i) - step / 2}" y="0" width="${step}" height="${H - BOTTOM}" data-tip="Week ${p.week}: ${format === shortMoney ? money(p.value) : format(p.value)}"/>`)}</svg>`;
 }
+/** Every week is a pile of coins. A week with a loss digs a red hole. */
 export function barChart(points: Point[], label: string, size?: Size): Html {
   const values = points.map((p) => p.value);
   return frame(points, Math.min(0, ...values), Math.max(0, ...values) || 1, label, shortMoney, (x, y, step) => {
-    const w = Math.min(18, Math.max(2, step - 2));
-    return h`${points.map((p, i) => h`<rect class="${p.value < 0 ? 'loss' : 'gain'}" x="${x(i) - w / 2}" width="${w}" y="${Math.min(y(p.value), y(0))}" height="${Math.max(1, Math.abs(y(p.value) - y(0)))}" rx="${Math.min(4, w / 3)}"/>`)}`;
+    const w = Math.min(30, Math.max(5, step - 3)), lid = w * 0.17, coin = Math.max(5, w * 0.24);
+    const pile = (at: number, top: number, floor: number) => h`<g class="pile"><path d="M${at - w / 2} ${top} V${floor} a${w / 2} ${lid} 0 0 0 ${w} 0 V${top} Z"/>${Array.from({ length: Math.max(0, Math.floor((floor - top) / coin)) }, (_, k) => h`<path class="rim" d="M${at - w / 2} ${(floor - k * coin).toFixed(1)} a${w / 2} ${lid} 0 0 0 ${w} 0"/>`)}<ellipse cx="${at}" cy="${top}" rx="${w / 2}" ry="${lid}"/></g>`;
+    return h`${points.map((p, i) => (p.value < 0 ? h`<rect class="hole" x="${x(i) - w / 2}" width="${w}" y="${y(0)}" height="${Math.max(3, y(p.value) - y(0))}" rx="4"/>` : pile(x(i), Math.min(y(p.value), y(0) - 2), y(0))))}`;
   }, size);
 }
 export function lineChart(points: Point[], label: string, format: (v: number) => string = shortMoney, range?: [number, number], size?: Size): Html {

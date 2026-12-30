@@ -1,13 +1,13 @@
 import type { ActionResult, BusinessState } from '../../contract';
 import { INVESTOR, MONEY, WEEKS_PER_YEAR } from '../../data';
-import { buyBackPrice, companyValue, fail, formatMoney, investorShare, OK, sharePrice } from '../../selectors';
+import { buyBackPrice, companyValue, fail, formatMoney, investorShare, loanPayment, OK, sharePrice } from '../../selectors';
 
 const weeklyRate = MONEY.loanRate / WEEKS_PER_YEAR;
 export function takeLoan(b: BusinessState, amount: number): ActionResult {
   if (b.loan) return fail('Repay your loan first.');
   if (!Number.isFinite(amount) || amount < 100 || amount > MONEY.loanMax) return fail(`The bank lends between ${formatMoney(100)} and ${formatMoney(MONEY.loanMax)}.`);
   b.cash += amount;
-  b.loan = { principal: amount, balance: amount, weeklyPayment: (amount * weeklyRate) / (1 - (1 + weeklyRate) ** -MONEY.loanWeeks), weeksLeft: MONEY.loanWeeks };
+  b.loan = { principal: amount, balance: amount, weeklyPayment: loanPayment(amount), weeksLeft: MONEY.loanWeeks };
   return OK;
 }
 export function repayLoan(b: BusinessState): ActionResult {

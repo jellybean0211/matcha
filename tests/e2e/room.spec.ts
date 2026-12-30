@@ -133,7 +133,7 @@ test('an investor pays for a slice of the company and gets that slice of each pr
   await page.getByTestId('open-bank').click();
   await page.getByTestId('sell-shares').click();
   let { business: b } = await state(page);
-  expect(b.cash).toBe(9000 + 2800);
+  expect(b.cash, '26 weeks of profit and the cash, a tenth of it').toBe(9000 + 6100);
   expect(b.investor).toEqual({ share: 0.1, paid: 0 });
   await completeShift(page, 0.9);
   ({ business: b } = await state(page));

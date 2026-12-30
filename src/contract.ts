@@ -350,7 +350,7 @@ export interface BusinessState {
   owed?: number;
   /** Open week only. `paid` is already in `cash` before the week closes, `due` is what the week will cost, `share` the part of each sale that is kept,
    * `covered` what the costs already got, `kept` the rest, `others` what the other cafes hand over. */
-  till: { paid: number; sales: number; rated: number[]; visits: number; due: number; share: number; covered: number; kept: number; others: number; chances: number; greeted: number[]; handed: number; known: number } | null;
+  till: { paid: number; sales: number; rated: number[]; visits: number; due: number; share: number; covered: number; kept: number; others: number; chances: number; greeted: number[]; handed: number; known: number; /** Shift time at which the jar became full. */ jarSince?: number } | null;
   /** Somebody at the door with an offer. Gone when the shift clock reaches `until`. */
   chance?: { kind: ChanceKind; until: number } | null;
   /** What an investor owns, and what they were paid so far. */
@@ -562,11 +562,11 @@ export interface GameState {
   /** Owner: main. */
   settings: Settings;
   /** Owner: main. Seconds until the next week opens or the report closes. It waits while held, and while a request is open. */
-  auto: { left: number; held: boolean };
+  auto: { left: number; held: boolean; /** The office UI has a menu or a choice open, so the week neither opens nor closes. */ busy?: boolean };
   /** Owner: main. For the title screen and notices. `notice` is shown by the shell, not by UI modules. */
   boot: { hasSave: boolean; canSave: boolean; notice: string | null };
   /** Owner: main. `selectedSite` is for the map highlight. */
-  view: { camera: ViewId; selectedSite: { district: number; site: number; closeUp?: boolean } | null; ghost: DecorGhost | null };
+  view: { camera: ViewId; selectedSite: { district: number; site: number; closeUp?: boolean } | null; ghost: DecorGhost | null; /** Lights up under the pointer in the room. */ hover?: PickId | null; portrait?: boolean };
   /** Owner: shift sim. null outside the shift phase. */
   shift: ShiftState | null;
   /** Owner: business sim. */
@@ -623,6 +623,7 @@ export type BusinessAction =
   | { type: 'office/buyPerk'; district: number }
   /** The boss waves at a guest. One star each. */
   | { type: 'office/greet'; customerId: number }
+  | { type: 'office/openJar' }
   | { type: 'office/sellBranch'; branchId: string }
   | { type: 'office/takeLoan'; amount: number }
   | { type: 'office/repayLoan' }
@@ -654,6 +655,10 @@ export type BusinessAction =
 export type ShellAction =
   /** Preview while decorating. null clears it. */
   | { type: 'shell/setGhost'; ghost: DecorGhost | null }
+  | { type: 'shell/setHover'; id: PickId | null }
+  | { type: 'shell/setBusy'; busy: boolean }
+  /** The room camera moves in on the head barista. */
+  | { type: 'shell/setPortrait'; on: boolean }
   | { type: 'shell/newGame' }
   | { type: 'shell/continue' }
   | { type: 'shell/setPaused'; paused: boolean }
@@ -705,6 +710,10 @@ export type GameEvent =
   | { type: 'greeted'; customerId: number }
   | { type: 'chanceTaken'; kind: ChanceKind; choice: number }
   | { type: 'tipJar'; cash: number }
+  | { type: 'jarFull' }
+  | { type: 'furnitureSold'; id: string; cash: number }
+  /** A promotion or a raise. */
+  | { type: 'staffCheered'; branchId: string; role: StaffRole; big: boolean }
   | { type: 'branchOpened'; branchId: string; count: number }
   | { type: 'branchSold'; branchId: string; forced: boolean; refund: number }
   | { type: 'grandOpening'; district: number; passed: boolean; quality: number }
@@ -813,6 +822,9 @@ export type PickId =
   | `customer:${number}` | `chore:${number}` | `table:${number}` | `tray:${number}`
   | `item:${VesselId | FinishItemId}` | 'kettle' | 'whisk' | 'bin' | `powder:${PowderId}` | `pour:${PourItemId}`
   | `station:${StationId}` | `cell:${number}:${number}` | `furniture:${string}` | 'player' | `staff:${StaffRole}`
+  | `district:${number}`
+  /** The extra hand of a full roster, the menu board on the wall and the fridge under the bar. */
+  | 'helper' | 'board' | 'fridge'
   | `site:${number}:${number}` | `branch:${string}`;
 export interface WorldContext { renderer: THREE.WebGLRenderer; lowDetail: boolean }
 /**
@@ -836,6 +848,8 @@ export interface UiContext {
   dispatch(action: Action): ActionResult;
   /** CSS pixels. null when no such object exists. */
   project(id: PickId): ScreenPoint | null;
+  /** Slides the picture left and up by this many pixels, so nothing on top hides what matters. Returns the slide on screen right now. */
+  pan(x: number, y: number): { x: number; y: number };
   testMode: boolean;
 }
 /** shift UI exports `createShiftUi`, office UI `createOfficeUi`, each `() => UiModule`. */

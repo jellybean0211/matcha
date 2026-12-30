@@ -5,7 +5,7 @@ import { type ChanceEffect, chanceEffects } from '../../../sim/business/chances'
 import { effectChip } from '../art';
 import { h, type Html, off, on } from '../html';
 import { money } from '../model';
-import { stranger, talk } from '../parts';
+import { face, stranger, talk } from '../parts';
 
 const WORDS: Record<ChanceKind, { who: string; line: string; choices: [string, string] }> = {
   tour: { who: 'Tour guide', line: 'Forty people, one bus, ten minutes!', choices: ['Free samples', 'Full price'] },
@@ -24,12 +24,15 @@ const WORDS: Record<ChanceKind, { who: string; line: string; choices: [string, s
   break: { who: 'Your team', line: 'Boss, can we have a proper lunch?', choices: ['My treat', 'After the rush'] },
 };
 const chips = (e: ChanceEffect): Html => h`${e.cash ? effectChip('coin', `${e.cash > 0 ? '+' : ''}${money(e.cash)}`, e.cash > 0 ? 'good' : 'bad') : ''}${e.jar ? effectChip('jar', `Jar +${e.jar}`, 'good') : ''}${e.stars ? effectChip('star', `Rating +${e.stars.toFixed(2)}`, 'good') : ''}${e.morale ? effectChip(e.morale > 0 ? 'smile' : 'frown', `Mood ${e.morale > 0 ? '+' : '−'}${Math.round(Math.abs(e.morale) * 100)}`, e.morale > 0 ? 'good' : 'bad') : ''}`;
-export function chanceCard(state: Readonly<GameState>): Html | '' {
+export function chanceCard(state: Readonly<GameState>, folded: boolean): Html | '' {
   const { chance } = state.business, s = state.shift;
   if (!chance || !s) return '';
   const words = WORDS[chance.kind], effects = chanceEffects(state.business, chance.kind);
+  const look = stranger(`${chance.kind}-${state.business.week}`), left = h`<span class="o-track"><u style="width:${Math.max(0, ((chance.until - s.time) / CHANCES.stay) * 100).toFixed(1)}%"></u></span>`;
+  // Beside an open menu a visitor is one line, so news has room and nothing covers the menu.
+  if (folded) return h`<button type="button" class="o-knock panel" data-testid="chance-folded" data-key="knock" ${on({ type: 'ui/close' })}>${face(look)}<span><b>${words.who}</b><small>At the door. Tap to answer</small>${left}</span></button>`;
   return h`<article class="o-chance panel" data-testid="chance" data-key="chance-${chance.kind}" data-kind="${chance.kind}">
-    ${talk({ look: stranger(`${chance.kind}-${state.business.week}`), name: words.who, mood: 'happy', line: words.line })}
-    <div class="o-choices">${words.choices.map((label, i) => h`<button type="button" class="o-choice" data-testid="chance-${i}" ${off(-(effects[i].cash ?? 0) > state.business.cash)} ${on({ type: 'office/takeChance', choice: i })}><b>${label}</b><span>${chips(effects[i])}</span></button>`)}</div>
-    <span class="o-track"><u style="width:${Math.max(0, ((chance.until - s.time) / CHANCES.stay) * 100).toFixed(1)}%"></u></span></article>`;
+    ${talk({ look, name: words.who, mood: 'happy', line: words.line })}
+    <div class="o-choices">${words.choices.map((label, i) => h`<button type="button" class="o-choice ${i ? 'meh' : ''}" data-testid="chance-${i}" ${off(-(effects[i].cash ?? 0) > state.business.cash)} ${on({ type: 'office/takeChance', choice: i })}><b>${label}</b><span>${chips(effects[i])}</span></button>`)}</div>
+    ${left}</article>`;
 }

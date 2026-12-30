@@ -98,9 +98,9 @@ export async function answer(page: Page, optionId: string): Promise<void> {
   expect(dialogue!.options.map((o) => o.id)).toContain(optionId);
   expect((await dispatch(page, { type: 'shift/reply', dialogueId: dialogue!.id, optionId })).ok).toBe(true);
 }
-/** `staff` and `look` hang on the head barista, `bank` on the cash. */
+/** `look` hangs on the head barista, `bank` on the cash. */
 export async function openPanel(page: Page, panel: string): Promise<void> {
-  if (panel === 'staff' || panel === 'look') {
+  if (panel === 'look') {
     await clickObject(page, 'player');
     await page.getByTestId(`dock-${panel}`).click();
   } else await page.getByTestId(panel === 'bank' ? 'open-bank' : `tab-${panel}`).click();

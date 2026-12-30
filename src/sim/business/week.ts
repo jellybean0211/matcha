@@ -1,7 +1,7 @@
 /** One week of trade at one branch. */
 import type { Branch, BranchReport, BusinessState, DrinkId, PnL, Policies, ShiftResult, StockId } from '../../contract';
 import { MONEY, ORDERS_PER_CUSTOMER, QUALITY, RECIPES, SEASONS, SHIFT, STOCK_IDS } from '../../data';
-import { branchQuality, clamp, districtMultiplier, drinkStockIds, emptyPnL, matchaStockId, missingRoles, orderWeight, policiesFor, pnlTotal, seasonOf, stockOnHand } from '../../selectors';
+import { branchQuality, clamp, districtMultiplier, drinkStockIds, emptyPnL, matchaStockId, missingRoles, orderWeight, policiesFor, pnlTotal, priceMultiplier, seasonOf, stockOnHand } from '../../selectors';
 import { addPnL, books, paidEntries } from './books';
 import { demandFactors, totalDemand } from './demand';
 import { spread } from './dice';
@@ -82,7 +82,7 @@ export function staffRunWeek(b: BusinessState, branch: Branch): BranchWeek {
   for (const w of weights) {
     if (!w.sold) continue;
     row.orders += w.sold;
-    row.pnl.sales += w.sold * RECIPES[w.drink].price * m;
+    row.pnl.sales += w.sold * RECIPES[w.drink].price * priceMultiplier(branch.district);
     for (const id of w.items) {
       const used = useStock(branch, id, w.sold, b.week);
       row.pnl.ingredients -= used.cost;

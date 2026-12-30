@@ -30,15 +30,15 @@ test('cash only climbs in a good week: each sale covers the costs first, and the
 });
 
 test('a player who follows the glowing card never lands in debt', async ({ page }) => {
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate(async () => {
     const g = window.__game!, lows: number[] = [], drops: number[] = [];
     let before = 0;
     for (let week = 1; week <= 7; week++) {
-      const buy = () => { for (let i = 0; i < 4; i++) { const el = document.querySelector<HTMLButtonElement>('[data-testid="step-buy"].btn-primary'); if (!el) break; el.click(); g.step(0.02); } };
+      const buy = async () => { for (let i = 0; i < 4; i++) { const find = () => document.querySelector<HTMLButtonElement>('[data-testid="step-buy"].btn-primary'); for (let k = 0; k < 40 && find()?.disabled; k++) await new Promise((r) => setTimeout(r, 50)); const el = find(); if (!el) break; el.click(); g.step(0.02); } };
       for (const i of g.state().business.inbox) g.dispatch({ type: 'office/resolveInbox', itemId: i.id, choiceId: i.defaultChoiceId });
-      buy();
+      await buy();
       g.dispatch({ type: 'office/startShift' });
-      for (let k = 0; k < 40 && g.state().phase === 'shift'; k++) { g.stepUntil((s) => { if (s.phase === 'shift') before = s.business.cash; return s.phase !== 'shift'; }, 10); if (g.state().phase === 'shift') buy(); }
+      for (let k = 0; k < 40 && g.state().phase === 'shift'; k++) { g.stepUntil((s) => { if (s.phase === 'shift') before = s.business.cash; return s.phase !== 'shift'; }, 10); if (g.state().phase === 'shift') await buy(); }
       const b = g.state().business;
       lows.push(b.cash); drops.push(before - b.cash);
       g.dispatch({ type: 'office/closeReport' });
@@ -207,12 +207,14 @@ test('a struggling cafe can be helped and visited', async ({ page }) => {
   await expect(page.getByTestId('help-branch')).toHaveCount(0);
   expect((await state(page)).business.branches[1]).toMatchObject({ health: 'green' });
   await page.getByTestId('visit-branch').click();
+  await page.getByTestId('visit-branch').click();
   expect((await state(page)).business.homeBranchId).toBe((await state(page)).business.branches[1].id);
 });
 
 test('something small is for sale while the next cafe is out of reach', async ({ page }) => {
   await prepare(page, "g.edit.growTo(s, 2); g.edit.atWeek(s, 5); s.business.courses = 1; s.business.cash = 1200");
   const before = (await state(page)).business.layout.items.length;
+  await page.getByTestId('card-more').click();
   await page.getByTestId('treat-buy').click();
   expect((await state(page)).business.layout.items).toHaveLength(before + 1);
 });
@@ -263,6 +265,7 @@ test('a hint never hides the card it belongs to', async ({ page }) => {
 test('a district upgrade competes with the next cafe and brings guests to all cafes there', async ({ page }) => {
   await prepare(page, "s = g.fixture('district-full'); s.business.inbox = []");
   const cash = (await state(page)).business.cash;
+  await page.getByTestId('card-more').click();
   await page.getByTestId('perk-buy').click();
   const b = (await state(page)).business;
   expect(b.districts[0].perks).toBe(1);
@@ -286,6 +289,7 @@ test('every new cafe looks different, and a visit goes there at once', async ({ 
   const before = (await state(page)).business.layout.wall;
   await page.getByTestId('tab-city').click();
   await page.getByTestId('site-1-1').click();
+  await page.getByTestId('visit-branch').click();
   await page.getByTestId('visit-branch').click();
   await expect(page.getByTestId('close-panel')).toHaveCount(0);
   await expect(page.getByTestId('cafe-name')).toHaveText('TTDI 2');
@@ -342,8 +346,8 @@ test('a sieve raises the drink quality on screen, and choices show their price',
 });
 
 test('almost enough for a cafe says how much is missing', async ({ page }) => {
-  await prepare(page, "g.edit.growTo(s, 3); g.edit.atWeek(s, 6); s.business.courses = 2; s.business.recipes.push('hojicha-latte'); s.business.cash = 7500");
-  await expect(page.getByTestId('step-buy')).toContainText('RM400 to go');
+  await prepare(page, "g.edit.growTo(s, 3); g.edit.atWeek(s, 6); s.business.courses = 2; s.business.recipes.push('hojicha-latte'); s.business.cash = 6600");
+  await expect(page.getByTestId('next-step')).toContainText('RM400 to go');
 });
 
 test('somebody who may quit is one click away from staying', async ({ page }) => {
@@ -432,6 +436,7 @@ test('the next goal stays in view in the report on a small screen', async ({ pag
 
 test('after guests gave up waiting, the small offer is a faster tool', async ({ page }) => {
   await prepare(page, "s = g.fixture('office-rich'); s.business.inbox = []; s.business.courses = 1; s.business.upgrades = ['sieve']; s.business.recipes.push('hojicha-latte'); s.business.cash = 3000; s.business.layout.items.push({ id: 'f-90', kind: 'table-two', col: 7, row: 7, rot: 0 }); s.business.reports.at(-1).shift.totals.walkedOut = 2");
+  await page.getByTestId('card-more').click();
   await expect(page.getByTestId('treat')).toContainText('Bamboo whisk');
 });
 
