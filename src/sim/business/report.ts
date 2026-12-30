@@ -77,7 +77,7 @@ export function explainCompany(b: BusinessState, company: PnL, before: PnL | und
     const list: ChangeReason[] = [
       { line: 'sales', amount: fresh, text: added.length === 1 ? `Profit of ${added[0].name}.` : `Profit of ${added.length} new cafes.` },
       { line: 'sales', amount: missed, text: left ? (missed < 0 ? `${left.name} misses your head barista.` : `${left.name} does fine alone.`) : '' },
-      { line: 'sales', amount: rest, text: others.length === 1 ? `${others[0].name}. ${others[0].biggestChange && others[0].biggestChange.amount > 0 === rest > 0 ? others[0].biggestChange.text : ''}`.trim() : 'Your other cafes.' },
+      { line: 'sales', amount: rest, text: others.length === 1 ? `${others[0].name}. ${others[0].biggestChange && others[0].biggestChange.amount > 0 === rest > 0 && Math.abs(others[0].biggestChange.amount) > Math.abs(rest) * 0.6 ? others[0].biggestChange.text : ''}`.trim() : 'Your other cafes.' },
       { line: 'tax', amount: tax, text: tax < 0 ? 'More profit means more tax.' : 'Less tax.' },
     ];
     return list.filter((c) => c.amount !== 0);

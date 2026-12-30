@@ -7,10 +7,10 @@ const SPOTS = [[-4.6, 0, 1.5], [-6.7, 0, 1.2], [-4.9, 1.45, 1.4], [-8.7, 0, 1.4]
 export class Parcels {
   readonly group = new THREE.Group();
   private readonly boxes = SPOTS.map(([x, y, z], i) => {
-    const b = new BrickBatch(), w = 1.8 - (y ? 0.35 : 0), ribbon = i % 2 ? 0xe6c25a : 0x9ccb5f;
+    const b = new BrickBatch(), w = 1.8 - (y ? 0.35 : 0), tape = 0xe8d3a8;
     b.block(0, 0, 0, w, 1.4, w * 0.9, { color: 0xc99a62, finish: 'matte' });
-    b.block(0, 0.01, 0, w + 0.04, 1.42, 0.28, { color: ribbon });
-    b.block(0, 0.01, 0, 0.28, 1.42, w * 0.9 + 0.04, { color: ribbon });
+    b.block(0, 0.01, 0, 0.34, 1.42, w * 0.9 + 0.03, { color: tape, finish: 'matte' });
+    b.block(-w * 0.28, 0.25, w * 0.45, 0.42, 0.5, 0.04, { color: 0x6b4a2a, finish: 'matte' });
     const box = b.build({ castShadow: true });
     box.position.set(x, y, z);
     box.rotation.y = (i * 0.37) % 0.5 - 0.2;

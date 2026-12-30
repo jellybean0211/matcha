@@ -51,7 +51,7 @@
 /* News runs down the free lane above the card and never covers a menu. */
 .o-toasts { position: absolute; right: 12px; top: 12px; width: 320px; display: grid; gap: 8px; justify-items: end; pointer-events: none; z-index: 2; }
 .o-root.empty .o-toasts { display: none; }
-.o-root:has(.o-chance, .o-request):not(:has(.o-menu)) .o-toasts { right: 346px; } .o-root:has(.o-request):not(:has(.o-menu)) .o-toasts { right: 446px; }
+.o-root:has(.o-chance, .o-request):not(:has(.o-menu)) .o-toasts { right: 346px; top: 72px; } .o-root:has(.o-request):not(:has(.o-menu)) .o-toasts { right: 446px; }
 .o-root:has(.o-menu) .o-pop.big { position: static; width: auto; margin: 0; display: flex; align-items: center; padding: 8px 14px 8px 8px; text-align: left; } .o-root:has(.o-menu) .o-pop.big :is(.o-art, .o-face) { width: 64px; height: 50px; } .o-root:has(.o-menu) .o-pop.big b { font-size: 20px; } .o-root:has(.o-menu) .o-confetti { display: none; }
 .o-root:has(.m-city) .o-toasts { right: 356px; left: auto; top: auto; bottom: 14px; }
 
@@ -69,6 +69,9 @@
 .o-act .o-glyph { width: 32px; height: 32px; stroke-width: 2.2; filter: drop-shadow(0 2px 0 rgb(42 23 8 / .7)); }
 .o-act.gold { background: var(--amber-face); } .o-act.blue { background: var(--sky-face); } .o-act.bad { background: var(--red-face); }
 .o-act:hover:not([disabled]) { filter: brightness(1.08); transform: translateY(-2px); } .o-act:active:not([disabled]) { transform: translateY(3px); } .o-act[disabled] { background: var(--grey-face); cursor: not-allowed; }
+@media (max-width: 1240px) { .o-request-top { grid-template-columns: minmax(0, 1fr); } .o-request-top > .o-art { display: none; } .o-request .o-talk { grid-template-columns: 76px minmax(0, 1fr); } .o-request .o-speaker .o-face { width: 72px; height: 79px; } }
 @media (max-height: 760px) { .o-corner:has(.o-chance) .o-start { gap: 5px; padding: 9px 12px; } .o-corner:has(.o-chance, .o-request) .o-step { grid-template-rows: 44px 22px 42px; } .o-corner:has(.o-chance) .o-extra { display: none; } .o-corner { max-height: calc(100% - 68px); } }
 /* A big window gets bigger controls. */
-@media (min-width: 1760px) and (min-height: 960px) { .o-corner, .o-nav, .o-top, .o-dock, .o-toasts { zoom: 1.2; } .o-side { left: 118px; right: 424px; } .o-menu { zoom: 1.15; } .o-report { zoom: 1.15; } .o-root > div .m-city .o-deed { zoom: 1.04; } }
+@media (min-width: 1760px) and (min-height: 960px) { .o-corner, .o-nav, .o-top, .o-dock, .o-toasts { zoom: 1.2; } .o-side { left: 118px; right: 424px; } .o-menu:not(.m-city) { zoom: 1.15; } .o-report { zoom: 1.15; } .o-root > div .m-city .o-deed { zoom: 1.04; } }
+.o-gold-coin { width: 26px; height: 26px; border: 3px solid #6b4a10; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3a8, #ffc928 55%, #d6920f); }
+.o-lvl .o-glyph { position: absolute; left: 60px; z-index: 1; width: 17px; height: 17px; color: #fff; stroke-width: 2.2; } .o-lvl { position: relative; } .o-root .o-lvl small { padding-left: 14px; }

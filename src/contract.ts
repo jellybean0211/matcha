@@ -64,7 +64,7 @@ export type ReviewCause =
 
 // ───────────────────────── appearance ─────────────────────────
 export type HairStyle = 'bald' | 'short' | 'side-part' | 'long' | 'bun' | 'ponytail' | 'curly';
-export type HatStyle = 'none' | 'cap' | 'beanie' | 'sunhat';
+export type HatStyle = 'none' | 'cap' | 'beanie' | 'sunhat' | 'tudung';
 export type Expression = 'happy' | 'neutral' | 'worried' | 'angry';
 export type FigurePose = 'idle' | 'walk' | 'wave' | 'angry' | 'sit' | 'hold' | 'phone' | 'work';
 /** Colours are 0xRRGGBB. A null accessory is absent. */

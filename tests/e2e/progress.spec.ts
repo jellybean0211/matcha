@@ -207,7 +207,6 @@ test('a struggling cafe can be helped and visited', async ({ page }) => {
   await expect(page.getByTestId('help-branch')).toHaveCount(0);
   expect((await state(page)).business.branches[1]).toMatchObject({ health: 'green' });
   await page.getByTestId('visit-branch').click();
-  await page.getByTestId('visit-branch').click();
   expect((await state(page)).business.homeBranchId).toBe((await state(page)).business.branches[1].id);
 });
 
@@ -281,7 +280,7 @@ test('something new is shown where it is, not below the fold', async ({ page }) 
   await completeShift(page, 0.8);
   await page.getByTestId('close-report').click();
   await openPanel(page, 'staff');
-  await expect(page.getByTestId('policy-roster-full')).toBeInViewport();
+  await expect(page.getByTestId('policy-pay-market')).toBeInViewport();
 });
 
 test('every new cafe looks different, and a visit goes there at once', async ({ page }) => {
@@ -289,7 +288,6 @@ test('every new cafe looks different, and a visit goes there at once', async ({ 
   const before = (await state(page)).business.layout.wall;
   await page.getByTestId('tab-city').click();
   await page.getByTestId('site-1-1').click();
-  await page.getByTestId('visit-branch').click();
   await page.getByTestId('visit-branch').click();
   await expect(page.getByTestId('close-panel')).toHaveCount(0);
   await expect(page.getByTestId('cafe-name')).toHaveText('TTDI 2');
@@ -331,7 +329,7 @@ test('saying hi to a guest adds one star, once', async ({ page }) => {
   await expect.poll(jar).toBe(before + 1);
   await page.mouse.click(at!.x, at!.y - 20);
   expect(await jar()).toBe(before + 1);
-  await expect(page.locator('.o-hello')).toBeVisible();
+  await expect(page.locator('.o-hello').first()).toBeVisible();
 });
 
 test('a sieve raises the drink quality on screen, and choices show their price', async ({ page }) => {

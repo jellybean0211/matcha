@@ -82,6 +82,11 @@ function makeParts(): Record<Part, { geometry: THREE.BufferGeometry; finish: Fin
     'hair-bun': g(hair['hair-bun']), 'hair-ponytail': g(hair['hair-ponytail']), 'hair-curly': g(hair['hair-curly']),
     'hat-cap': g(mergeParts([dome(1.17, Math.PI / 2, -0.12, 0.26, 0.82), oval(0.72, 0.07, 0.55).rotateX(0.12).translate(0, HEAD_MID + 0.38, 1.22), oval(0.12, 0.07, 0.12, 8).translate(0, HEAD_MID + 1.22, 0)])),
     'hat-beanie': g(mergeParts([dome(1.15, Math.PI / 2, -0.12, 0.3, 0.92), normalize(new THREE.TorusGeometry(1.1, 0.15, 8, 26).rotateX(Math.PI / 2 - 0.12)).translate(0, HEAD_MID + 0.34, 0), oval(0.27, 0.27, 0.27, 10).translate(0, HEAD_MID + 1.46, -0.14)])),
+    'hat-tudung': g(mergeParts([
+      dome(R * 1.13, Math.PI * 0.6, -0.55, 0), oval(1.02, 1.02, 0.62, 20).translate(0, HEAD_MID - 0.12, -0.5),
+      normalize(new THREE.TorusGeometry(0.93, 0.17, 10, 30).rotateX(-0.16)).translate(0, HEAD_MID + 0.02, 0.36),
+      oval(0.86, 0.36, 0.66, 18).translate(0, HEAD_MID - 0.98, 0.1), oval(0.6, 0.42, 0.3, 14).translate(0, HEAD_MID - 1.24, 0.42),
+    ])),
     'hat-sunhat': g(mergeParts([dome(1.13, Math.PI / 2, -0.1, 0.3, 0.8), oval(1.8, 0.07, 1.8, 28).rotateX(-0.1).translate(0, HEAD_MID + 0.38, 0)])),
   };
 }
@@ -213,7 +218,7 @@ export class MinifigCrowd {
       put('shine', body, SHINE);
       put('blush', body, BLUSH);
       if (look.hat !== 'none') put(`hat-${look.hat}`, body, look.hatColor);
-      if (look.hair !== 'bald') {
+      if (look.hair !== 'bald' && look.hat !== 'tudung') {
         // Buns and curls would poke through a hat.
         const hair = look.hat === 'none' ? look.hair : look.hair === 'long' || look.hair === 'ponytail' ? 'long' : 'short';
         put(`hair-${hair}`, body, look.hairColor);

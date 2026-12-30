@@ -67,6 +67,6 @@ export interface UiState {
 }
 export const createUiState = (): UiState => ({
   tab: 'shop', closed: true, branchId: null, site: null, buyCount: 1, confirm: null, open: {}, trend: 'profit',
-  reportBranch: null, loan: 5000, fresh: [], pick: null, peek: null, tool: null, refusal: null, trip: 0, wide: false, working: [], seen: {},
+  reportBranch: null, loan: 0, fresh: [], pick: null, peek: null, tool: null, refusal: null, trip: 0, wide: false, working: [], seen: {},
 });
 export interface ViewContext { state: Readonly<GameState>; ui: UiState }

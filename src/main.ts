@@ -257,6 +257,7 @@ function boot(pipeline: Pipeline): void {
   function present(dt: number, draw = true): void {
     if (!state.clock.paused) realTime += dt;
     view = makeView(state, realTime, testMode);
+    if (view.camera === 'map') view = { ...view, night: Math.min(view.night, 0.35), hour: Math.min(view.hour, 17) };
     setNight(view.night);
     streetScene.environmentIntensity = mapScene.environmentIntensity = 0.42 - view.night * 0.3;
     const worldDt = state.clock.paused ? 0 : dt;

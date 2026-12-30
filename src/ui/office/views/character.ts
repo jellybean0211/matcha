@@ -4,7 +4,7 @@ import { h, type Html, on } from '../html';
 import { face } from '../parts';
 
 const HAIR: [HairStyle, string][] = [['short', 'Short'], ['side-part', 'Side part'], ['long', 'Long'], ['bun', 'Bun'], ['ponytail', 'Ponytail'], ['curly', 'Curly'], ['bald', 'Bald']];
-const HATS: [HatStyle, string][] = [['none', 'None'], ['cap', 'Cap'], ['beanie', 'Beanie'], ['sunhat', 'Sun hat']];
+const HATS: [HatStyle, string][] = [['none', 'None'], ['cap', 'Cap'], ['beanie', 'Beanie'], ['sunhat', 'Sun hat'], ['tudung', 'Tudung']];
 type Swatch = [number | null, string];
 const SKIN: Swatch[] = SKINS.map((color, i) => [color, `Skin ${i + 1}`]);
 const HAIR_COLORS: Swatch[] = [[0x1c1714, 'Black'], [0x3b2417, 'Dark brown'], [0x6b4021, 'Brown'], [0xb5762f, 'Copper'], [0xe0bd62, 'Blond'], [0x9a9a9a, 'Grey'], [0x8c2f1c, 'Red'], [0x6fa547, 'Matcha']];

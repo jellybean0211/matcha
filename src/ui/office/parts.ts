@@ -1,7 +1,8 @@
 /** Small building blocks used by several office screens. */
-import type { Branch, BusinessState, DrinkId, MinifigLook } from '../../contract';
+import type { Branch, BusinessState, DrinkId, Expression, MinifigLook } from '../../contract';
 import { DISTRICTS, RECIPES } from '../../data';
 import { randomLook } from '../../looks';
+import { photo, portrait } from '../../render/photos';
 import { makeRandom } from '../../rng';
 import { emptyArt, glyph, type GlyphId } from './art';
 import { h, type Html, off, on, type Part } from './html';
@@ -13,7 +14,7 @@ export const num = (v: Part): Html => h`<span class="num">${v}</span>`;
 export const stars = (value: number): Html =>
   h`<span class="o-stars" role="img" aria-label="${value.toFixed(1)} of 5 stars"><i style="width:${(value / 5) * 100}%">★★★★★</i>★★★★★</span>`;
 export const bar = (value: number, label: string, low = 0.4, icon?: GlyphId): Html =>
-  h`<span class="o-bar ${value < low ? 'low' : ''}" role="img" aria-label="${label} ${percent(value)}" data-tip="${label} ${percent(value)}"><b>${icon ? glyph(icon) : label}</b><i><u style="width:${percent(Math.min(1, Math.max(0, value)))}"></u></i><em class="num">${Math.round(value * 100)}</em></span>`;
+  h`<span class="o-bar ${value < low ? 'low' : ''}" role="img" aria-label="${label} ${percent(value)}" data-tip="${label} ${percent(value)}"><b>${icon ? glyph(icon) : ''}<span>${label}</span></b><i><u style="width:${percent(Math.min(1, Math.max(0, value)))}"></u></i><em class="num">${Math.round(value * 100)}</em></span>`;
 export interface Choice { label: string; command: Command; active: boolean; id?: string; detail?: string; disabled?: boolean; art?: Html; chips?: Html | '' }
 export const segmented = (name: string, choices: Choice[]): Html =>
   h`<div class="o-seg ${choices.some((c) => c.art) ? 'art' : ''}" role="group" aria-label="${name}">${choices.map((c) =>
@@ -22,7 +23,7 @@ export interface ButtonOptions { kind?: 'primary' | 'ghost' | 'plain' | 'gold' |
 export const button = (label: Part, command: Command, o: ButtonOptions = {}): Html =>
   h`<button type="button" class="btn ${o.kind && o.kind !== 'plain' ? `btn-${o.kind}` : ''} ${o.small ? 'o-small' : ''}" ${o.id ? h`data-testid="${o.id}"` : ''} ${o.title ? h`title="${o.title}"` : ''} ${off(!!o.disabled)} ${on(command)}>${label}</button>`;
 /** Two clicks for things that cannot be undone. */
-export const confirmButton = (armed: string | null, key: string, label: string, sure: string, command: Command, o: ButtonOptions = {}): Html =>
+export const confirmButton = (armed: string | null, key: string, label: Part, sure: string, command: Command, o: ButtonOptions = {}): Html =>
   armed === key ? h`<span class="o-armed">${button(sure, command, { ...o, kind: 'plain' })}</span>` : button(label, { type: 'ui/confirm', key }, o);
 export const section = (title: Part, body: Part, aside: Part = ''): Html =>
   h`<section class="o-sec"><header><h3>${title}</h3>${aside ? h`<div class="o-aside">${aside}</div>` : ''}</header>${body}</section>`;
@@ -57,10 +58,16 @@ export function branchPicker(b: BusinessState, selected: string, label: string, 
 }
 
 const HATS: Record<Exclude<MinifigLook['hat'], 'none'>, string> = {
-  cap: 'M5 13 Q6 1 20 1 Q34 1 35 13 Q40 14 39 17 Q29 13 5 15 Z', beanie: 'M4 14 Q5 1 20 1 Q35 1 36 14 Q20 9 4 14 Z', sunhat: 'M-3 14 Q4 10 7 10 Q9 0 20 0 Q31 0 33 10 Q36 10 43 14 Q20 19 -3 14 Z',
+  cap: 'M5 13 Q6 1 20 1 Q34 1 35 13 Q40 14 39 17 Q29 13 5 15 Z', beanie: 'M4 14 Q5 1 20 1 Q35 1 36 14 Q20 9 4 14 Z', tudung: 'M4 22 Q3 2 20 2 Q37 2 36 22 Q37 34 31 40 Q20 46 9 40 Q3 34 4 22 Z M9 20 Q9 31 20 32 Q31 31 31 20 Q30 9 20 9 Q10 9 9 20 Z', sunhat: 'M-3 14 Q4 10 7 10 Q9 0 20 0 Q31 0 33 10 Q36 10 43 14 Q20 19 -3 14 Z',
 };
 export type Mood = 'happy' | 'worried' | 'sad' | 'angry';
-export const face = (look: MinifigLook, mood: Mood = 'happy'): Html => h`<svg class="o-face" viewBox="0 0 40 44" data-look="${look.skin}-${look.hair}" aria-hidden="true"><path d="M9 44 Q11 32 20 32 Q29 32 31 44 Z" fill="${hex(look.top)}"/>${look.apron !== null ? h`<path d="M14 44 L15 34 H25 L26 44 Z" fill="${hex(look.apron)}"/>` : ''}${head(look, mood)}</svg>`;
+const EXPRESSIONS: Record<Mood, Expression> = { happy: 'happy', worried: 'worried', sad: 'worried', angry: 'angry' };
+/** A portrait of the figure that walks the room. The drawing only stands in while it is being taken. */
+export function face(look: MinifigLook, mood: Mood = 'happy'): Html {
+  const url = portrait(look, EXPRESSIONS[mood]);
+  if (url) return h`<svg class="o-face" viewBox="0 0 40 44" data-look="${look.skin}-${look.hair}" aria-hidden="true"><image href="${url}" width="40" height="44"/></svg>`;
+  return h`<svg class="o-face" viewBox="0 0 40 44" data-look="${look.skin}-${look.hair}" aria-hidden="true"><path d="M9 44 Q11 32 20 32 Q29 32 31 44 Z" fill="${hex(look.top)}"/>${look.apron !== null ? h`<path d="M14 44 L15 34 H25 L26 44 Z" fill="${hex(look.apron)}"/>` : ''}${head(look, mood)}</svg>`;
+}
 const MOUTHS: Record<Mood, string> = { happy: 'M17 26 Q20 29 23 26', worried: 'M17.500 27.500 Q19 26 20 27.200 T22.500 27', sad: 'M17 28.500 Q20 25.500 23 28.500', angry: 'M17 28 H23' };
 const BROWS: Record<Mood, string> = { happy: '', worried: 'M12 16.500 L16.500 15 M28 16.500 L23.500 15', sad: 'M12 17 L16.500 14.800 M28 17 L23.500 14.800', angry: 'M12 14.800 L17 17 M28 14.800 L23 17' };
 function head(look: MinifigLook, mood: Mood = 'happy'): Html {
@@ -73,7 +80,7 @@ function head(look: MinifigLook, mood: Mood = 'happy'): Html {
   const eye = (x: number) => h`<ellipse cx="${x}" cy="21" rx="2.200" ry="3.100" fill="#2a1a16"/><circle cx="${x + 0.7}" cy="19.800" r="0.900" fill="#fff"/>`;
   return h`${behind}<circle cx="6.500" cy="21" r="2.400" fill="${skin}"/><circle cx="33.500" cy="21" r="2.400" fill="${skin}"/><ellipse cx="20" cy="19.500" rx="13.500" ry="13" fill="${skin}"/>
     <ellipse cx="11" cy="25" rx="2.400" ry="1.300" fill="#ee7f7c" opacity=".7"/><ellipse cx="29" cy="25" rx="2.400" ry="1.300" fill="#ee7f7c" opacity=".7"/>${eye(14.5)}${eye(25.5)}
-    <path d="${MOUTHS[mood]}" fill="none" stroke="#2a1a16" stroke-width="1.300" stroke-linecap="round"/>${fringe}${BROWS[mood] ? h`<path d="${BROWS[mood]}" fill="none" stroke="#2a1a16" stroke-width="1.500" stroke-linecap="round"/>` : ''}${look.hat === 'none' ? '' : h`<path d="${HATS[look.hat]}" fill="${hex(look.hatColor)}"/>`}`;
+    <path d="${MOUTHS[mood]}" fill="none" stroke="#2a1a16" stroke-width="1.300" stroke-linecap="round"/>${fringe}${BROWS[mood] ? h`<path d="${BROWS[mood]}" fill="none" stroke="#2a1a16" stroke-width="1.500" stroke-linecap="round"/>` : ''}${look.hat === 'none' ? '' : h`<path fill-rule="evenodd" d="${HATS[look.hat]}" fill="${hex(look.hatColor)}"/>`}`;
 }
 const LIQUID: Record<DrinkId, string[]> = {
   usucha: ['#7fae3f'], 'matcha-latte': ['#a9c77b', '#e9e6d2'], 'iced-matcha-latte': ['#7fae3f', '#ece9da'], 'hojicha-latte': ['#a9713f', '#dcc3a0'],
@@ -85,6 +92,8 @@ const GARNISH: Partial<Record<DrinkId, Html>> = {
   'hojicha-latte': h`<path d="M22 19 Q16 15 22 12 Q28 15 22 19 Z" fill="#6b4021"/>`, 'iced-matcha-latte': h`<path d="M28 20 L33 0" stroke="#d8b27c" stroke-width="2" stroke-linecap="round"/>`,
 };
 export function drinkArt(id: DrinkId): Html {
+  const url = photo(id);
+  if (url) return h`<svg class="o-drink" viewBox="12 0 72 64" aria-hidden="true"><image href="${url}" width="96" height="64"/></svg>`;
   const layers = LIQUID[id], vessel = RECIPES[id].steps[0];
   const shape = vessel.kind === 'vessel' && vessel.item === 'bowl' ? 'M5 16 H43 Q42 36 30 38 H18 Q6 36 5 16 Z' : vessel.kind === 'vessel' && vessel.item === 'cup' ? 'M10 11 H36 V32 Q36 38 30 38 H16 Q10 38 10 32 Z' : 'M13 6 H35 L32 40 H16 Z';
   const top = shape.startsWith('M5') ? 18 : shape.startsWith('M10') ? 14 : 10, step = (40 - top) / layers.length;

@@ -17,7 +17,7 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `run-card`, `run-status`, `clock` | Corner card: countdown before the doors open, then the time of day |
 | `card-more`, `till` | Unfolds takings, guests, mood, news, `perk` and `treat` |
 | `see-report` | The week is over behind an open menu: closes the menu and shows the report |
-| `next-step`, `step-buy`, `step-wait` | The one thing to save for. `data-step` names it, `step-buy` buys it in one click (gold when little is left after it, disabled for 0.6 s after a change), `step-wait` shows the condition that is still open in `data-have` |
+| `next-step`, `step-buy`, `step-wait` | The one thing to save for. `data-step` names it, `step-buy` buys it in one click (gold when little is left after it, disabled for 1.1 s after a change), `step-wait` shows the condition that is still open in `data-have` |
 | `chance`, `chance-0`, `chance-1`, `chance-folded` | Open week: somebody at the door with two offers, one line while a menu is open. Off in tests while `eventChance` is 0, unless `chances` is set |
 | `go-request` | Closes the menu to show the open request |
 | `cash-flow` | Weekly report: cash when the doors closed and now, in `data-before` and `data-after` |
@@ -34,7 +34,7 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `tip-jar` | Stars from guests in `data-have`. Enabled when full: a tap pays out |
 | `expected-guests` | Guests to expect this week, in `data-value` |
 | `hold-week`, `hold-report` | Stop or release the countdown |
-| `hint` | First-week pointer, `data-step` is `floor`, `team` or `barista` |
+| `hint` | Pointer for beginners: `data-step` is `floor` or `barista` in week 1, `team` in week 3 |
 | `speed-1`, `speed-2`, `speed-4`, `speed-8`, `pause` | Pace |
 | `cash`, `close-panel` | Header cash, folds the panel away |
 | `buy-course` | The next barista course. Click the head barista |

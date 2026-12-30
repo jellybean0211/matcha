@@ -178,6 +178,7 @@ export class Sites {
   update(selected: { district: number; site: number; closeUp?: boolean } | null, time: number, dt: number, party = false): boolean {
     let moving = false;
     this.beacons.visible = !selected?.closeUp && !party;
+    this.kerbs.group.visible = !party;
     this.marker.visible = this.markerIndex >= 0 && !selected?.closeUp;
     for (let i = 0; i < N; i++) {
       const s = this.sites[i];

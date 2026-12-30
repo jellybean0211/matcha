@@ -1,7 +1,7 @@
 /** Prepared states for tests and for building one module without the others. Load with ?fixture=<name>. */
 import type { Customer, CustomerStage, DrinkId, GameState, PnL, Review, ShiftState, StockId, WeeklyReport } from './contract';
 import { EMPIRE, METERS, RECIPES, SHIFT, STOCK, STOCK_IDS, SYSTEM_UNLOCKS } from './data';
-import { randomLook, randomName, staffLook } from './looks';
+import { randomLook, randomName, newColleague } from './looks';
 import { makeRandom } from './rng';
 import { emptyPnL, homeBranch, meterBand, ownedCapex, pnlTotal, seasonOf } from './selectors';
 import { createBranch, createBusinessState, createLot, createSetup, newId } from './sim/business/factory';
@@ -77,7 +77,7 @@ function fillOffice(state: GameState): void {
   const rand = makeRandom(state.seed + 5);
   b.reviews = [0, 1, 2, 3].map((i) => sampleReview(state, i));
   b.applicants = [0, 1, 2].map((i) => ({
-    id: newId(b, 'a'), name: randomName(rand), look: staffLook(rand), skill: 0.4 + i * 0.15, speed: 0.5 + rand() * 0.3, wage: 435 + i * 25,
+    id: newId(b, 'a'), ...newColleague(rand), skill: 0.4 + i * 0.15, speed: 0.5 + rand() * 0.3, wage: 435 + i * 25,
     note: ['Quick, a bit clumsy.', 'Worked at a bakery.', 'Calm with angry customers.'][i], expiresWeek: b.week + 2,
   }));
   b.inbox = [

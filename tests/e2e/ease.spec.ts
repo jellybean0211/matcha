@@ -89,13 +89,12 @@ test('a new player is shown what can be clicked', async ({ page }) => {
   await clickObject(page, 'cell:6:6');
   await expect(hint).toBeHidden();
   await page.keyboard.press('Escape');
-  await expect(hint).toHaveAttribute('data-step', 'team');
-  await clickObject(page, 'staff:floor');
-  await page.keyboard.press('Escape');
   await expect(hint).toHaveAttribute('data-step', 'barista');
   await clickObject(page, 'player');
   await page.keyboard.press('Escape');
   await expect(hint).toBeHidden();
+  await prepare(page, 'g.edit.atWeek(s, 3)');
+  await expect(hint).toHaveAttribute('data-step', 'team');
 });
 
 test('a tile lights up under the pointer, and a tile that must stay free says so', async ({ page }) => {
@@ -225,4 +224,27 @@ test('the reasons in the report add up to the change they explain', async ({ pag
   const shown = await page.locator('.o-moved [data-value]').evaluateAll((all) => all.map((x) => Number(x.getAttribute('data-value'))));
   const [before, now] = (await state(page)).business.reports.slice(-2);
   expect(Math.abs(shown.reduce((s, v) => s + v, 0) - (now.profit - before.profit))).toBeLessThan(5);
+});
+
+test('a fast second click never answers, sells or signs something that just appeared', async ({ page }) => {
+  await prepare(page, "s = g.fixture('office-rich')");
+  const before = (await state(page)).business.inbox.length;
+  const at = await box(page, 'inbox-choice-agree');
+  for (let i = 0; i < 2; i++) await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+  expect((await state(page)).business.inbox, 'only the first visitor got an answer').toHaveLength(before - 1);
+  await page.getByTestId('open-bank').click();
+  await expect(page.getByTestId('take-loan'), 'no amount is chosen for you').toBeDisabled();
+  await prepare(page, "s = g.fixture('district-full'); s.business.inbox = []; s.business.cash = 90000");
+  await page.getByTestId('tab-city').click();
+  const buy = await box(page, 'buy-site'), cafes = (await state(page)).business.branches.length;
+  for (let i = 0; i < 4; i++) await page.mouse.click(buy.x + buy.width / 2, buy.y + buy.height / 2);
+  expect((await state(page)).business.branches, 'bought once, not sold').toHaveLength(cafes + 1);
+});
+
+test('time can be stopped from the first open week on', async ({ page }) => {
+  await openShift(page);
+  await page.getByTestId('pause').click();
+  await expect(page.getByTestId('pause-overlay')).toBeVisible();
+  await page.mouse.click(200, 200);
+  await expect(page.getByTestId('pause-overlay')).toBeHidden();
 });

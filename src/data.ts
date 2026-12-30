@@ -148,8 +148,8 @@ export const EQUIPMENT: Record<EquipmentKind, { name: string; service: number; r
 
 export const UPGRADES: Record<UpgradeId, { name: string; effect: string; cost: number }> = {
   whisk: { name: 'Bamboo whisk', effect: 'Whisking takes 30% less time', cost: 2600 },
-  sieve: { name: 'Fine sieve', effect: 'Powder comes out right far more often', cost: 2600 },
-  gooseneck: { name: 'Gooseneck kettle', effect: 'Water and milk come out right more often', cost: 4300 },
+  sieve: { name: 'Fine sieve', effect: 'No more lumps', cost: 2600 },
+  gooseneck: { name: 'Gooseneck kettle', effect: 'Steadier pours', cost: 4300 },
   insulated: { name: 'Insulated kettle', effect: 'Less waiting for hot water', cost: 3400 },
   'second-tray': { name: 'Second tray', effect: 'Almost no pause between drinks', cost: 7700 },
   terrace: { name: 'Terrace seats', effect: 'Patience +15%', cost: 6900 },

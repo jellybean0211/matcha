@@ -3,7 +3,7 @@ import {
   CURRENCY, CUSTOMER_TYPES, DEFAULT_POLICIES, DISTRICTS, DRINK_IDS, EMPIRE, EQUIPMENT, MONEY, ORDERS_PER_CUSTOMER, RECIPES, ROLES, SHIFT, STOCK, STOCK_IDS,
 } from '../../data';
 import { ambienceOf, defaultLayout } from '../../floor';
-import { randomLook, randomName, staffLook } from '../../looks';
+import { randomLook, randomName, newColleague } from '../../looks';
 import { nextRandom } from '../../rng';
 import {
   baristaSkill, branchCost, branchId, branchQuality, districtMultiplier, emptyCapex, homeBranch, matchaStockId, menuFor, missingRoles, orderWeight, ownedCapex, policiesFor, priceMultiplier,
@@ -16,7 +16,7 @@ export const newId = (b: Counter, prefix: string): string => `${prefix}-${b.next
 export function createStaff(b: Counter, district: number, role: StaffRole, week: number, skill?: number): Staff {
   const rand = () => nextRandom(b);
   return {
-    id: newId(b, 's'), name: randomName(rand), look: staffLook(rand), role,
+    id: newId(b, 's'), ...newColleague(rand), role,
     skill: skill ?? 0.5 + rand() * 0.2, speed: 0.5 + rand() * 0.3, morale: 0.7 + rand() * 0.1,
     wage: wageFor(district, DEFAULT_POLICIES), hiredWeek: week, settledWeek: week, absent: false,
   };

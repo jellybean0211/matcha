@@ -12,7 +12,7 @@ import type { Command, ViewContext } from '../uiState';
 /** The first click says what is lost, the second one sells. */
 export function sellButton(armed: string | null, id: string, cost: number, command: Command, problem: string | null = null): Html {
   const back = cost * DECOR.resale;
-  return h`<span data-tip="${problem ?? `You get ${money(back)} of ${money(cost)} back`}">${confirmButton(armed, id, 'Sell', `Sell, lose ${money(cost - back)}?`, command, { small: true, id, disabled: !!problem })}</span>`;
+  return h`<span data-tip="${problem ?? `You get ${money(back)} of ${money(cost)} back`}">${confirmButton(armed, id, h`Sell <small class="num">+${money(back)}</small>`, `Sell, lose ${money(cost - back)}?`, command, { small: true, id, disabled: !!problem })}</span>`;
 }
 export function furnitureTile(b: BusinessState, kind: FurnitureKind, armed: string | null): Html {
   const f = FURNITURE[kind], mine = b.layout.items.filter((i) => i.kind === kind).reverse(), spare = mine.find((i) => !layoutProblem(without(b.layout, i.id)));

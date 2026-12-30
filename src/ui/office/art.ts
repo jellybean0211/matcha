@@ -1,6 +1,7 @@
 /** Flat illustrations for the office tabs. Scenes share a 96 × 64 stage, glyphs a 20 × 20 one. */
 import type { CapexLine, EventKind, FloorId, FurnitureKind, ReviewCause, ReviewReply, StockId, SupplierId, UpgradeId, WallId } from '../../contract';
 import { DISTRICTS } from '../../data';
+import { photo } from '../../render/photos';
 import { h, Html } from './html';
 
 const G = '#9ccb5f', DG = '#5f8f35', WOOD = '#d8b27c', DW = '#8a5f3a', CREAM = '#f1efe6', STEEL = '#b9c3bf', DS = '#6d7874', K = '#4a5650', DK = '#333d38', GOLD = '#e6c25a', RED = '#d9485a', BLUE = '#8fc6dc', DB = '#4d86a8', PINK = '#ec9fb2', SKIN = '#e3ab80', BROWN = '#a9713f';
@@ -34,9 +35,11 @@ const phone = (screen: string) => shade(48, 18) + rect(33, 5, 30, 54, DK, 5) + r
 const starShape = (x: number, y: number, s: number, color = GOLD) => move(x, y, s, fill('M0 -10 L2.900 -3.200 L10 -2.700 L4.600 2 L6.300 9 L0 5.200 L-6.300 9 L-4.600 2 L-10 -2.700 L-2.900 -3.200 Z', color));
 
 const scene = (body: string): Html => new Html(`<svg class="o-scene" viewBox="0 0 96 64" aria-hidden="true">${body}</svg>`);
+/** The photo of the real model once it is taken, the drawing until then. */
+const pictured = (id: Parameters<typeof photo>[0], drawing: Html): Html => { const url = photo(id); return url ? new Html(`<svg class="o-scene" viewBox="0 0 96 64" aria-hidden="true"><image href="${url}" width="96" height="64"/></svg>`) : drawing; };
 const scenes = <T extends string>(set: Record<T, string>) => (id: T): Html => scene(set[id]);
 
-export const upgradeArt = scenes<UpgradeId>({
+const upgradeDrawing = scenes<UpgradeId>({
   whisk: shade(48, 22) + fill('M38 28 Q31 46 34 57 H62 Q65 46 58 28 Z', '#e8cf9f') + line('M40 30 Q35 46 38 57 M44 30 Q42 46 43 57 M48 30 V57 M52 30 Q54 46 53 57 M56 30 Q61 46 58 57', DW, 1.2) + rect(38, 6, 20, 20, WOOD, 4) + rect(38, 13, 20, 2, '#b58a50') + rect(37, 25, 22, 5, DG, 2),
   sieve: line('M66 22 H88', WOOD, 6) + fill('M18 22 H68 Q64 42 43 42 Q22 42 18 22 Z', STEEL) + line('M25 28 H61 M29 34 H57 M32 23 L38 41 M43 23 V42 M54 23 L48 41', DS, 1.1) + oval(43, 22, 25, 5, '#dfe6e2') + oval(43, 22, 21, 3.4, G) + `<g fill="${G}">${[[33, 47], [40, 50], [47, 47], [54, 51], [36, 55], [44, 57], [51, 56]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.700"/>`).join('')}</g>`,
   gooseneck: shade(50, 28) + line('M32 48 Q17 46 19 28 Q20 17 10 18', STEEL, 5) + line('M66 28 Q84 28 80 46 Q78 52 68 50', DW, 5) + kettle(STEEL, DS) + line('M9 23 v8', BLUE, 2.6) + rect(38, 33, 4, 16, 'rgb(255 255 255 / .4)', 2),
@@ -52,7 +55,7 @@ export const courseArt = (index: number): Html => scene([
   `<clipPath id="uji"><rect width="96" height="64" rx="8"/></clipPath><g clip-path="url(#uji)">` + rect(0, 0, 96, 64, '#bfe0ea') + dot(70, 17, 9, GOLD) + fill('M0 38 Q24 14 50 36 T96 28 V64 H0 Z', '#7aa84a') + fill('M0 50 Q30 34 60 48 T96 44 V64 H0 Z', DG) + line('M4 53 Q30 40 58 53 M10 60 Q36 47 66 60 M62 53 Q78 48 94 52', G, 3.4) + '</g>',
   shade(48, 32) + rect(16, 8, 64, 44, GOLD, 4) + rect(20, 12, 56, 36, CREAM, 2) + line('M32 21 H64 M28 29 H68 M34 36 H52', '#aab0a4', 2.4) + fill('M61 42 l-4 17 l7 -4 l7 4 l-4 -17 Z', RED) + dot(64, 40, 8, RED) + starShape(64, 40, 0.5, CREAM),
 ][index]);
-export const stockArt = scenes<StockId>({
+const stockDrawing = scenes<StockId>({
   'matcha-daily': tin(DG, '#3f6324', leaf(48, 38, 0.95)),
   'matcha-premium': tin('#2b3a33', GOLD, leaf(48, 38, 0.95) + starShape(66, 16, 0.9)),
   hojicha: tin(BROWN, '#6b4021', leaf(48, 38, 0.95, '#8a5f3a')),
@@ -62,7 +65,7 @@ export const stockArt = scenes<StockId>({
   packaging: shade(48, 32) + [28, 48, 68].map((x, i) => move(x, 16 + (i === 1 ? -4 : 2), 1, fill(`M-9 0 H9 L6.500 ${i === 1 ? 46 : 40} H-6.500 Z`, CREAM) + rect(-11, -4, 22, 5, K, 2) + fill('M-8.200 14 H8.200 L7.200 27 H-7.200 Z', G))).join(''),
 });
 const plantPot = (color: string) => fill('M36 42 H60 L57 58 H39 Z', color) + rect(34, 39, 28, 5, color, 2);
-export const furnitureArt = scenes<FurnitureKind>({
+const furnitureDrawing = scenes<FurnitureKind>({
   'table-one': shade(48, 28) + line('M26 24 V57 M26 42 H40 V57', DW, 4) + oval(62, 34, 18, 4.5, WOOD) + line('M62 37 V56 M54 57 H70', K, 4) + cup(62, 20, 0.62),
   'table-two': shade(48, 38) + line('M14 24 V57 M14 42 H27 V57 M82 24 V57 M82 42 H69 V57', DW, 4) + oval(48, 34, 19, 4.5, WOOD) + line('M48 37 V56 M39 57 H57', K, 4) + cup(40, 20, 0.6) + cup(55, 20, 0.6, BROWN),
   'booth-four': shade(48, 42) + `<g>${rect(6, 16, 16, 40, '#3f7040', 5)}${rect(74, 16, 16, 40, '#3f7040', 5)}${rect(5, 13, 18, 4, GOLD, 2)}${rect(73, 13, 18, 4, GOLD, 2)}${rect(12, 38, 22, 18, '#5a9359', 5)}${rect(62, 38, 22, 18, '#5a9359', 5)}</g>` + rect(30, 30, 36, 5, WOOD, 2.5) + line('M48 35 V57', K, 5) + cup(39, 18, 0.6) + cup(55, 18, 0.6),
@@ -224,3 +227,6 @@ const BUILT_ART: Record<CapexLine, Html> = {
   decor: scene(shade(48, 18) + line('M42 42 V8 M49 42 V4 M56 42 V13', DG, 4) + leaf(35, 14, 0.7) + leaf(62, 11, 0.7) + leaf(56, 6, 0.6) + leaf(34, 27, 0.6) + leaf(64, 24, 0.6) + plantPot('#c8553d')),
 };
 export const builtArt = (line: CapexLine): Html => BUILT_ART[line];
+export const upgradeArt = (id: UpgradeId): Html => pictured(id, upgradeDrawing(id));
+export const stockArt = (id: StockId): Html => pictured(`stock-${id}`, stockDrawing(id));
+export const furnitureArt = (id: FurnitureKind): Html => pictured(id, furnitureDrawing(id));

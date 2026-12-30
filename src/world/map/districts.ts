@@ -126,11 +126,24 @@ const DRESS: Record<number, Dress> = {
     });
   },
   10(b, walls, accent) {
-    for (const [x, w, h, c] of [[-11.2, 3.8, 7.6, 0], [-6.8, 3.4, 9.6, 1], [-2.4, 3.6, 8, 3], [6.4, 3.6, 8.6, 0], [10.8, 4, 7.6, 4]] as const) tower(b, x, w, h, walls[c], accent);
-    tower(b, 2.2, 4.2, 10.6, walls[3], accent);
+    for (const [x, w, h, c] of [[-11.2, 3.8, 7.6, 0], [-6.8, 3.4, 9.6, 1], [11.2, 3.6, 7.6, 4]] as const) tower(b, x, w, h, walls[c], accent);
+    for (const x of [-0.6, 4.6]) twin(b, x);
+    b.block(2, 7.4, BACK, 3.6, 0.55, 1.1, { color: 0xc9d4da, finish: 'metal' });
+    for (const s of [-1, 1]) b.block(2 + s * 0.75, 5.5, BACK, 0.18, 2.3, 0.18, { color: 0xc9d4da, finish: 'metal', rot: [0, 0, s * 0.62] });
   },
 };
-export const BOWL_TOWER = { x: 2.2, y: 10.9, z: BACK } as const;
+/** One of the two towers with the bridge between them: ribbed steel that steps in towards a needle. */
+function twin(b: MapBatch, x: number): void {
+  let y = 0;
+  for (const [r, h] of [[1.75, 9], [1.45, 2.6], [1.15, 1.9], [0.8, 1.4], [0.45, 1.1]]) {
+    b.round(x, y, BACK, r, h, { color: 0xb9c6ce, finish: 'metal', segments: 16, flat: true });
+    for (let k = 0.45; k < h - 0.1; k += 0.62) b.round(x, y + k, BACK, r + 0.05, 0.24, { color: k % 1.24 < 0.62 ? 0xe9f3f7 : PALETTE.warmLight, finish: 'window', segments: 16, flat: true });
+    b.round(x, y + h - 0.12, BACK, r + 0.12, 0.14, { color: 0xdfe8ec, segments: 16 });
+    y += h;
+  }
+  b.round(x, y, BACK, 0.12, 2.6, { color: 0xdfe8ec, rTop: 0.03, finish: 'metal', segments: 8 });
+}
+export const BOWL_TOWER = { x: -6.8, y: 9.9, z: BACK } as const;
 function tower(b: MapBatch, x: number, w: number, h: number, color: number, accent: number): void {
   b.block(x, 0, BACK, w, h, 3.6, { color });
   b.block(x, 0, BACK, w + 0.4, 1.3, 4, { color: shade(color, -0.08) });

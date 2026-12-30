@@ -44,7 +44,7 @@ function hand({ state, ui }: ViewContext): Html {
       <div class="o-acts">${act({ id: 'decorate-turn', icon: 'turn', name: 'Turn', price: 'R', tone: 'blue', problem: item && turnInPlace(b, item) === null ? 'No room to turn.' : null, command: { type: 'ui/turn' } })}
       ${item ? sellButton(ui.confirm, 'decorate-sell', f.cost, { type: 'ui/sell' }, layoutProblem(without(b.layout, item.id))) : ''}</div></div>`);
 }
-const bars = (s: Stats): Html => h`<div class="o-bars">${bar(s.skill, 'Skill', 0.4, 'skill')}${bar(s.speed, 'Speed', 0.4, 'speed')}${s.morale === undefined ? '' : bar(s.morale, 'Morale', QUIT_MORALE, s.morale < QUIT_MORALE ? 'frown' : 'smile')}</div>`;
+const bars = (s: Stats): Html => h`<div class="o-bars">${bar(s.skill, 'Skill', 0.4, 'skill')}${bar(s.speed, 'Speed', 0.4, 'speed')}${s.morale === undefined ? '' : bar(s.morale, 'Mood', QUIT_MORALE, s.morale < QUIT_MORALE ? 'frown' : 'smile')}</div>`;
 type Stats = { skill: number; speed: number; morale?: number };
 function member(b: BusinessState, branch: Branch, s: Staff, armed: string | null, open: boolean): Html {
   const level = levelOf(s), fire: Command = { type: 'office/fire', branchId: branch.id, staffId: s.id }, sure = armed === `fire-${s.id}`, who = { branchId: branch.id, staffId: s.id };

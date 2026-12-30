@@ -169,9 +169,10 @@ The room is the menu. There is no dashboard.
 - Click a floor tile to build there, a piece to move, turn or sell it, a person to promote, raise or fire them, an empty role to hire. The head barista leads to courses, looks and the team.
 - Every menu has its own design: market stall, chalkboard, wooden storeroom, phone, scrapbook, bank desk, the city itself with signposts, cork board, mirror beside the real barista, desk of résumés.
 - The picture slides so that what you clicked stays clear of its buttons. A click beside a menu, its own round button or Esc closes it.
-- In week 1 a hand points at the floor, the team and the barista, one after the other.
+- In week 1 a hand points at the floor, then at the barista. In week 3 it points at the team.
+- A button that slides under a resting pointer and costs money sleeps for 0.65 s, so a fast second click never answers something unseen.
 - The menu board opens the menu, the fridge opens the stock.
-- The corner card has four rows of fixed height: time and star jar, doors or bills, next goal, controls. Everything else is behind its dots. The second half of a double click never buys, and the goal button waits 0.6 s after the goal changes.
+- The corner card has four rows of fixed height: time and star jar, doors or bills, next goal, controls. Everything else is behind its dots. The second half of a double click does nothing, and the goal button waits 1.1 s after the goal changes.
 - New pieces can be used at once, even while the cafe is open. Tables with guests change after closing.
 - A piece bought in the shop finds its own spot. Selling returns half the price.
 - More seats let more guests order at once. Plants, lamps and other decor add ambience.

@@ -83,12 +83,12 @@ function park(b: MapBatch): void {
 }
 /** Low houses around the city, so the model has no hard edge. They carry no sites. */
 function suburbs(b: MapBatch): void {
-  const rand = makeRandom(77), walls = [PALETTE.brickRed, PALETTE.tan, PALETTE.ochre, PALETTE.slate, PALETTE.darkGreen, 0xd9c7a0];
+  const rand = makeRandom(77), walls = [0xf0b93f, 0x6fb7a8, 0xef8f7a, 0x7fb2dc, 0xf3e6c4, 0xa9c98a];
   for (let i = 0; i < 26; i++) {
     const x = -57 - Math.floor(i / 9) * 8, z = -46 + (i % 9) * 11.6;
     if ((z > 15 && z < 36) || (i < 9 && z > -36 && z < -14)) continue;
     house(b, x + rand() * 2, z, { w: 3.4 + rand(), d: 3.6, storeys: 2 + Math.floor(rand() * 2), color: pick(walls, rand()), roof: rand() < 0.6 ? 'gable' : 'flat', roofColor: pick([0x9a4a35, 0x4a4f55, 0x6b3a2e], rand()), seed: 700 + i });
-    tree(b, x - 3.4, z + 1.5, 300 + i);
+    if (i % 3) palmTree(b, x - 3.4, z + 1.5, 3.4); else tree(b, x - 3.4, z + 1.5, 300 + i);
   }
   for (let i = 0; i < 9; i++) if (i < 4) house(b, -44 + i * 9.6 + rand() * 2, -58, { w: 4, d: 3.6, storeys: 2, color: pick(walls, rand()), roof: 'gable', roofColor: 0x9a4a35, seed: 740 + i });
 }
@@ -98,6 +98,16 @@ function hills(b: MapBatch): void {
     b.as('grass', () => { for (let i = 0; i < layers; i++) b.round(x + i * 0.6, i * 1.3, z - i * 0.7, r * (1 - i / (layers + 1)), 1.3, { color: shade(0x4c8a3c, -0.02 + i * 0.022), segments: 16, flat: true }); });
   };
   for (const [x, z, r, n] of [[-46, -84, 17, 5], [-14, -96, 22, 6], [62, -98, 20, 5], [-88, -60, 18, 4], [-98, -8, 15, 4], [-90, 60, 20, 4], [96, -104, 16, 4]]) mound(x, z, r, n);
+  // KL Tower on its green hill.
+  b.at(-60, 0, -66, 0, () => {
+    b.as('grass', () => { b.round(0, 0, 0, 9, 2.6, { color: 0x4c8a3c, rTop: 6.5, segments: 18, flat: true }); });
+    b.round(0, 2.6, 0, 1.25, 13, { color: 0xe6e1d4, rTop: 0.8, segments: 16 });
+    b.round(0, 15.6, 0, 1, 1.4, { color: 0xd9d2c0, rTop: 2.5, segments: 18 });
+    b.round(0, 17, 0, 2.6, 1.3, { color: PALETTE.warmLight, finish: 'window', segments: 18 });
+    b.round(0, 18.3, 0, 2.7, 0.5, { color: 0xb5613c, rTop: 2.1, segments: 18 });
+    b.round(0, 18.8, 0, 1.3, 1, { color: 0xe6e1d4, rTop: 0.5, segments: 14 });
+    b.round(0, 19.8, 0, 0.26, 6, { color: 0xd8432f, rTop: 0.05, segments: 8 });
+  });
   for (let i = 0; i < 130; i++) {
     const back = i % 3 !== 0, x = back ? -100 + rand() * 146 : -66 - rand() * 50, z = back ? -64 - rand() * 12 : -50 + rand() * 120;
     if ((z > 17 && z < 33) || (back && x > 6 && x < 58)) continue;

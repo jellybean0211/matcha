@@ -51,6 +51,7 @@ export class PlayerView {
       fig.pose = 'idle';
       fig.expression = 'happy';
     }
+    if (state.view.portrait) { fig.heading = turnTo(fig.heading, Math.PI / 4, damp(10, k)); fig.pose = 'idle'; fig.expression = 'happy'; }
     if (this.joy > 0) {
       this.joy = Math.max(0, this.joy - dt);
       fig.pose = 'wave';

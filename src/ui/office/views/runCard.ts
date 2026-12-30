@@ -17,11 +17,11 @@ export function stepCard(b: GameState['business'], locked = false): Html | '' {
   const s = nextStep(b);
   if (!s) return '';
   const keep = reserve(b, s), short = s.cost - b.cash, can = short <= 0 && !s.wait, ready = can && b.cash >= s.cost + keep, share = clamp(b.cash / s.cost);
-  const word = s.wait ? s.wait.label : short > 0 ? `${money(short)} to go` : ready ? 'You have it!' : `Leaves only ${money(-short)}`;
+  const word = s.wait ? s.wait.label : short > 0 ? `${money(short)} to go` : locked ? 'Bought!' : ready ? 'You can afford it' : `Leaves only ${money(-short)}`;
   return h`<div class="o-step ${ready ? 'ready' : can ? 'risky' : ''}" data-testid="next-step" data-step="${s.id}">
     <span class="o-art">${s.art}</span><div><small>Next goal</small><b>${s.name}</b><small>${s.why}</small></div>
     <span class="o-track" role="img" aria-label="${money(Math.min(b.cash, s.cost))} of ${money(s.cost)}">${s.wait ? h`<span class="o-pips" data-testid="step-wait" data-have="${s.wait.have}" data-tip="${s.wait.why}">${Array.from({ length: s.wait.need }, (_, i) => h`<i class="${i < s.wait!.have ? 'on' : ''}">${glyph(i < s.wait!.have ? 'check' : 'chart')}</i>`)}</span>` : h`<u style="width:${(share * 100).toFixed(1)}%"></u>`}<em>${word}</em></span>
-    <button type="button" class="btn ${ready ? 'btn-primary' : can ? 'btn-gold' : ''} num ${locked ? 'settling' : ''}" data-testid="step-buy" ${off(!can || locked)} ${on(s.command)} ${can && !ready ? h`data-tip="A bad week could take you below zero"` : ''}>${money(s.cost)}</button></div>`;
+    <button type="button" class="btn ${ready ? 'btn-primary' : can ? 'btn-gold' : ''} num ${locked ? 'settling' : ''}" data-testid="step-buy" ${off(!can || locked)} ${on(s.command)} ${can && !ready ? h`data-tip="A bad week could take you below zero"` : ''}>${locked ? h`${glyph('check')}` : h`${s.verb} <span>${money(s.cost)}</span>`}</button></div>`;
 }
 /** A second choice under the big one: a district upgrade, or something small while the big step is out of reach. */
 export function row(t: Step | null, id: 'treat' | 'perk', b: GameState['business']): Html | '' {
@@ -73,12 +73,12 @@ export function runCard(state: Readonly<GameState>, { folded, locked, more }: Ca
   const guests = expectedCustomers(b, home), closed = b.branches.every((x) => x.status === 'closed'), over = s?.status === 'done', stopped = !s && !first && !asks && state.auto.held;
   const minutes = s ? Math.floor((s.hour * 60) / 5) * 5 : 0, clock = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   const wait = Math.max(1, Math.ceil(state.auto.left)), where = findBranch(b, s?.setup.branchId ?? home.id)?.name ?? home.name;
-  const word = over ? 'Closed' : s ? clock : asks ? 'A visitor asks' : closed ? 'Closed this week' : first ? 'Ready to open' : stopped ? 'Time stopped' : folded ? 'Takes its time' : `Opens in ${wait} s`;
+  const word = over ? 'Closed' : s ? clock : asks ? (b.inbox[0].staffId ? 'Your team asks' : 'A visitor asks') : closed ? 'Closed this week' : first ? 'Ready to open' : stopped ? 'Time stopped' : folded ? 'Waits for you' : `Opens in ${wait} s`;
   const time = h`<div class="o-now">${dial(s ? s.time / SHIFT.seconds : first || asks || folded ? 0 : 1 - state.auto.left / AUTO.officeSeconds, word)}<div><small data-testid="cafe-name">${where}</small><strong data-testid="${s ? 'clock' : 'run-status'}">${word}</strong></div>${jar(b)}</div>`;
   const doors = over ? button('See the report', { type: 'ui/close' }, { kind: 'primary', id: 'see-report' }) : s ? costs(b)
-    : asks ? h`${folded ? button('Hear them out', { type: 'ui/close' }, { kind: 'primary', id: 'go-request' }) : ''}${button('Skip', { type: 'office/startShift' }, { kind: 'plain', id: 'start-shift', title: 'Open without an answer' })}` : button('Open now', { type: 'office/startShift' }, { kind: 'primary', id: 'start-shift' });
+    : asks ? h`${folded ? button('Hear them out', { type: 'ui/close' }, { kind: 'primary', id: 'go-request' }) : ''}${button(b.inbox.length > 1 ? 'Skip all' : 'Skip', { type: 'office/startShift' }, { kind: 'plain', id: 'start-shift', title: 'Open without an answer' })}` : button('Open now', { type: 'office/startShift' }, { kind: 'primary', id: 'start-shift' });
   const stop: Command = s ? { type: 'shell/setPaused', paused: true } : { type: 'shell/setAuto', held: !state.auto.held };
-  const controls = h`<div class="o-controls"><button type="button" class="o-key" data-testid="${s ? 'pause' : 'hold-week'}" aria-label="${stopped ? 'Go on' : 'Stop time'}" data-tip="${stopped ? 'Let time run' : 'Stop time'}" ${off(first || asks || over)} ${on(stop)}>${glyph(stopped ? 'play' : 'pause')}</button>
+  const controls = h`<div class="o-controls"><button type="button" class="o-key" data-testid="${s ? 'pause' : 'hold-week'}" aria-label="${stopped ? 'Go on' : 'Stop time'}" data-tip="${stopped ? 'Let time run' : 'Stop time'}" ${off((!s && (first || asks)) || over)} ${on(stop)}>${glyph(stopped ? 'play' : 'pause')}</button>
     <span class="o-speeds" role="group" aria-label="Speed">${SPEEDS.map((v) => h`<button type="button" class="o-key num" data-testid="speed-${v}" aria-pressed="${state.settings.speed === v ? 'true' : 'false'}" ${on({ type: 'shell/setSpeed', speed: v })}>${v}×</button>`)}</span>
     <button type="button" class="o-key" data-testid="card-more" aria-label="${more ? 'Less' : 'More'}" aria-expanded="${more ? 'true' : 'false'}" data-tip="${more ? 'Hide the numbers' : 'Guests, mood, news and small buys'}" ${on({ type: 'ui/toggle', key: 'card', open: !more })}>${glyph(more ? 'down' : 'dots')}</button></div>`;
   const step = nextStep(b), t = s?.totals, lost = t ? t.walkedOut + t.turnedAway : 0;

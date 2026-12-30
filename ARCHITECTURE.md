@@ -49,6 +49,7 @@ office ◄─closeReport─ phase report ◄─ business.finishShift ◄──�
 - Policy fields work before the `policies` system: `pay`, `training`, `roster` once `hiring` is unlocked, `supplier` once `suppliers` is, `matchaGrade` always. `policies` adds the rest and district overrides.
 - `auto.busy` is set by the office UI while a menu or a choice is open. `main` then neither opens nor closes a week, unless the boss is away.
 - `view.hover` and `view.portrait` come from the office UI: the tile under the pointer and the close-up for the mirror. `UiContext.pan` slides the picture; projection and picking follow it.
+- `src/render/photos.ts` takes pictures of the 3D models for the menus, one per frame after the start, and portraits on demand. The drawings in `art.ts` stand in until then.
 - `priceMultiplier` is for what guests pay, `districtMultiplier` for rent, wages and goods.
 - `src/sim/business/finance.ts`: loan and investor. The investor's price and share rules are in `selectors.ts`.
 - `autoOrder`, `autoHire` and `autoService` are always on in play. No screen turns them off; tests do.

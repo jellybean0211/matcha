@@ -19,6 +19,7 @@ export function createShell(dispatch: (a: Action) => void): Shell {
   let muted = false, dismissed = '';
   mute.onclick = () => dispatch({ type: 'shell/setMuted', muted: !muted });
   get('resume').onclick = () => dispatch({ type: 'shell/setPaused', paused: false });
+  pause.onclick = () => dispatch({ type: 'shell/setPaused', paused: false });
   get('notice-close').onclick = () => { dismissed = notice.firstElementChild!.textContent ?? ''; notice.hidden = true; };
   return {
     layer,

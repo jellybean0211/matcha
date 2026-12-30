@@ -2,7 +2,7 @@
 import type { Action, DecorGhost, DrinkId, FurnitureKind, GameEvent, GameState, GridCell, PickId, StaffRole, SystemId, UiContext, UiModule, UpgradeId } from '../../contract';
 import { AUTO, BARISTA, COURSES, DISTRICTS, ORDERS_PER_CUSTOMER, PERK, QUIT_MORALE, RECIPES, ROLE_NAMES, ROLES, STAFF_LEVELS, TOOL_LIFT } from '../../data';
 import { FURNITURE, GRID, sameCell, seatsOf, STAFF_SPOTS } from '../../floor';
-import { branchCost, branchId, findBranch, hasSystem, homeBranch } from '../../selectors';
+import { branchCost, branchId, findBranch, hasSystem, homeBranch, loanPayment } from '../../selectors';
 import { cellUnder, freeSpot, itemAt, itemOf, nextRot, pickUp, previewOf, problemAt, sameGhost, spotAt, targetOf, turnInPlace } from './decor';
 import { h, type Html, patch } from './html';
 import { bestSite, drinkQuality, money } from './model';
@@ -10,7 +10,8 @@ import { face } from './parts';
 import './office.css';
 import './hud.css';
 import './menus.css';
-import { districtArt, glyph, optionArt } from './art';
+import { billArt, districtArt, glyph, optionArt } from './art';
+import { developPhotos } from '../../render/photos';
 import { nextStep } from './steps';
 import { createToasts, toastFor } from './toasts';
 import { type Bought, type Command, createUiState, type Pick, type Tab, type UiState } from './uiState';
@@ -23,13 +24,15 @@ import { reportView } from './views/report';
 import { endingView, gameOverView, titleView } from './views/screens';
 
 /** Money leaves with these, so the second half of a double click must not repeat them. */
-const SPENDS = /^(ui\/(build|buyPiece|batch|sell)|office\/(buy|place|set(Floor|Wall)|sell|take|hire|fire|promote|raise|help|sign|choose))/;
+const SPENDS = /^(ui\/(build|buyPiece|batch|sell)|office\/(buy|place|set(Floor|Wall)|sell|take|hire|fire|promote|raise|help|sign|choose|resolve|startShift|closeReport))/;
+/** Only these may repeat as fast as somebody can click. */
+const REPEATS = /^(shell\/setSpeed|ui\/(roll|buyCount|site|trend))/;
 /** After the goal changes, its button waits this long, or a second tap buys something nobody read. */
-const SETTLE_MS = 600;
+const SETTLE_MS = 1100, CALM_MS = 650, CALM_REACH = 24;
 /** Space kept around what was clicked, and between the room and the things on top of it. */
 const CLEAR = { x: 70, y: 84 } as const;
-/** Shown one after the other in the first week. */
-const HINTS = [{ id: 'floor', at: 'cell:6:6', text: 'Tap the floor to add tables' }, { id: 'team', at: 'staff:floor', text: 'Tap your team to manage them' }, { id: 'barista', at: 'player', text: 'Tap me to learn better drinks' }] as const satisfies { id: string; at: PickId; text: string }[];
+/** Shown one after the other, each in the week from which it leads somewhere. */
+const HINTS = [{ id: 'floor', week: 1, at: 'cell:6:6', text: 'Tap the floor to add tables' }, { id: 'barista', week: 1, at: 'player', text: 'Tap me to learn better drinks' }, { id: 'team', week: 3, at: 'staff:floor', text: 'Tap your team to promote or raise' }] as const satisfies { id: string; week: number; at: PickId; text: string }[];
 const NEWS_TABS: Partial<Record<SystemId, Tab>> = { hiring: 'staff', 'review-replies': 'reviews', suppliers: 'supply', contracts: 'supply' };
 /** Every accepted action saves the game, so long lists are spread over frames. */
 const ACTIONS_PER_FRAME = 5;
@@ -88,7 +91,7 @@ export function createOfficeUi(): UiModule {
   function pointOut(): void {
     point = false;
     const target = root.querySelector<HTMLElement>('.o-mate:has([data-testid="raise-staff"])') ?? root.querySelector<HTMLElement>('.o-body .o-fields, .o-body [data-testid^="tile-supplier"]')?.closest<HTMLElement>('.o-sec');
-    target?.scrollIntoView({ block: target.classList.contains('o-mate') ? 'center' : target.offsetHeight > 360 ? 'start' : 'end' });
+    if (target && !target.closest('.m-staff')) target.scrollIntoView({ block: target.offsetHeight > 360 ? 'start' : 'end' });
     target?.animate([{ background: 'transparent', boxShadow: '0 0 0 12px transparent', borderRadius: '6px' }, { background: 'rgb(156 203 95 / .16)', boxShadow: '0 0 0 12px rgb(156 203 95 / .16)', borderRadius: '6px' }, { background: 'transparent', boxShadow: '0 0 0 12px transparent', borderRadius: '6px' }], { duration: 900, iterations: 2 });
   }
 
@@ -170,6 +173,7 @@ export function createOfficeUi(): UiModule {
       default: {
         const from = findBranch(state.business, state.business.homeBranchId)?.name ?? '';
         if (!send(command).ok) return;
+        if (command.type === 'office/takeLoan') toasts.show({ title: `Loan +${money(command.amount)}`, text: `${money(loanPayment(command.amount))} a week from now on`, art: billArt });
         if (command.type === 'office/chooseBranch' && state.phase === 'office') {
           const to = findBranch(state.business, command.branchId)!;
           ui.closed = true;
@@ -203,14 +207,28 @@ export function createOfficeUi(): UiModule {
   root.addEventListener('click', (e) => {
     const target = element(e)?.closest<HTMLElement>('[data-cmd]');
     quiet = element(e)?.closest<HTMLElement>('[data-tip]') ?? null;
+    resting = true;
     showTip(null);
     const roll = element(e)?.closest<HTMLElement>('[data-roll]');
     if (roll) return run({ type: 'ui/roll', by: Number(roll.dataset.roll) });
     if (!target || target.hasAttribute('disabled')) return;
     const command = JSON.parse(target.dataset.cmd!) as Command;
-    if (e.detail > 1 && SPENDS.test(command.type)) return;
+    if (e.detail > 1 && !REPEATS.test(command.type)) return;
+    clicked = { x: e.clientX, y: e.clientY, at: performance.now(), command: target.dataset.cmd! };
     run(command);
   });
+  /** The last click on a button, and the button that waits because it appeared under it. */
+  let clicked = { x: 0, y: 0, at: -Infinity, command: '' }, calmed: HTMLButtonElement | null = null;
+  /** Whatever slides under a resting pointer and costs money is asleep for a moment, so a fast second click never answers something unseen. */
+  function calm(): void {
+    const fresh = performance.now() - clicked.at < CALM_MS;
+    if (!fresh) { if (calmed) { calmed.classList.remove('settling'); calmed = null; dirty = true; cardIn = 0; } return; }
+    const el = document.elementFromPoint(clicked.x, clicked.y)?.closest<HTMLButtonElement>('button[data-cmd]');
+    if (!el || !root.contains(el) || el.dataset.cmd === clicked.command || (el.disabled && el !== calmed) || !SPENDS.test((JSON.parse(el.dataset.cmd!) as Command).type)) return;
+    calmed = el;
+    el.disabled = true;
+    el.classList.add('settling');
+  }
   root.addEventListener('wheel', (e) => {
     const shelf = element(e)?.closest<HTMLElement>('.o-shelf, .o-strip, .o-resumes');
     if (shelf && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { shelf.scrollLeft += e.deltaY; e.preventDefault(); }
@@ -221,6 +239,8 @@ export function createOfficeUi(): UiModule {
   });
   /** What the pointer rests on, and what was just clicked: a click is an answer, so its hint stays away. */
   let hinted: HTMLElement | null = null, quiet: HTMLElement | null = null;
+  /** Nothing explains itself under a pointer that has not moved since the click. */
+  let resting = false;
   function showTip(text: string | null, x = 0, y = 0, beside = false, below = false, right = false): void {
     tip.hidden = !text;
     if (!text) return;
@@ -240,7 +260,7 @@ export function createOfficeUi(): UiModule {
     hint();
   });
   function hint(): void {
-    if (!hinted?.isConnected || hinted === quiet) return showTip(null);
+    if (!hinted?.isConnected || hinted === quiet || resting) return showTip(null);
     const box = hinted.getBoundingClientRect(), text = hinted.getAttribute('data-tip'), corner = hinted.closest('.o-corner > *');
     if (hinted.closest('.o-top')) { showTip(text, box.left + box.width / 2, box.bottom, false, true); return; }
     const panel = hinted.closest('.o-menu:not(.m-shop, .m-city)');
@@ -275,13 +295,13 @@ export function createOfficeUi(): UiModule {
     const id = pointer && guestAt(pointer);
     if (id !== null && !state.business.till?.greeted.includes(id)) send({ type: 'office/greet', customerId: id });
   }
-  function hello(id: number): void {
+  function hello(id: number, star = true): void {
     const p = ctx.project(`customer:${id}`), guest = state.shift?.customers.find((c) => c.id === id);
     if (!p?.visible || !guest) return;
-    const node = Object.assign(document.createElement('span'), { className: 'o-fly o-hello', textContent: `${guest.name.split(' ')[0]}: ${HELLOS[id % HELLOS.length]}` });
+    const node = Object.assign(document.createElement('span'), { className: 'o-fly o-hello', textContent: `${guest.name.split(' ')[0]}: ${HELLOS[(id + (star ? 0 : 1 + Math.floor(Math.random() * 6))) % HELLOS.length]}` });
     root.append(node);
     node.animate([{ transform: `translate(${p.x}px, ${p.y - 40}px) translate(-50%, 0) scale(.6)`, opacity: 0 }, { transform: `translate(${p.x}px, ${p.y - 62}px) translate(-50%, 0)`, opacity: 1, offset: 0.12 }, { transform: `translate(${p.x}px, ${p.y - 66}px) translate(-50%, 0)`, opacity: 1, offset: 0.85 }, { transform: `translate(${p.x}px, ${p.y - 80}px) translate(-50%, 0)`, opacity: 0 }], { duration: 2200 }).finished.finally(() => node.remove());
-    fly('o-star', '★', `customer:${id}`, '[data-testid="tip-jar"]');
+    if (star) fly('o-star', '★', `customer:${id}`, '[data-testid="tip-jar"]');
   }
   /** Takings of the other cafes drop in under the cash. */
   function bonus(text: string): void {
@@ -290,6 +310,17 @@ export function createOfficeUi(): UiModule {
     const node = Object.assign(document.createElement('span'), { className: 'o-fly o-bonus num', textContent: text });
     root.append(node);
     node.animate([{ transform: `translate(${box.left}px, ${box.bottom + 36}px)`, opacity: 0 }, { transform: `translate(${box.left}px, ${box.bottom + 14}px)`, opacity: 1, offset: 0.15 }, { transform: `translate(${box.left}px, ${box.bottom + 14}px)`, opacity: 1, offset: 0.75 }, { transform: `translate(${box.left}px, ${box.bottom - 6}px) scale(.6)`, opacity: 0 }], { duration: 1900, easing: 'ease-out' }).finished.finally(() => node.remove());
+  }
+  /** The jar empties into the purse, coin by coin. */
+  function pour(cash: number): void {
+    const from = root.querySelector('[data-testid="tip-jar"]')?.getBoundingClientRect(), to = root.querySelector('[data-testid="cash"]')?.getBoundingClientRect();
+    if (!from || !to || !ui.closed) return;
+    for (let i = 0; i < 14; i++) {
+      const node = Object.assign(document.createElement('span'), { className: 'o-fly o-gold-coin' }), x = from.left + 20, y = from.top + 10, side = (Math.random() - 0.5) * 160, up = -60 - Math.random() * 110;
+      root.append(node);
+      node.animate([{ transform: `translate(${x}px, ${y}px) scale(.5)`, opacity: 1 }, { transform: `translate(${x + side}px, ${y + up}px) scale(1.15)`, opacity: 1, offset: 0.35, easing: 'ease-in' }, { transform: `translate(${to.left + 20}px, ${to.top}px) scale(.6)`, opacity: 1 }], { duration: 850 + i * 55, delay: i * 35, easing: 'ease-out', fill: 'backwards' }).finished.finally(() => node.remove());
+    }
+    gain(`+${money(cash)}`, '[data-testid="cash"]');
   }
   /** A gain pops up under the number it changed. */
   function gain(text: string, to: string): void {
@@ -345,6 +376,7 @@ export function createOfficeUi(): UiModule {
   };
   function press(id: PickId | null): void {
     // A click beside an open menu only closes it.
+    if (pointer && performance.now() - clicked.at < CALM_MS / 2 && Math.hypot(pointer.x - clicked.x, pointer.y - clicked.y) < CALM_REACH) return;
     if (!ui.closed) return run({ type: 'ui/close' });
     use(id);
     if (ui.tool || ui.pick) ui.closed = true;
@@ -394,7 +426,7 @@ export function createOfficeUi(): UiModule {
     showTip(ui.tool ? ui.refusal ?? previewOf(state.business, ui.tool).problem : standing ? FURNITURE[standing.kind].name : person ?? (hovered === 'board' ? 'Menu' : hovered === 'fridge' ? 'Stock' : hovered === 'helper' ? 'Extra hands' : null), pointer.x, pointer.y - 8);
   }
   let read = 0;
-  const onMove = (e: PointerEvent) => { if (e.type === 'pointerdown' && ui.trip > 0) { ui.trip = 0; dirty = true; } if (e.target instanceof Element && e.target.closest('.o-menu, .o-dock, .o-desk, .o-report')) read = READING_SECONDS; pointer = e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY } : null; moved = true; };
+  const onMove = (e: PointerEvent) => { if (e.type === 'pointermove' && Math.hypot(e.clientX - clicked.x, e.clientY - clicked.y) > 4) resting = false; if (e.type === 'pointerdown' && ui.trip > 0) { ui.trip = 0; dirty = true; } if (e.target instanceof Element && e.target.closest('.o-menu, .o-dock, .o-desk, .o-report')) read = READING_SECONDS; pointer = e.target instanceof HTMLCanvasElement ? { x: e.clientX, y: e.clientY } : null; moved = true; };
   const running = () => state?.phase === 'office' || state?.phase === 'shift' || state?.phase === 'report';
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape' && inRoom() && (ui.tool || ui.pick)) { if (!e.repeat) run({ type: 'ui/putDown' }); return; }
@@ -458,7 +490,7 @@ export function createOfficeUi(): UiModule {
   }
   /** One pointing hand at a time while everything is new. */
   function placeHint(): void {
-    const b = state.business, fresh = b.week === 1 && !b.history.length && inRoom() && !busy(), next = fresh ? HINTS.find((x) => !ui.seen[x.id]) : undefined;
+    const b = state.business, free = inRoom() && !busy() && !(state.phase === 'office' && b.inbox.length), next = free ? HINTS.find((x) => x.week === b.week && !ui.seen[x.id]) : undefined;
     const at = next && ctx.project(next.at);
     pointerHand.hidden = !at?.visible;
     if (!next || !at?.visible) return;
@@ -550,8 +582,10 @@ export function createOfficeUi(): UiModule {
       if (point) pointOut();
       if (hinted) hint();
       if (next.phase === 'shift' && !onMap() && !ui.tool && pointer) document.querySelector('canvas')!.style.cursor = guestAt(pointer) !== null ? 'pointer' : '';
+      if (developPhotos()) { dirty = true; cardIn = 0; }
       countCash(dt);
       if (inRoom()) decorTip();
+      calm();
       placeBubbles();
       placeHint();
       frameRoom();
@@ -589,6 +623,7 @@ export function createOfficeUi(): UiModule {
         if (whole - kept > 1) fly('o-coin bill', money(whole - kept), `customer:${event.customerId}`, '[data-testid="costs"]', -34);
         if (kept > 1) fly('o-coin', `+${money(kept)}`, `customer:${event.customerId}`, '[data-testid="cash"]', whole - kept > 1 ? 34 : 0);
       }
+      if (event.type === 'tipJar') pour(event.cash);
       if (event.type === 'greeted') hello(event.customerId);
       if (event.type === 'chanceTaken') {
         const e = chanceEffects(next.business, event.kind)[event.choice];
@@ -613,7 +648,10 @@ export function createOfficeUi(): UiModule {
       if (kind === 'hover' && inRoom()) { hovered = id; moved = true; return; }
       if (kind === 'down' && inRoom()) {
         const guest = state.phase === 'shift' && !ui.tool && pointer && id !== 'player' && !id?.startsWith('staff:') ? guestAt(pointer) : null;
-        if (guest !== null && !state.business.till?.greeted.includes(guest)) return greet();
+        if (guest !== null && ui.closed) {
+          if (state.business.till?.greeted.includes(guest)) return hello(guest, false);
+          return greet();
+        }
         return press(id);
       }
       if (!onMap()) return;

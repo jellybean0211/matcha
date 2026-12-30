@@ -1,6 +1,6 @@
 import type { ActionResult, Applicant, Branch, BusinessState, Emit, Policies, Staff, StaffRole } from '../../contract';
 import { MONEY, PAY, PROMOTION, QUIT_MORALE, RAISE, ROLES, ROSTER, SETTLE_WEEKS, STAFF_LEVELS } from '../../data';
-import { randomName, staffLook } from '../../looks';
+import { randomName, newColleague } from '../../looks';
 import { pick } from '../../rng';
 import { clamp, districtMultiplier, fail, findBranch, hasSystem, homeBranch, OK, policiesFor, wageFor } from '../../selectors';
 import { charge } from './books';
@@ -71,7 +71,7 @@ function createApplicant(b: BusinessState): Applicant {
   const rand = () => roll(b);
   const skill = clamp(0.36 + rand() * 0.36 + (p.pay === 'above' ? 0.08 : p.pay === 'below' ? -0.06 : 0));
   return {
-    id: newId(b, 'a'), name: randomName(rand), look: staffLook(rand), skill, speed: 0.4 + rand() * 0.45,
+    id: newId(b, 'a'), ...newColleague(rand), skill, speed: 0.4 + rand() * 0.45,
     wage: Math.round(wageFor(home.district, p) * (0.9 + skill * 0.2)), note: pick(NOTES[skill > 0.62 ? 'high' : skill > 0.47 ? 'middle' : 'low'], rand()), expiresWeek: b.week + 2,
   };
 }

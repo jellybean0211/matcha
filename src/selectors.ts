@@ -3,7 +3,7 @@ import type {
   ActionResult, Branch, BusinessState, Capex, CapexLine, DrinkId, PnL, Policies, Season, ShiftResult, StaffRole, StockId, SupplierId, SystemId, UpgradeId,
 } from './contract';
 import {
-  BARISTA, BRANCH_CAPEX, CONTRACT_PRICE, COURSES, CURRENCY, DRINK_IDS, DRINK_STOCK, EMERGENCY_PRICE, EMPIRE, HELP, INVESTOR, METERS, MONEY, ORDERS_PER_CUSTOMER, PAY, PERK, PERKS, RECIPES, ROLES, SEASONS, SEASON_ORDER,
+  BARISTA, BRANCH_CAPEX, CONTRACT_PRICE, COURSES, CURRENCY, DISTRICTS, DRINK_IDS, DRINK_STOCK, EMERGENCY_PRICE, EMPIRE, HELP, INVESTOR, METERS, MONEY, ORDERS_PER_CUSTOMER, PAY, PERK, PERKS, RECIPES, ROLES, SEASONS, SEASON_ORDER,
   ROOM, SHIFT, STOCK, STOCK_COVER, STOCK_IDS, SUPPLIERS, UPGRADES, UPGRADE_EFFECTS, WAREHOUSE, WEEKS_PER_SEASON, WEEKS_PER_YEAR,
 } from './data';
 import { ambienceOf, DECOR, seatsOf } from './floor';
@@ -64,7 +64,7 @@ export function canBuySite(b: BusinessState, district: number, site: number): Ac
   if (b.branches.length === 1 && b.profitableWeeks < MONEY.profitableWeeksForSecondBranch) {
     return fail(`Landlords want ${MONEY.profitableWeeksForSecondBranch} profitable weeks first.`);
   }
-  if (d.status === 'locked') return fail(`Fill district ${district - 1} first.`);
+  if (d.status === 'locked') return fail(`Own all of ${DISTRICTS[district - 2].name} first.`);
   if (d.status === 'pending') return fail('Pass the grand opening here first.');
   if (d.status === 'available' && b.districts.some((x) => x.status === 'pending')) return fail('One grand opening at a time.');
   if (b.cash < branchCost(district)) return fail('Not enough cash.');

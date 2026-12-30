@@ -98,7 +98,7 @@ const BUILD: Record<number, { position: THREE.Vector3; make: (b: BrickBatch) => 
     position: PARK.clone().add(new THREE.Vector3(0, 0.36, -5.2)),
     make(b) {
       b.brick(0, 0, 0, 10, 2, { h: 0.6, color: black, finish: 'matte' });
-      brickSign(b, '100', 0, 0.6, -0.4, { height: 4.4, color: gold, finish: 'neon', depth: 0.8 });
+      brickSign(b, '100', 0, 0.6, -0.4, { height: 8.5, color: gold, finish: 'neon', depth: 0.8 });
       for (const s of [-1, 1]) for (let i = 0; i < 4; i++) b.round(s * 4.5, 0.6 + i * 0.7, 0, 0.36 - i * 0.05, 0.7, { color: i % 2 ? gold : matcha, segments: 8 });
     },
   },
