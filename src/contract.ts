@@ -327,6 +327,8 @@ export interface BusinessState {
   branches: Branch[];
   /** The branch you work next shift. */
   homeBranchId: string;
+  /** Chosen while the doors were open. The head barista goes there when the week closes. */
+  nextHomeId?: string;
   districts: DistrictState[];
   /** Mean of qualityHistory. */
   houseStandard: number;

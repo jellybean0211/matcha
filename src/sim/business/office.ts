@@ -99,7 +99,10 @@ function apply(state: GameState, action: Exclude<OfficeAction, { type: 'office/c
     case 'office/setAvatar': return setAvatar(b, action.look);
     case 'office/chooseBranch':
       if (branch!.status === 'closed') return fail('This branch is closed this week.');
-      goHome(b, action.branchId);
+      if (state.phase === 'shift') {
+        if (action.branchId === b.homeBranchId) delete b.nextHomeId;
+        else b.nextHomeId = action.branchId;
+      } else goHome(b, action.branchId);
       return OK;
     case 'office/buyUpgrade': {
       const allowed = canBuyUpgrade(b, action.upgrade);

@@ -65,6 +65,8 @@ const NOTES = {
   middle: ['Worked at a bakery. Up at four anyway.', 'Calm with angry customers. Has three younger brothers.', 'Quick, a bit clumsy, says sorry to cups.', 'Remembers names, forgets umbrellas.', 'Left a call centre. Will never leave a person on hold again.'],
   low: ['No experience, very good shoes.', 'Thinks matcha is a type of match. Willing to learn.', 'Wrote "fast learner" twice.', 'Their mother called to recommend them.'],
 };
+/** Three people on one desk never share a haircut. */
+const HAIR_TURNS: Applicant['look']['hair'][] = ['side-part', 'curly', 'short', 'ponytail', 'long', 'bun'];
 function createApplicant(b: BusinessState): Applicant {
   const home = homeBranch(b);
   const p = policiesFor(b, home.district);
@@ -81,7 +83,7 @@ export function refreshApplicants(b: BusinessState): void {
   const vacancies = b.branches.reduce((n, x) => n + ROLES.length - x.staff.length, 0);
   const wanted = Math.min(8, (b.policies.pay === 'below' ? 1 : b.policies.pay === 'above' ? 4 : 3) + Math.min(3, vacancies));
   while (b.applicants.length < wanted) {
-    const next = createApplicant(b), said = b.applicants.map((a) => a.note), fresh = Object.values(NOTES).flat().filter((n) => !said.includes(n));
+    const made = createApplicant(b), seen = b.applicants.map((a) => `${a.look.hair}${a.look.hat}`), next = seen.includes(`${made.look.hair}${made.look.hat}`) ? { ...made, look: { ...made.look, hair: HAIR_TURNS.find((x) => !seen.includes(`${x}${made.look.hat}`)) ?? made.look.hair } } : made, said = b.applicants.map((a) => a.note), fresh = Object.values(NOTES).flat().filter((n) => !said.includes(n));
     // Two people with the same line look like one person twice.
     b.applicants.push(said.includes(next.note) ? { ...next, note: fresh[next.id.length % fresh.length] } : next);
   }

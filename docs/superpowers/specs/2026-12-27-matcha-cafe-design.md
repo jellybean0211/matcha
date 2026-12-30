@@ -43,7 +43,8 @@ money wait     you watch or spend   what went wrong   10 s
 ### Keeping 100 branches playable
 
 - **Inbox:** at most 3 requests for money per week, picked by how much is at stake. The team settles no-shows, repairs, bad batches and late trucks and sends you the bill.
-- **Policies** cover pay, training, stock levels, suppliers and review replies. They apply to every branch and can be overridden per district.
+- **Policies** cover pay, training, stock levels, suppliers and review replies. They apply to every branch and can be overridden per district. Except on the low stock level, the cafe on screen orders enough for everybody who is expected that week.
+- **The head barista** can be sent to another cafe. During a week the move waits until it closes.
 - **District managers** unlock at 5 branches. Each costs RM100 per branch per week and handles minor problems.
 - **Systems arrive in stages**, so the first week has few choices:
 

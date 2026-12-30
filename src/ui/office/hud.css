@@ -11,7 +11,7 @@
 .o-jar .o-jar-art { width: 46px; height: 50px; } .o-jar b { position: absolute; left: 0; right: 0; bottom: -4px; justify-self: center; font: 400 14px / 1.2 var(--font-head); color: #fff; text-shadow: var(--edge); }
 .o-jar.full { cursor: pointer; } .o-jar.full > * { animation: o-hop .7s ease-in-out infinite; } .o-jar.full b { font-size: 18px; color: #fff3a8; }
 @keyframes o-hop { 50% { transform: translateY(-6px) rotate(-4deg); } }
-.o-doors { display: flex; align-items: center; gap: 10px; height: 48px; } .o-doors > .btn, .o-doors > .o-meter { flex: 1; min-width: 0; } .o-doors > .btn-primary { font-size: 21px; padding: 9px 12px 11px; } .o-doors > .btn:not(.btn-primary) { flex: 0 1 96px; }
+.o-doors { display: flex; align-items: center; gap: 10px; height: 48px; } .o-doors > .btn, .o-doors > .o-meter { flex: 1; min-width: 0; } .o-doors > .btn-primary { font-size: 21px; padding: 9px 12px 11px; } .o-doors > .btn:not(.btn-primary) { flex: 0 1 128px; font-size: 16px; }
 .o-crowd { display: flex; align-items: center; gap: 4px; font: 400 18px var(--font-head); } .o-crowd .o-glyph { width: 26px; height: 26px; color: var(--matcha); }
 .o-meter { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; gap: 0 8px; align-items: center; } .o-meter > svg { width: 44px; height: 40px; grid-row: 1 / 3; } .o-meter > .o-track { grid-column: 2 / 4; } .o-meter small { font-size: 13px; } .o-meter b { font: 400 15px var(--font-head); white-space: nowrap; }
 .o-track { position: relative; height: 16px; border: 3px solid var(--ink); border-radius: 9px; background: #8c7355; overflow: hidden; }
@@ -85,3 +85,6 @@
 .o-lvl { padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; } .o-jar .o-jar-art { filter: drop-shadow(0 2px 0 rgb(42 23 8 / .3)); }
 /* News never catches a click meant for the room. */
 .o-root .o-toasts .o-pop { pointer-events: none; } .o-root .o-toasts .o-pop .btn { pointer-events: auto; }
+.o-jar .o-jar-art { height: 42px; } .o-jar b { bottom: 0; } .o-lvl:focus-visible { border-radius: 12px; }
+.o-meter b { font-size: 13.5px; letter-spacing: -.01em; } .o-meter b small { display: inline; }
+.layer:has(.m-look) .shift-ui { display: none; }

@@ -17,7 +17,7 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `run-card`, `run-status`, `clock` | Corner card: countdown before the doors open, then the time of day |
 | `card-more`, `till` | Unfolds takings, guests, mood, news, `perk` and `treat` |
 | `see-report` | The week is over behind an open menu: closes the menu and shows the report |
-| `next-step`, `step-buy`, `step-wait` | The one thing to save for. `data-step` names it, `step-buy` buys it in one click (gold when little is left after it, disabled for 1.1 s after a change), `step-wait` shows the condition that is still open in `data-have` |
+| `next-step`, `step-buy`, `step-wait` | The one thing to save for. `data-step` names it, `step-buy` buys it in one click (gold when little is left after it, disabled for 1.1 s after a change and for as long as somebody keeps clicking it), `step-wait` shows the condition that is still open in `data-have` |
 | `chance`, `chance-0`, `chance-1`, `chance-folded` | Open week: somebody at the door with two offers, one line while a menu is open. Off in tests while `eventChance` is 0, unless `chances` is set |
 | `go-request` | Closes the menu to show the open request |
 | `cash-steps` | Report details and Books: from the cash at the start of the week to the cash now, one `data-value` each |
@@ -31,7 +31,8 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `treat`, `treat-buy` | Something small to buy while the next step is out of reach |
 | `costs` | Open week: what sales already paid of wages, rent, stock and tax, in `data-have` |
 | `quality` | Header: drink quality |
-| `help-branch`, `visit-branch` | Map, on an owned cafe: pay for help when it struggles, or make it the cafe on screen (the first click names the loss) |
+| `help-branch`, `visit-branch` | Map, on an owned cafe: pay for help when it struggles, or make it the cafe on screen (the first click shows what both cafes gain and lose). While the doors are open the move waits until the week closes |
+| `barista-next`, `keep-barista` | Map, during a week: the cafe the barista goes to next, and the button on the current cafe that cancels it |
 | `report-worked` | Weekly report: what was bought for this week |
 | `tip-jar` | Stars from guests in `data-have`. Enabled when full: a tap pays out |
 | `expected-guests` | Guests to expect this week, in `data-value` |
@@ -41,7 +42,7 @@ Tests run with `?test&seed=1&speed=0`: the clock only moves when a test calls `_
 | `cash`, `close-panel` | Header cash, folds the panel away |
 | `buy-course` | The next barista course. Click the head barista |
 | `new-game`, `continue` | Title. `continue` only with a save. `new-game` is also on the game over screen |
-| `start-shift` | Opens now instead of waiting. Visible in phase `office`, beside every menu |
+| `start-shift` | Opens now instead of waiting. Reads "Open anyway" while somebody asks. Visible in phase `office`, beside every menu |
 | `tab-shop`, `tab-menu`, `tab-staff`, `tab-supply`, `tab-reviews`, `tab-books`, `tab-city` | Round buttons. Each opens a menu with its own design and closes it again. `tab-city` is the Map |
 | `shelf-back`, `shelf-on` | Roll the shelves of the shop |
 | `mate-<role>` | Team: opens the person, or the applicants for an empty role |

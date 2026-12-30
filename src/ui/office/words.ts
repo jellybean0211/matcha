@@ -47,7 +47,7 @@ export const REPLIES: Record<ReviewReply, { name: string; effect: string }> = {
 };
 export const PNL_LINES: [PnLLine, string][] = [
   ['sales', 'Sales'], ['tips', 'Tips'], ['refunds', 'Refunds'], ['ingredients', 'Ingredients'], ['waste', 'Waste'], ['wages', 'Wages'],
-  ['training', 'Training'], ['rent', 'Rent'], ['overheads', 'Bills'], ['equipment', 'Equipment'], ['managers', 'District managers'],
+  ['training', 'Training and help'], ['rent', 'Rent'], ['overheads', 'Bills'], ['equipment', 'Equipment'], ['managers', 'District managers'],
   ['events', 'Events'], ['interest', 'Loan interest'], ['tax', 'Tax'],
 ];
 export const LINE_GLYPHS: Record<PnLLine, GlyphId> = {

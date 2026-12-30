@@ -68,7 +68,7 @@ export function createMap(ctx: WorldContext): WorldModule {
       shadows = paint(state, dt, view.season, { season: view.season }) || shadows;
       fresh = false;
       shadows = sites.update(state.view.selectedSite, view.time, dt, camera === 'flyover') || shadows;
-      shadows = milestones.update(view.night, view.time, dt) || shadows;
+      shadows = milestones.update(view.night, view.time, dt, camera === 'flyover') || shadows;
       traffic.update(view.time, business.branches.length, business.milestones.includes(50));
       waterMaterial.color.set(view.season === 'monsoon' ? 0x6f8f7a : 0x2f86a8).multiplyScalar(1 - view.night * 0.6);
       const eye = camera === 'flyover' ? flyover.anchor : map;

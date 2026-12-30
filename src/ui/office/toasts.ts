@@ -23,7 +23,7 @@ export function toastFor(event: GameEvent, state: Readonly<GameState>): Toast | 
     case 'furnitureUpgraded': { const kind = b.layout.items.find((i) => i.id === event.id)?.kind; return kind ? { title: `Level ${event.level}!`, text: `${FURNITURE[kind].name}: a nicer place to sit`, art: furnitureArt(kind) } : null; }
     case 'costsCovered': return { title: 'Costs covered!', text: 'All sales are profit now', art: billArt };
     case 'staffQuit': return event.branchId === home ? { text: `${event.name} quit. ${event.why}`, bad: true } : null;
-    case 'staffHired': return event.branchId === home ? { text: 'Somebody new started. They take 3 weeks to settle in.' } : null;
+    case 'staffHired': return event.branchId === home ? { text: `${findBranch(b, event.branchId)?.staff.find((s) => s.id === event.staffId)?.name ?? 'Somebody new'} started. They need 3 weeks to settle in.` } : null;
     case 'stockLate': return event.branchId === home ? { text: `${STOCK[event.item].name} is running a week late.`, art: stockArt(event.item), bad: true } : null;
     case 'purchase': switch (event.what) {
       case 'course': return { big: true, title: 'Barista trained', text: `Drink quality ${percent(drinkQuality(b) - BARISTA.lift)} → ${percent(drinkQuality(b))}`, art: courseArt(b.courses - 1) };
@@ -43,7 +43,7 @@ export function toastFor(event: GameEvent, state: Readonly<GameState>): Toast | 
   }
 }
 const SECONDS = 3.6, UNDO_SECONDS = 9, LIMIT = 2;
-export function createToasts(): { el: HTMLElement; show(t: Toast): void; update(dt: number): void; clear(): void; /** Closes every message that holds this. */ drop(selector: string): void } {
+export function createToasts(): { el: HTMLElement; show(t: Toast): void; update(dt: number): void; clear(): void; /** Closes the message in the middle. false when there is none. */ dismiss(): boolean; /** Closes every message that holds this. */ drop(selector: string): void } {
   const el = document.createElement('div');
   el.className = 'o-toasts';
   el.setAttribute('role', 'status');
@@ -70,6 +70,7 @@ export function createToasts(): { el: HTMLElement; show(t: Toast): void; update(
       live = live.filter((t) => t.left > 0 || (t.node.remove(), false));
     },
     clear() { drop(live.length); },
+    dismiss() { const bigs = live.filter((t) => t.big && t.left > 0 && getComputedStyle(t.node).position === 'fixed'); for (const t of bigs) t.left = 0; return bigs.length > 0; },
     drop(selector) { for (const t of live) if (t.node.querySelector(selector)) t.left = 0; },
   };
 }

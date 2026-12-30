@@ -144,9 +144,11 @@ export class Milestones {
     return changed;
   }
   /** Returns true while the shadow map has to follow. */
-  update(night: number, time: number, dt: number): boolean {
+  /** `party`: on the last flight nothing floats in front of the big 100. */
+  update(night: number, time: number, dt: number, party = false): boolean {
     let moving = false;
     for (const item of this.items) {
+      if (item.at === 5) item.group.position.y = party ? -80 : item.rest.y;
       if (!item.group.visible) continue;
       if (item.age < RISE) {
         const first = item.age === 0;
@@ -156,7 +158,7 @@ export class Milestones {
         if (first) this.sparks.burst(item.rest.clone().setY(item.rest.y + 3), 70, [matcha, gold, cream, 0xe86a8a], 14, 1.6, true);
         moving = true;
       } else item.group.scale.setScalar(1);
-      item.idle?.(item.group, time, item.rest);
+      if (!(party && item.at === 5)) item.idle?.(item.group, time, item.rest);
     }
     this.beams.visible = night > 0.05 && this.items.some((i) => i.at === 100 && i.group.visible);
     this.beamMaterial.uniforms.uNight.value = night;

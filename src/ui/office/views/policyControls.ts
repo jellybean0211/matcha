@@ -42,7 +42,7 @@ function effects(b: BusinessState, key: Key, value: unknown): Html | '' {
   const people = b.branches.flatMap((x) => x.staff), wages = b.branches.reduce((s, x) => s + marketWage(x.district) * x.staff.length, 0);
   const cost = (v: number) => effectChip('coin', `${v > 0 ? '−' : '+'}${money(Math.abs(v))}/wk`, v > 0 ? 'bad' : 'good');
   const now = b.policies, pay = (to: Policies['pay']) => wages * (PAY[to].factor - PAY[now.pay].factor), roster = (to: Policies['roster']) => wages * PAY[now.pay].factor * (ROSTER[to].wageFactor - ROSTER[now.roster].wageFactor);
-  if (now[key] === value && (key === 'pay' || key === 'roster')) return '';
+  if (now[key] === value && (key === 'pay' || key === 'roster')) return effectChip('check', 'Current', 'good');
   switch (`${key}-${String(value)}`) {
     case 'pay-market': return cost(pay('market'));
     case 'roster-normal': return cost(roster('normal'));
@@ -62,4 +62,9 @@ export function policyFields(b: BusinessState, fields: Field<Key>[]): Html {
   const now = b.policies;
   return h`<div class="o-fields">${fields.map((f) => h`<div class="o-field"><span>${f.name}</span>
     ${segmented(f.name, f.options.map((o) => ({ label: o.label, detail: o.effect, art: optionArt(f.key, String(o.value)), chips: effects(b, f.key, o.value), active: now[f.key] === o.value, id: `policy-${f.key}-${String(o.value)}`, command: policyAction({ [f.key]: o.value }) })))}</div>`)}</div>`;
+}
+
+/** "Stock level: Deep", for the message after a change. */
+export function policyNews(patch: Partial<Policies> | null): string {
+  return [...STAFF_FIELDS, STOCK_FIELD, ...CARE_FIELDS].flatMap((f) => (patch && f.key in patch ? [`${f.name}: ${f.options.find((o) => o.value === patch[f.key])?.label ?? ''}`] : [])).join(', ');
 }

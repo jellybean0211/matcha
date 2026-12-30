@@ -61,6 +61,13 @@ function finery(item: PlacedItem): THREE.Group {
     b.block(0, 0.02, 0, wide, 0.06, deep, { color: gold ? PALETTE.gold : PALETTE.cream, finish: gold ? 'metal' : 'matte' });
     b.block(0, 0.05, 0, wide - 0.3, 0.06, deep - 0.3, { color: gold ? 0x8f2f4a : PALETTE.matchaDeep, finish: 'matte' });
     b.block(0, 0.08, 0, wide - 0.7, 0.05, deep - 0.7, { color: gold ? 0xb5476a : PALETTE.matcha, finish: 'matte' });
+    // Guests cover the rug, so the table wears its level too.
+    if (seats.length) {
+      const cloth = gold ? 0x8f2f4a : PALETTE.cream, trim = gold ? PALETTE.gold : PALETTE.matcha, long = d > 1 ? 3.2 : 1.7;
+      b.block(0, 2.3, 0, 1.72, 0.07, long, { color: trim, finish: gold ? 'metal' : 'matte' });
+      b.block(0, 2.33, 0, 1.5, 0.07, long - 0.22, { color: cloth, finish: 'matte' });
+      for (const z of [-1, 1]) b.block(0, 1.9, z * (long / 2 + 0.02), 1.5, 0.45, 0.06, { color: cloth, finish: 'matte' });
+    }
     if (!gold) return;
     for (const x of [-1, 1]) for (const z of [-1, 1]) b.sphere(x * (wide / 2 - 0.12), 0.16, z * (deep / 2 - 0.12), 0.13, { color: PALETTE.gold });
     if (seats.length) { b.round(0.45, 2.34, 0.2, 0.1, 0.34, { color: PALETTE.cream, segments: 10 }); b.round(0.45, 2.68, 0.2, 0.05, 0.16, { color: 0xffb347, rTop: 0, finish: 'neon', segments: 8 }); }

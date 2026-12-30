@@ -310,7 +310,6 @@
 
 .o-nav { position: absolute; left: 12px; top: 76px; display: grid; gap: 10px; }
 .o-nav button { pointer-events: auto; position: relative; width: 68px; height: 68px; display: grid; place-items: center; align-content: center; gap: 2px; border: 2px solid var(--line); border-radius: 18px; background: #1c2320; color: var(--text); font-size: var(--fs-xs); font-weight: 700; cursor: pointer; box-shadow: 0 5px 0 rgb(0 0 0 / .45); transition: transform .1s; }
-.o-nav button:hover { background: #28312d; }
 .o-nav button:active { transform: translateY(4px); box-shadow: 0 1px 0 rgb(0 0 0 / .45); }
 
 .o-nav .o-glyph { width: 28px; height: 28px; }

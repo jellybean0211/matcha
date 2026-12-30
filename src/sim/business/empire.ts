@@ -62,7 +62,8 @@ export function buyBranch(state: GameState, district: number, site: number, emit
     branch.status = 'pending';
     branch.healthReason = 'Waiting for its grand opening.';
     branch.health = 'amber';
-    goHome(b, branch.id);
+    // During a week the barista stays put. pickHome sends them to the pending cafe when it closes.
+    if (state.phase !== 'shift') goHome(b, branch.id);
   }
   openingStock(b, branch);
   emit({ type: 'purchase', what: 'branch', id: branch.id, cost: branch.cost });
@@ -128,6 +129,8 @@ export function fireManager(b: BusinessState, district: number): ActionResult {
 }
 /** The camera and the best barista go where a grand opening is due, else they stay unless that cafe is shut. */
 export function pickHome(b: BusinessState): void {
+  if (b.nextHomeId && findBranch(b, b.nextHomeId)?.status !== 'closed') goHome(b, b.nextHomeId);
+  delete b.nextHomeId;
   const pending = b.branches.find((x) => x.status === 'pending');
   const home = pending ?? (findBranch(b, b.homeBranchId)?.status === 'closed' ? b.branches.find((x) => x.status === 'open') : undefined);
   if (home) goHome(b, home.id);

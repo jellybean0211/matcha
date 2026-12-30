@@ -173,7 +173,7 @@ test('turning a table sticks, and the room opens the menu each thing stands for'
 test('the report says what each star is for', async ({ page }) => {
   await prepare(page, 'g.edit.atWeek(s, 3); g.edit.restock(s)');
   await completeShift(page, 0.95);
-  for (const name of ['Good drinks', 'Profit', 'Few left']) await expect(page.getByTestId('week-stars')).toContainText(name);
+  for (const name of ['Good drinks', 'Profit', 'Few walked out']) await expect(page.getByTestId('week-stars')).toContainText(name);
 });
 
 test('a full star jar waits for a tap', async ({ page }) => {
@@ -331,4 +331,64 @@ test('a district sign picks its next free plot', async ({ page }) => {
   await page.getByTestId('tab-city').click();
   await page.getByTestId('sign-2').click();
   await expect(page.getByTestId('site-2-2')).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('hammering on the goal button buys one thing', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 3); s.business.cash = 30000');
+  const at = await box(page, 'step-buy'), cash = (await state(page)).business.cash;
+  for (let i = 0; i < 9; i++) { await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2); await page.waitForTimeout(250); }
+  expect(cash - (await state(page)).business.cash, 'one course').toBe(2100);
+});
+
+test('a normal stock budget covers a week with a crowd', async ({ page }) => {
+  await prepare(page, `g.edit.atWeek(s, 3); s.business.cash = 30000; s.business.inbox = []; s.business.recipes = ['usucha', 'matcha-latte'];
+    s.business.branches[0].stock['matcha-daily'][0].qty = 1300;
+    s.business.events = [{ id: 'e-x', kind: 'street-festival', title: 'Festival', detail: '', startWeek: 3, endWeek: 3, branchId: null, district: null, demand: 1.5 }]`);
+  await openShift(page);
+  const { setup } = (await state(page)).shift!;
+  expect(setup.stock['matcha-daily'], 'a tin for every guest who is coming').toBeGreaterThanOrEqual(setup.customerCount);
+});
+
+test('a sick day is announced and marked on the Team button', async ({ page }) => {
+  await prepare(page, "g.edit.atWeek(s, 4); s.business.inbox = []; s.business.branches[0].staff.find((x) => x.role === 'floor').absent = true");
+  const { name } = (await state(page)).business.branches[0].staff.find((x) => x.role === 'floor')!;
+  await expect(page.locator('[data-testid="tab-staff"] .dot')).toBeVisible();
+  await expect(page.locator('.o-toasts')).toContainText(`${name} is off sick`);
+});
+
+test('a new rule is confirmed by its name', async ({ page }) => {
+  await prepare(page, 'g.edit.atWeek(s, 4); s.business.inbox = []');
+  await openPanel(page, 'supply');
+  await page.getByTestId('policy-stockLevel-deep').click();
+  await expect(page.locator('.o-toasts')).toContainText('Stock level: Deep');
+});
+
+test('a move in the middle of the week waits until it closes, so every screen shows the same cafe', async ({ page }) => {
+  await prepare(page, 'g.edit.growTo(s, 3); g.edit.atWeek(s, 9); s.business.inbox = []');
+  await openShift(page);
+  const send = async () => { await page.getByTestId('tab-city').click(); await page.getByTestId('site-1-1').click(); await page.getByTestId('visit-branch').click(); await page.getByTestId('visit-branch').click(); };
+  await send();
+  expect((await state(page)).business.homeBranchId, 'the barista finishes the week').toBe('b-1-0');
+  await expect(page.getByTestId('barista-next')).toBeVisible();
+  await expect(page.getByTestId('cafe-name')).toHaveText('TTDI 1');
+  await page.getByTestId('site-1-0').click();
+  await page.getByTestId('keep-barista').click();
+  await page.getByTestId('site-1-1').click();
+  await expect(page.getByTestId('barista-next')).toHaveCount(0);
+  await page.getByTestId('visit-branch').click();
+  await page.getByTestId('visit-branch').click();
+  expect(await until(page, "s.phase === 'shift' && s.shift.status === 'done'", 400)).toBe(true);
+  await page.getByTestId('close-panel').click();
+  await page.getByTestId('see-report').click();
+  await step(page, 0.1);
+  expect((await state(page)).business.homeBranchId).toBe('b-1-1');
+});
+
+test('a district belongs to you with its tenth cafe, not before', async ({ page }) => {
+  await prepare(page, "g.edit.growTo(s, 3); g.edit.atWeek(s, 9); s.business.inbox = []; s.business.cash = 90000");
+  await page.getByTestId('tab-city').click();
+  await page.getByTestId('sign-1').click();
+  await page.getByRole('button', { name: '2', exact: true }).click();
+  await page.getByTestId('buy-site').click();
+  await expect(page.locator('.o-toasts')).toContainText('5 of 10');
 });

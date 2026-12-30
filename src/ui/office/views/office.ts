@@ -1,6 +1,6 @@
 import type { WeatherKind } from '../../../contract';
 import { EMPIRE, QUIT_MORALE, SEASONS, WEATHER } from '../../../data';
-import { calendar, hasSystem, nextMilestone } from '../../../selectors';
+import { calendar, hasSystem, homeBranch, nextMilestone } from '../../../selectors';
 import { glyph, type GlyphId } from '../art';
 import { h, type Html, on, type Part } from '../html';
 import { count, drinkQuality, money, percent } from '../model';
@@ -25,7 +25,7 @@ export function officeView(view: ViewContext): Html {
   const { state, ui } = view, b = state.business, { season, weekOfSeason, year } = calendar(b.week);
   const step = nextStep(b), goal = nextMilestone(b.branches.length), leaving = hasSystem(b, 'hiring') && b.branches.some((x) => x.staff.some((s) => s.morale < QUIT_MORALE));
   const tab = ([id, name, icon]: [Tab, string, GlyphId]) =>
-    h`<button type="button" data-testid="tab-${id}" ${ui.tab === id && !ui.closed ? h`aria-current="page"` : ''} ${on(ui.tab === id && !ui.closed ? { type: 'ui/close' } : { type: 'ui/tab', tab: id })}>${glyph(icon)}<span>${name}</span>${ui.fresh.includes(id) ? h`<i class="new">New</i>` : (id === 'staff' ? leaving : step?.tab === id && !step.wait && step.cost + reserve(b, step) <= b.cash) ? h`<i class="dot"></i>` : ''}</button>`;
+    h`<button type="button" data-testid="tab-${id}" ${ui.tab === id && !ui.closed ? h`aria-current="page"` : ''} ${on(ui.tab === id && !ui.closed ? { type: 'ui/close' } : { type: 'ui/tab', tab: id })}>${glyph(icon)}<span>${name}</span>${ui.fresh.includes(id) ? h`<i class="new">New</i>` : (id === 'staff' ? leaving || homeBranch(b).staff.some((s) => s.absent) : step?.tab === id && !step.wait && step.cost + reserve(b, step) <= b.cash) ? h`<i class="dot"></i>` : ''}</button>`;
   const stat = (icon: GlyphId, name: string, value: Part) => h`<div data-tip="${name}">${glyph(icon)}<dt>${name}</dt><dd>${value}</dd></div>`;
   return h`<div class="o-office" data-testid="office-ui">
     <header class="o-top"><button type="button" class="o-lvl" data-testid="level" ${on({ type: 'ui/tab', tab: 'city' })} data-tip="${count(b.branches.length, 'cafe')}${goal ? `. Next prize at ${goal}` : ''}"><b class="num">${b.branches.length}</b>${glyph('house')}<span class="o-track"><u style="width:${Math.min(100, (b.branches.length / (goal ?? b.branches.length)) * 100).toFixed(1)}%"></u><small class="num">${b.branches.length} / ${goal ?? EMPIRE.goal}</small></span></button><dl>

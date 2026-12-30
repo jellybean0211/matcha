@@ -4,6 +4,7 @@ import {
   arrivalWeek, clamp, contractPrice, districtMultiplier, drinkStockIds, fail, findBranch, hasSystem, matchaStockId, OK, policiesFor, stockOnHand, suggestedOrder, unitPrice, weeklyUse,
 } from '../../selectors';
 import { writeOff } from './books';
+import { crowdFactor } from './demand';
 import { roll, spread } from './dice';
 import { emptyLots, newId } from './factory';
 import { TUNING } from './tuning';
@@ -70,7 +71,9 @@ export function runAutoOrders(b: BusinessState, emit: Emit): void {
       const supplier = supplierFor(b, branch, item);
       const placed = qty > 0 ? placeOrder(b, branch, item, qty, supplier, false, emit) : null;
       const use = weeklyUse(b, branch, item);
-      const short = use * 0.85 - stockOnHand(branch, item, b.week);
+      // The cafe on screen promises enough for everybody who is expected. A low budget takes the risk of a busy week.
+      const target = branch.id !== b.homeBranchId || policiesFor(b, branch.district).stockLevel === 'low' ? 0.85 : Math.max(0.85, crowdFactor(b, branch) * TUNING.crowdMargin);
+      const short = use * target - stockOnHand(branch, item, b.week);
       if (use > 0 && short > 0 && (placed?.late || placed === null || STOCK[item].leadWeeks > 0)) placeOrder(b, branch, item, Math.ceil(short / 50) * 50, supplier, true, emit);
     }
   }

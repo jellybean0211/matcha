@@ -34,7 +34,7 @@ const drink = (id: DrinkId): THREE.Object3D => {
   return g;
 };
 const TOOLS: Record<UpgradeId, () => THREE.Object3D> = {
-  whisk: () => tools.whisk(true), sieve: () => tools.sieve(true), gooseneck: () => tools.kettle(true, false).group, insulated: () => tools.kettle(false, true).group,
+  whisk: () => { const w = tools.whisk(true); w.rotation.z = 1; return pair([w, 0, 0]); }, sieve: () => tools.sieve(true), gooseneck: () => tools.kettle(true, false).group, insulated: () => tools.kettle(false, true).group,
   'second-tray': () => pair([buildParts((b) => { b.block(0, 0, 0, 3.4, 0.14, 2.1, { color: PALETTE.wood }); b.block(0, 0.14, 1, 3.4, 0.12, 0.1, { color: PALETTE.gold }); b.block(0, 0.14, -1, 3.4, 0.12, 0.1, { color: PALETTE.gold }); }, { mode: 'all' }), 0, 0], [lift(drink('usucha'), 0.14), -0.8, 0], [lift(drink('matcha-latte'), 0.14), 0.8, 0]),
   terrace: () => buildParts((b) => cafeTable(b, { top: PALETTE.cream, r: 1.3, leg: PALETTE.black, parasol: [PALETTE.matcha, PALETTE.white] }), { mode: 'all' }),
   neon: () => buildParts((b) => { b.block(0, 0, -0.2, 7.4, 3, 0.3, { color: PALETTE.black }); brickSign(b, 'KURO', 0, 0.6, 0, { height: 1.8, color: 0xb4f060, finish: 'neon', depth: 0.2 }); }, { mode: 'all' }),

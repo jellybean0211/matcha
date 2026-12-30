@@ -82,6 +82,7 @@ export function createCafe(ctx: WorldContext): WorldModule {
       player.update(state, view, dt, gameDt);
       crowd.update(dt);
       trays.update(state, view, dt, state.shift?.player ? player.hands : null);
+      trays.group.visible = !state.view.portrait;
       stations.update(state, view, dt);
       chores.update(state, view, dt, layoutChanged);
       camera.update(inside, state.shift || state.view.portrait ? player.position : null, dt, !!state.view.portrait, view.lowDetail && !!state.view.portrait !== posed);

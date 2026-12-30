@@ -30,5 +30,10 @@ export function demandFactors(b: BusinessState, branch: Branch): DemandFactors {
   };
 }
 export const totalDemand = (f: DemandFactors): number => Object.values(f).reduce((m, v) => m * v, 1);
+/** How much fuller than an ordinary week this one gets: festivals, weather, holidays. Never below 1. */
+export function crowdFactor(b: BusinessState, branch: Branch): number {
+  const f = demandFactors(b, branch), ordinary = SEASONS[calendar(b.week).season].demand * demandFromRating(branch.rating) * f.ramp * f.room;
+  return Math.max(1, totalDemand(f) / (ordinary || 1));
+}
 /** Before rounding and before the neon sign. */
 export const expectedGuests = (b: BusinessState, branch: Branch): number => SHIFT.baseCustomers * totalDemand(demandFactors(b, branch));

@@ -207,6 +207,7 @@ test('a struggling cafe can be helped and visited', async ({ page }) => {
   await expect(page.getByTestId('help-branch')).toHaveCount(0);
   expect((await state(page)).business.branches[1]).toMatchObject({ health: 'green' });
   await page.getByTestId('visit-branch').click();
+  await page.getByTestId('visit-branch').click();
   expect((await state(page)).business.homeBranchId).toBe((await state(page)).business.branches[1].id);
 });
 
@@ -289,6 +290,7 @@ test('every new cafe looks different, and a visit goes there at once', async ({ 
   const before = (await state(page)).business.layout.wall;
   await page.getByTestId('tab-city').click();
   await page.getByTestId('site-1-1').click();
+  await page.getByTestId('visit-branch').click();
   await page.getByTestId('visit-branch').click();
   await expect(page.getByTestId('close-panel')).toHaveCount(0);
   await expect(page.getByTestId('cafe-name')).toHaveText('TTDI 2');

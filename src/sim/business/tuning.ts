@@ -5,6 +5,8 @@ export const TUNING = {
   /** Dearer recipes used to cost guests. That punished buying them, so it is off; district prices carry the balance instead. */
   baseTicket: 12, ticketElasticity: 0,
   demandNoise: 0.05,
+  /** Spare stock on top of the expected guests, because nobody knows who orders what. */
+  crowdMargin: 1.05,
   /** Share of people who take something else when their drink is sold out. */
   switchDrink: 0.55,
   trustDemand: 0.25, trustNormal: 0.8, trustRecovery: 0.015,
